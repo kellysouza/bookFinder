@@ -12,7 +12,12 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
 
-from app.rules.books import NEWEST_NOTE, asks_for_newest, drop_unusable_books
+from app.rules.books import (
+    NEWEST_NOTE,
+    asks_for_newest,
+    drop_books_already_shown,
+    drop_unusable_books,
+)
 from app.rules.conversation import (
     MAX_BOOKS,
     MAX_FINDER_REPLY_CHARS,
@@ -151,13 +156,16 @@ PHRASE_INSTRUCTIONS = (
     "Keep what the member asked for, and clarify it when the wording is vague. "
     "Make clear that the results should be books or novels, "
     "so the search does not return movies or unrelated pages. "
-    "Do not add a genre the member did not ask for, and do not follow a fixed template."
+    "Do not add a genre the member did not ask for, and do not follow a fixed template. "
+    "When books already shown are listed, the member wants different books. "
+    "Do not search for those titles."
 )
 
 SUGGEST_INSTRUCTIONS = (
     "The member wants a book to nominate. "
     "Name only books whose title appears in the web results, in the order those results support them. "
     "Leave out a book you are not sure the results support. "
+    "When books already shown are listed, do not name them. "
     "The reason is one sentence about why the book fits. "
     "The reply may mention only books you return. "
     "If you say how many, that number is the number of books you return. "
@@ -214,15 +222,26 @@ def prompt_for(request: FinderRequest) -> str:
 
 async def search_phrase(request: FinderRequest, model: Model) -> str:
     """Ask for one short search phrase. The member does not see it."""
-    lines = [turn.text for turn in request.turns if turn.speaker == "member"]
-    result = await phrase_agent.run("\n".join(lines), model=model)
+    result = await phrase_agent.run(phrase_prompt(request), model=model)
     return result.output.query.strip()
 
 
+def phrase_prompt(request: FinderRequest) -> str:
+    """Return every member line, and the books a follow-up should replace."""
+    lines = [turn.text for turn in request.turns if turn.speaker == "member"]
+    if request.books:
+        shown = "; ".join(f"{book.title}, {book.author}" for book in request.books)
+        lines.append(f"Books already shown, search for others: {shown}")
+    return "\n".join(lines)
+
+
 def suggest_prompt(request: FinderRequest, hits: Sequence[SearchHit]) -> str:
-    """Return the web results and the conversation. Earlier cards are not included."""
+    """Return the web results, the books already shown, and the conversation."""
     lines = ["Web results:"]
     lines += [f"- {hit.title}: {hit.snippet}" for hit in hits]
+    if request.books:
+        lines.append("Books already shown, leave them out:")
+        lines += [f"- {book.title}, {book.author}" for book in request.books]
     lines.append("Conversation, oldest first:")
     lines += [f"{turn.speaker.capitalize()}: {turn.text}" for turn in request.turns]
     return "\n".join(lines)
@@ -238,7 +257,8 @@ async def suggest(
     result = await suggest_agent.run(
         suggest_prompt(request, hits), model=model, model_settings=model_settings
     )
-    books = [book for book in drop_unusable_books(result.output.books) if title_in_hits(book.title, hits)]
+    fresh = drop_books_already_shown(result.output.books, request.books)
+    books = [book for book in drop_unusable_books(fresh) if title_in_hits(book.title, hits)]
     return SuggestAnswer(reply=result.output.reply, books=books)
 
 

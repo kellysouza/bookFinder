@@ -344,6 +344,34 @@ def test_a_suggestion_shows_at_most_three_books_named_in_the_results(use_model, 
     assert library.searches[0][1:] == ("space romance", "books came back")
 
 
+def test_a_follow_up_drops_the_books_already_shown(use_model):
+    class Listing:
+        def search(self, query: str) -> list[SearchHit]:
+            return [
+                SearchHit("List", "https://example.com/a", "Solaris by Stanislaw Lem"),
+                SearchHit("More", "https://example.com/b", "Blindsight by Peter Watts"),
+            ]
+
+    app.dependency_overrides[get_search] = lambda: Listing()
+    use_model(TestModel(custom_output_args={
+        "reply": "Here are two.",
+        "books": [
+            {"title": "Solaris", "author": "Stanislaw Lem", "year": 1961, "reason": "A contact story."},
+            {"title": "Blindsight", "author": "Peter Watts", "year": 2006, "reason": "A stranger contact."},
+        ],
+    }))
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [
+            {"speaker": "member", "text": "science fiction with aliens"},
+            {"speaker": "member", "text": "make them less conventional"},
+        ],
+        "books": [{"title": "Solaris", "author": "Stanislaw Lem", "year": 1961, "reason": "Earlier."}],
+    })
+    assert response.status_code == 200
+    assert [book["title"] for book in response.json()["books"]] == ["Blindsight"]
+
+
 def test_a_suggestion_reply_keeps_a_count_that_matches_the_cards(use_model):
     class OneHit:
         def search(self, query: str) -> list[SearchHit]:

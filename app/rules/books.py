@@ -1,6 +1,7 @@
 """Rules for cleaning the model's book list, and the newest-book note."""
 
 import re
+from collections.abc import Sequence
 from typing import Protocol
 
 from app.rules.conversation import MAX_BOOKS
@@ -69,6 +70,11 @@ def drop_unusable_books[B: NamedBook](books: list[B]) -> list[B]:
         if len(kept) == MAX_BOOKS:
             break
     return kept
+
+
+def drop_books_already_shown[B: NamedBook](books: list[B], shown: Sequence[NamedBook]) -> list[B]:
+    """Return books that were not already on the page."""
+    return [book for book in books if not any(same_named_book(book, old) for old in shown)]
 
 
 def same_named_book(book: NamedBook, other: NamedBook) -> bool:
