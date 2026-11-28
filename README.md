@@ -1,6 +1,6 @@
 # Book finder
 
-A book club member describes a book they have in mind, or a kind of book they want, and the finder names up to three books that Open Library confirms. They edit the summary and save a nomination they can reopen later. They can also search the saved descriptions by meaning.
+A book club member describes a book they have in mind, or a kind of book they want, and the finder names up to three books that Open Library confirms. They edit the summary and save a nomination they can reopen later. On the nominations screen, Search nominations finds a saved book from a description of it.
 
 The public Cloud Run URL goes here after deploy. The three-minute demo goes here after it is recorded.
 
@@ -15,7 +15,7 @@ flowchart LR
   cloudRun --> gateway[Course model gateway]
 ```
 
-The browser posts the conversation to FastAPI. The agent names likely books. Open Library has to return the same book before a card is shown, and the card shows that record. A summary is drafted from the Open Library description when that description is usable. Save writes the session, the book, and the nomination in Postgres. Search by meaning embeds the stored descriptions and orders them with pgvector.
+The browser posts the conversation to FastAPI. The agent names likely books. Open Library has to return the same book before a card is shown, and the card shows that record. A summary is drafted from the Open Library description when that description is usable. Save writes the session, the book, and the nomination in Postgres. Search nominations embeds the stored descriptions and orders them with pgvector.
 
 ## Run it locally
 

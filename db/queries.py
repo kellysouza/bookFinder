@@ -38,6 +38,25 @@ def meeting_is_accepting(connection: Connection) -> bool:
     return bool(row[0])
 
 
+def append_session_request(connection: Connection, session_id: int, text: str) -> None:
+    """Add a later member line to the session. This does not embed it."""
+    connection.execute(
+        "UPDATE sessions SET request = request || E'\\n' || %s WHERE id = %s",
+        (text, session_id),
+    )
+
+
+def session_request(connection: Connection, session_id: int) -> str:
+    """Return the member lines stored for this session."""
+    row = connection.execute(
+        "SELECT request FROM sessions WHERE id = %s",
+        (session_id,),
+    ).fetchone()
+    if row is None:
+        return ""
+    return str(row[0])
+
+
 def insert_session(connection: Connection, request: str) -> int:
     """Insert one search conversation and return its id."""
     row = connection.execute(

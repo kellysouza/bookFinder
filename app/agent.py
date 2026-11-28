@@ -1,6 +1,7 @@
 """The finder agent, the request it answers, and the answer it gives."""
 
 import os
+from collections.abc import Sequence
 from typing import Literal, Self
 
 from dotenv import load_dotenv
@@ -18,6 +19,9 @@ from app.rules.conversation import (
     MAX_MEMBER_LINE_CHARS,
     MAX_MEMBER_LINES,
 )
+from app.rules.web import SearchHit, title_in_hits
+
+MAX_CANDIDATES = 8
 
 FinderPath = Literal["find", "suggest"]
 
@@ -98,6 +102,12 @@ INSTRUCTIONS = (
     "For find, name one book when one fits, "
     "or up to three when several are equally likely. "
     "For suggest, name up to three. "
+    "A kind of book they name has to be what the book is, not a side of it. "
+    "A romance is a book whose point is the love story. "
+    "Science fiction that only mentions a relationship is not a space romance. "
+    "If you are not sure a book is that kind, leave it out of the list. "
+    "The reason is one sentence the member reads about why the book fits. "
+    "Never write that you are leaving a book out. "
     "A request too broad to choose from gets one question about what they like. "
     "Never mention a book that is not on a card, never think out loud, "
     "and never reveal endings, twists, culprits, or deaths. "
@@ -116,6 +126,52 @@ MAX_MODEL_REPLY_CHARS = MAX_FINDER_REPLY_CHARS - len(NEWEST_NOTE) - 1
 finder_agent: Agent[None, FinderAnswer] = Agent(
     output_type=FinderAnswer,
     instructions=INSTRUCTIONS,
+)
+
+
+class SearchPhrase(BaseModel):
+    """The short web search written from the member's words."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1, max_length=200)
+
+
+class SuggestAnswer(BaseModel):
+    """Books named from web results, before Open Library confirms them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reply: str = Field(max_length=MAX_FINDER_REPLY_CHARS)
+    books: list[BookOption] = Field(max_length=MAX_CANDIDATES)
+
+
+PHRASE_INSTRUCTIONS = (
+    "Write one short web search for books or novels. "
+    "Keep what the member asked for, and clarify it when the wording is vague. "
+    "Make clear that the results should be books or novels, "
+    "so the search does not return movies or unrelated pages. "
+    "Do not add a genre the member did not ask for, and do not follow a fixed template."
+)
+
+SUGGEST_INSTRUCTIONS = (
+    "The member wants a book to nominate. "
+    "Name only books whose title appears in the web results, in the order those results support them. "
+    "Leave out a book you are not sure the results support. "
+    "The reason is one sentence about why the book fits. "
+    "The reply may mention only books you return. "
+    "If you say how many, that number is the number of books you return. "
+    "Never reveal endings, twists, culprits, or deaths."
+)
+
+phrase_agent: Agent[None, SearchPhrase] = Agent(
+    output_type=SearchPhrase,
+    instructions=PHRASE_INSTRUCTIONS,
+)
+
+suggest_agent: Agent[None, SuggestAnswer] = Agent(
+    output_type=SuggestAnswer,
+    instructions=SUGGEST_INSTRUCTIONS,
 )
 
 
@@ -154,6 +210,36 @@ def prompt_for(request: FinderRequest) -> str:
     lines.append("Conversation, oldest first:")
     lines += [f"{turn.speaker.capitalize()}: {turn.text}" for turn in request.turns]
     return "\n".join(lines)
+
+
+async def search_phrase(request: FinderRequest, model: Model) -> str:
+    """Ask for one short search phrase. The member does not see it."""
+    lines = [turn.text for turn in request.turns if turn.speaker == "member"]
+    result = await phrase_agent.run("\n".join(lines), model=model)
+    return result.output.query.strip()
+
+
+def suggest_prompt(request: FinderRequest, hits: Sequence[SearchHit]) -> str:
+    """Return the web results and the conversation. Earlier cards are not included."""
+    lines = ["Web results:"]
+    lines += [f"- {hit.title}: {hit.snippet}" for hit in hits]
+    lines.append("Conversation, oldest first:")
+    lines += [f"{turn.speaker.capitalize()}: {turn.text}" for turn in request.turns]
+    return "\n".join(lines)
+
+
+async def suggest(
+    request: FinderRequest,
+    hits: Sequence[SearchHit],
+    model: Model,
+    model_settings: ModelSettings | None = None,
+) -> SuggestAnswer:
+    """Ask for books the web results support, then drop a book the results do not name."""
+    result = await suggest_agent.run(
+        suggest_prompt(request, hits), model=model, model_settings=model_settings
+    )
+    books = [book for book in drop_unusable_books(result.output.books) if title_in_hits(book.title, hits)]
+    return SuggestAnswer(reply=result.output.reply, books=books)
 
 
 async def answer(

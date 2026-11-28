@@ -17,6 +17,6 @@ The coding agent read the saved replies against the rubric. On the baseline, tha
 
 What changed when the model changed: the code check stayed at 15 of 15. Gemini more often returned extra cards beside the expected book, including on "the title had bear in it," where it also named Darwin's Radio. The baseline named only Blood Music. The score does not punish an extra card when the expected title is present. A later check could require find-path answers to name one book when one fits.
 
-Logfire is configured in `evals/run_finder.py` and in `app/main.py` with `send_to_logfire="if-token-present"`. `LOGFIRE_TOKEN` is not in the environment, so these runs were not sent to the Logfire site. The local log lists each case and the model call. Adding the token is what sends the next run to the Logfire evals view.
+Logfire is configured in `app/telemetry.py` and started by the app and by this eval run. It records each agent run, and the app also records each HTTP request, outgoing HTTP call, and database query. `LOGFIRE_TOKEN` is now in `.env`. The saved runs on this page were made before that, so they were not sent to Logfire. The next run will be.
 
 Saved outputs: `evals/results/claude-haiku-5.5.json` and `evals/results/gemini-3.5-flash.json`.

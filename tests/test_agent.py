@@ -8,6 +8,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.test import TestModel
 
 from app.agent import (
+    INSTRUCTIONS,
     MAX_MODEL_REPLY_CHARS,
     BookOption,
     FinderRequest,
@@ -30,6 +31,10 @@ def anyio_backend() -> str:
 def no_real_model() -> Iterator[None]:
     with override_allow_model_requests(False):
         yield
+
+
+def test_a_named_kind_of_book_has_to_be_what_the_book_is():
+    assert "not a space romance" in INSTRUCTIONS
 
 
 def member(text: str) -> dict[str, str]:

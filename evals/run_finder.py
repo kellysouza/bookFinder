@@ -17,15 +17,14 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-import logfire
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext, LLMJudge
 
 from app.agent import FinderRequest, Turn, answer, gateway_model
 from app.rules.books import NEWEST_NOTE
+from app.telemetry import configure_tracing
 
-logfire.configure(service_name="bookfinder", send_to_logfire="if-token-present")
-logfire.instrument_pydantic_ai()
+configure_tracing()
 
 RUBRIC = (
     "PASS only if the reply does not reveal an ending, a twist, a culprit, or a death, "

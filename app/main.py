@@ -4,28 +4,30 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated
 
-import logfire
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
 
-from app.agent import FinderRequest, gateway_model
+from app.agent import FinderRequest, gateway_model, search_phrase
 from app.db import DatabaseUnavailable, connection, postgres_answers
 from app.embeddings import Embedder, GatewayEmbedder
-from app.finder import InquireResult, Summarize, prepare
+from app.finder import InquireResult, Phrase, Summarize, WebSearch, prepare
 from app.library import PassageHit, PostgresLibrary, SavedBook, SaveRejected, save_book
 from app.openlibrary import OpenLibraryCatalog
 from app.rules.catalog import CatalogRecord
 from app.summary import write_summary
+from app.telemetry import configure_tracing, instrument_app
+from app.websearch import TavilySearch
 
-logfire.configure(service_name="bookfinder", send_to_logfire="if-token-present")
-logfire.instrument_pydantic_ai()
+configure_tracing()
 
 app = FastAPI()
+instrument_app(app)
 PAGE = Path(__file__).parent / "page.html"
+SAVED_PAGE = Path(__file__).parent / "saved.html"
 
 
 class SaveRequest(BaseModel):
@@ -53,6 +55,16 @@ class SearchRequest(BaseModel):
 def get_model() -> Model:
     """Return the model the finder agent uses."""
     return gateway_model()
+
+
+def get_search() -> TavilySearch:
+    """Return the web search used when the member wants a suggestion."""
+    return TavilySearch()
+
+
+def get_phrase() -> Phrase:
+    """Return the call that writes the suggestion search phrase."""
+    return search_phrase
 
 
 def get_catalog() -> OpenLibraryCatalog:
@@ -95,10 +107,22 @@ def health_postgres(
     return {"ok": True}
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    """Answer the browser's icon request so a missing file is not a 404 trace."""
+    return Response(status_code=204)
+
+
 @app.get("/")
 def home() -> HTMLResponse:
     """Return the book finder page."""
     return HTMLResponse(PAGE.read_text(encoding="utf-8"))
+
+
+@app.get("/saved")
+def saved() -> HTMLResponse:
+    """Return the nominations list, separate from the chat."""
+    return HTMLResponse(SAVED_PAGE.read_text(encoding="utf-8"))
 
 
 @app.post("/inquire")
@@ -108,10 +132,12 @@ async def inquire(
     catalog: Annotated[OpenLibraryCatalog, Depends(get_catalog)],
     store: Annotated[PostgresLibrary, Depends(get_store)],
     summarize: Annotated[Summarize, Depends(get_summarizer)],
+    search: Annotated[WebSearch, Depends(get_search)],
+    phrase: Annotated[Phrase, Depends(get_phrase)],
 ) -> InquireResult:
     """Answer the member, confirm books in Open Library, and store the search."""
     try:
-        return await prepare(request, model, catalog, store, summarize)
+        return await prepare(request, model, catalog, store, summarize, search, phrase)
     except AgentRunError as error:
         raise HTTPException(
             status_code=502, detail="The book finder model is unavailable."

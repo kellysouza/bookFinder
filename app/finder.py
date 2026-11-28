@@ -6,21 +6,26 @@ from typing import Protocol
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.models import Model
 
-from app.agent import BookOption, FinderRequest, answer
+from app.agent import BookOption, FinderRequest, answer, search_phrase, suggest
 from app.library import FinderStore
 from app.openlibrary import CatalogUnavailable
 from app.rules.books import asks_for_newest
 from app.rules.catalog import (
+    SUGGEST_ASK_FOR_MORE,
     CatalogRecord,
     chosen_record,
     keep_record,
     reply_after_check,
+    suggestion_reply,
     summary_source_name,
 )
 from app.rules.conversation import MAX_BOOKS
+from app.rules.web import SearchHit
 from app.summary import SummarySource, write_summary
+from app.websearch import SearchUnavailable
 
 Summarize = Callable[[str, str, str, str | None, Model], Awaitable[tuple[str, SummarySource]]]
+Phrase = Callable[[FinderRequest, Model], Awaitable[str]]
 
 
 class ShownBook(BaseModel):
@@ -48,6 +53,13 @@ class InquireResult(BaseModel):
     reply: str
     books: list[ShownBook] = Field(max_length=MAX_BOOKS)
     session_id: int
+
+
+class WebSearch(Protocol):
+    """The web search the suggestion path uses. Tavily is the production search."""
+
+    def search(self, query: str) -> list[SearchHit]:
+        """Return hits for this phrase, or raise SearchUnavailable."""
 
 
 class Catalog(Protocol):
@@ -86,14 +98,90 @@ def lookup_one(
     return None, outcome
 
 
+def _session(store: FinderStore, request: FinderRequest) -> tuple[int, str]:
+    member_text = request.turns[-1].text
+    session_id = request.session_id
+    if session_id is None:
+        session_id = store.begin_session(member_text)
+    else:
+        store.remember_member_text(session_id, member_text)
+    return session_id, member_text
+
+
+async def prepare_suggestion(
+    request: FinderRequest,
+    model: Model,
+    catalog: Catalog,
+    store: FinderStore,
+    search: WebSearch,
+    summarize: Summarize,
+    phrase: Phrase = search_phrase,
+) -> InquireResult:
+    """Search the web, keep books those results support, and show at most three."""
+    session_id, member_text = _session(store, request)
+    query = await phrase(request, model)
+    try:
+        hits = search.search(query)
+    except SearchUnavailable as error:
+        store.remember_search(session_id, query, error.outcome)
+        return InquireResult(reply=SUGGEST_ASK_FOR_MORE, books=[], session_id=session_id)
+    if not hits:
+        store.remember_search(session_id, query, "nothing matched")
+        return InquireResult(reply=SUGGEST_ASK_FOR_MORE, books=[], session_id=session_id)
+    store.remember_search(session_id, query, "books came back")
+    found = await suggest(request, hits, model)
+    kept = _confirm_supported(found.books, catalog, store, session_id)
+    reply = suggestion_reply(found.reply, len(kept))
+    shown = await _summarize(kept, member_text, model, summarize)
+    return InquireResult(reply=reply, books=shown, session_id=session_id)
+
+
+def _confirm_supported(
+    books: list[BookOption],
+    catalog: Catalog,
+    store: FinderStore,
+    session_id: int,
+) -> list[tuple[BookOption, CatalogRecord]]:
+    kept: list[tuple[BookOption, CatalogRecord]] = []
+    for book in books:
+        if len(kept) == MAX_BOOKS:
+            break
+        record, outcome = lookup_one(book, catalog, False)
+        store.remember_search(session_id, f"{book.title} {book.author}", outcome)
+        if record is not None:
+            kept.append((book, record))
+    return kept
+
+
+async def _summarize(
+    kept: list[tuple[BookOption, CatalogRecord]],
+    member_text: str,
+    model: Model,
+    summarize: Summarize,
+) -> list[ShownBook]:
+    shown: list[ShownBook] = []
+    for book, record in kept:
+        summary, source = await summarize(
+            record.title, record.author, member_text, record.description, model
+        )
+        shown.append(_shown(book, record, summary, source))
+    return shown
+
+
 async def prepare(
     request: FinderRequest,
     model: Model,
     catalog: Catalog,
     store: FinderStore,
     summarize: Summarize = write_summary,
+    search: WebSearch | None = None,
+    phrase: Phrase = search_phrase,
 ) -> InquireResult:
     """Answer the member, keep only confirmed books, and store the search."""
+    if request.path == "suggest":
+        if search is None:
+            return await _suggestion_without_search(request, store)
+        return await prepare_suggestion(request, model, catalog, store, search, summarize, phrase)
     found = await answer(request, model)
     wants_newest = asks_for_newest(request.turns[-1].text)
     kept: list[tuple[BookOption, CatalogRecord]] = []
@@ -103,22 +191,18 @@ async def prepare(
         searches.append((f"{book.title} {book.author}", outcome))
         if record is not None:
             kept.append((book, record))
-    reply = reply_after_check(found.reply, len(found.books), len(kept))
-    member_text = request.turns[-1].text
-    session_id = request.session_id
-    if session_id is None:
-        session_id = store.begin_session(member_text)
-    store.remember_member_text(session_id, member_text)
+    reply = reply_after_check(found.reply, len(found.books), len(kept), request.path)
+    session_id, member_text = _session(store, request)
     for words, outcome in searches:
         store.remember_search(session_id, words, outcome)
-    shown: list[ShownBook] = []
-    for book, record in kept:
-        summary, source = await summarize(
-            record.title, record.author, member_text, record.description, model
-        )
-        store.remember_work(session_id, record)
-        shown.append(_shown(book, record, summary, source))
+    shown = await _summarize(kept, member_text, model, summarize)
     return InquireResult(reply=reply, books=shown, session_id=session_id)
+
+
+async def _suggestion_without_search(request: FinderRequest, store: FinderStore) -> InquireResult:
+    session_id, _member_text = _session(store, request)
+    store.remember_search(session_id, request.turns[-1].text, "down")
+    return InquireResult(reply=SUGGEST_ASK_FOR_MORE, books=[], session_id=session_id)
 
 
 def _shown(book: BookOption, record: CatalogRecord, summary: str, source: SummarySource) -> ShownBook:

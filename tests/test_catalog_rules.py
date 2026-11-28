@@ -1,6 +1,7 @@
 from app.rules.books import asks_for_newest
 from app.rules.catalog import (
     ASK_FOR_MORE,
+    SUGGEST_ASK_FOR_MORE,
     CatalogRecord,
     chosen_record,
     description_is_usable,
@@ -47,7 +48,13 @@ def test_a_miss_asks_for_more_and_names_no_book():
     assert reply_after_check("That might be some other book.", 1, 0) == ASK_FOR_MORE
 
 
+def test_a_suggestion_miss_asks_about_the_kind_of_book():
+    reply = reply_after_check("Maybe a space romance.", 2, 0, "suggest")
+    assert reply == SUGGEST_ASK_FOR_MORE
+    assert "title" not in reply
+
+
 def test_a_partial_match_drops_the_reply_that_named_the_other_book():
     reply = reply_after_check("That might be The Bear and the Nightingale.", 2, 1)
-    assert reply == "I kept only the books Open Library returned."
+    assert reply == "Here are a few that might fit."
     assert "Nightingale" not in reply

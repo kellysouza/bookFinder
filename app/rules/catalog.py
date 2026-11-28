@@ -1,17 +1,24 @@
 """Which Open Library records may be shown, and where a summary comes from."""
 
+import re
 from dataclasses import dataclass
 
 from app.rules.books import NamedBook, same_named_book
 
 MIN_USABLE_DESCRIPTION = 40
 MIN_LATIN_LETTER_SHARE = 0.8
+MAX_SUMMARY_CHARS = 500
 
 ASK_FOR_MORE = (
-    "I couldn't confirm that book in Open Library. "
+    "I couldn't confirm that book. "
     "Can you share another detail, such as the author or a word from the title?"
 )
-KEPT_NOTE = "I kept only the books Open Library returned."
+SUGGEST_ASK_FOR_MORE = (
+    "I don't have a book that fits that yet. "
+    "Can you tell me a little more about the kind of book you want?"
+)
+KEPT_NOTE = "Here are a few that might fit."
+SOME_TO_NOMINATE = "Here are some you could nominate."
 
 
 @dataclass(frozen=True)
@@ -24,6 +31,20 @@ class CatalogRecord:
     page_count: int | None
     isbn: str | None
     description: str | None
+
+
+def truncate_summary(summary: object) -> object:
+    """Keep the first 500 characters of a summary the model wrote."""
+    if isinstance(summary, str):
+        return summary[:MAX_SUMMARY_CHARS]
+    return summary
+
+
+def shown_summary(summary: str, gives_away_the_ending: bool) -> str:
+    """Return the jacket text, or nothing when it reveals the ending, twist, or culprit."""
+    if gives_away_the_ending:
+        return ""
+    return summary.strip()
 
 
 def description_is_usable(description: str | None) -> bool:
@@ -81,25 +102,53 @@ def keep_record(book: NamedBook, record: CatalogRecord | None, wants_newest: boo
     return wants_newest and _authors_match(book.author, record.author)
 
 
-def reply_after_check(reply: str, named_count: int, kept_count: int) -> str:
+def reply_after_check(reply: str, named_count: int, kept_count: int, path: str = "find") -> str:
     """Return the reply after books Open Library did not confirm are dropped.
 
     When nothing is confirmed, the reply asks for more and names no book.
+    A suggestion asks about the kind of book. A search for one book asks for another detail.
     When some are dropped, the reply says only the confirmed books were kept.
     """
     if named_count > 0 and kept_count == 0:
+        if path == "suggest":
+            return SUGGEST_ASK_FOR_MORE
         return ASK_FOR_MORE
     if kept_count < named_count:
         return KEPT_NOTE
     return reply
 
 
+_COUNT_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
+
+
+def stated_counts(reply: str) -> set[int]:
+    """Return the counts from one through eight that the reply states."""
+    found: set[int] = set()
+    for number, word in _COUNT_WORDS.items():
+        if re.search(rf"\b({word}|{number})\b", reply, re.IGNORECASE):
+            found.add(number)
+    return found
+
+
+def suggestion_reply(reply: str, kept_count: int) -> str:
+    """Return a suggestion reply whose count is the number of cards.
+
+    No cards asks for more. A reply that states exactly that count is kept.
+    Any other reply says some books could be nominated, without a number.
+    """
+    if kept_count == 0:
+        return SUGGEST_ASK_FOR_MORE
+    if stated_counts(reply) == {kept_count}:
+        return reply
+    return SOME_TO_NOMINATE
+
+
 def summary_source_name(source: str) -> str:
     """Return the sentence the card shows for where the summary came from."""
     if source == "open_library":
-        return "Summary drawn from the Open Library description."
+        return "Open Library summary"
     if source == "model":
-        return "Summary not from Open Library. It is what the model already knew."
+        return "AI generated summary"
     return "The summary is waiting for you to write it."
 
 

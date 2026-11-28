@@ -53,7 +53,7 @@ class FinderStore(Protocol):
         """Store one catalog lookup."""
 
     def remember_member_text(self, session_id: int, text: str) -> None:
-        """Store what the member typed, for search by meaning."""
+        """Keep a later member line on the session. It is embedded when the book is saved."""
 
     def remember_work(self, session_id: int, record: CatalogRecord) -> int:
         """Store a confirmed book and its Open Library description."""
@@ -105,7 +105,8 @@ class MemoryLibrary:
         self.searches.append((session_id, words, outcome))
 
     def remember_member_text(self, session_id: int, text: str) -> None:
-        self._add_passage(None, session_id, "member_typed", text, None)
+        stored = self.sessions[session_id - 1]
+        self.sessions[session_id - 1] = f"{stored}\n{text}"
 
     def remember_work(self, session_id: int, record: CatalogRecord) -> int:
         work_id = self._work_id(record)
@@ -121,6 +122,10 @@ class MemoryLibrary:
         work_id = self._work_id(record)
         self._nominations.append((session_id, work_id, member_description))
         self._add_passage(work_id, session_id, "member_saved", member_description, record.title)
+        if record.description:
+            self._add_passage(work_id, session_id, "open_library", record.description, record.title)
+        if session_id is not None:
+            self._add_passage(None, session_id, "member_typed", self.sessions[session_id - 1], None)
 
     def nominations(self) -> list[SavedBook]:
         saved: list[SavedBook] = []
@@ -180,7 +185,7 @@ class PostgresLibrary:
         queries.insert_search(self._connection, session_id, words, outcome)
 
     def remember_member_text(self, session_id: int, text: str) -> None:
-        self._add_passage(None, session_id, "member_typed", text)
+        queries.append_session_request(self._connection, session_id, text)
 
     def remember_work(self, session_id: int, record: CatalogRecord) -> int:
         work_id = self._work_id(record)
@@ -198,6 +203,11 @@ class PostgresLibrary:
             queries.offer_work(self._connection, session_id, work_id)
         queries.insert_nomination(self._connection, work_id, session_id, member_description)
         self._add_passage(work_id, session_id, "member_saved", member_description)
+        if record.description:
+            self._add_passage(work_id, session_id, "open_library", record.description)
+        if session_id is not None:
+            typed = queries.session_request(self._connection, session_id)
+            self._add_passage(None, session_id, "member_typed", typed)
 
     def nominations(self) -> list[SavedBook]:
         return [

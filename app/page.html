@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Book finder</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f6fde'/%3E%3C/svg%3E" />
     <style>
       * {
         box-sizing: border-box;
@@ -216,9 +217,38 @@
         padding: 7px 15px;
       }
       .bar input:disabled,
-      .bar button:disabled {
+      .bar button:disabled,
+      .form button:disabled {
         cursor: default;
         opacity: 0.35;
+      }
+      .form button {
+        background: #2f6fde;
+        border: none;
+        border-radius: 999px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px 15px;
+      }
+      .spinner {
+        animation: spin 0.7s linear infinite;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+        border-right-color: transparent;
+        display: inline-block;
+        height: 0.85em;
+        margin-right: 6px;
+        vertical-align: -0.1em;
+        width: 0.85em;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      .working {
+        align-items: center;
+        display: flex;
       }
     </style>
   </head>
@@ -226,6 +256,7 @@
     <div class="phone">
       <header class="titlebar">
         <h1>Book finder</h1>
+        <a class="newsearch" href="/saved">Nominations</a>
         <button id="new-search" class="newsearch" type="button"><b>+</b> New search</button>
       </header>
 
@@ -241,26 +272,11 @@
         <form id="nomination" class="form">
           <label>Title <input id="nomination-title" name="title" readonly /></label>
           <label>Author <input id="nomination-author" name="author" readonly /></label>
-          <label>Pages <input id="nomination-pages" name="page_count" readonly /></label>
           <label>Summary <textarea id="nomination-summary" name="member_description"></textarea></label>
-          <p id="nomination-source" class="cardsource"></p>
           <p id="nomination-error" class="error" role="alert"></p>
-          <button type="submit">Save</button>
+          <button id="save" type="submit">Save</button>
         </form>
-      </section>
-
-      <section id="saved" class="likely">
-        <h2>Nominations</h2>
-        <div id="saved-list" class="cards"></div>
-      </section>
-
-      <section id="search-section" class="likely">
-        <h2>Search by meaning</h2>
-        <form id="meaning" class="form">
-          <label>A kind of book <input id="meaning-query" name="query" aria-label="A kind of book" /></label>
-          <button type="submit">Search</button>
-        </form>
-        <div id="meaning-results" class="cards"></div>
+        <p id="nomination-saved" hidden>Saved. <a href="/saved">Open the nominations list.</a></p>
       </section>
 
       <form id="bar" class="bar">
@@ -312,6 +328,7 @@
         search: 0,
         sessionId: null,
         selected: null,
+        saved: false,
       };
 
       function memberLineCount() {
@@ -322,11 +339,49 @@
         return memberLineCount() >= MEMBER_LINE_LIMIT;
       }
 
+      function spinner() {
+        const node = document.createElement("span");
+        node.className = "spinner";
+        node.setAttribute("aria-hidden", "true");
+        return node;
+      }
+
+      function setButtonBusy(button, busy, busyLabel, idleLabel) {
+        button.disabled = busy;
+        button.replaceChildren();
+        if (busy) {
+          button.append(spinner(), document.createTextNode(busyLabel));
+          return;
+        }
+        button.textContent = idleLabel;
+      }
+
+      function showWorking() {
+        hideWorking();
+        const bubble = document.createElement("div");
+        bubble.className = "bubble finder working";
+        bubble.id = "working";
+        bubble.append(spinner(), document.createTextNode("Thinking"));
+        thread.append(bubble);
+        scrollToEnd();
+      }
+
+      function hideWorking() {
+        const bubble = document.querySelector("#working");
+        if (bubble) {
+          bubble.remove();
+        }
+      }
+
       function updateBar() {
         const open = state.path !== null && !atLimit();
-        textBox.disabled = !open;
-        sendButton.disabled = !open || state.waiting;
+        textBox.disabled = !open || state.waiting;
         textBox.placeholder = state.path === null ? "Choose an option above" : "Tell me more";
+        setButtonBusy(sendButton, !open || state.waiting, "Sending", "Send");
+        if (!open) {
+          sendButton.disabled = true;
+          sendButton.textContent = "Send";
+        }
       }
 
       function addBubble(text, classes) {
@@ -357,30 +412,34 @@
         const reason = document.createElement("div");
         reason.className = "cardreason";
         reason.textContent = book.reason;
-        const source = document.createElement("div");
-        source.className = "cardsource";
-        source.textContent = book.source_label || "Open Library";
-        if (book.open_library_description) {
-          source.textContent += " " + book.open_library_description;
-        }
         const use = document.createElement("button");
         use.type = "button";
         use.className = "use";
         use.textContent = "Use this book";
         use.addEventListener("click", () => selectBook(book));
-        card.append(title, author, reason, source, use);
+        card.append(title, author, reason);
+        if (book.summary) {
+          const summary = document.createElement("div");
+          summary.className = "cardreason";
+          summary.textContent = book.summary;
+          card.append(summary);
+        }
+        card.append(use);
         return card;
       }
 
       function selectBook(book) {
+        if (state.saved) {
+          return;
+        }
         state.selected = book;
         document.querySelector("#form-section").hidden = false;
+        document.querySelector("#nomination").hidden = false;
         document.querySelector("#nomination-title").value = book.title;
         document.querySelector("#nomination-author").value = book.author;
-        document.querySelector("#nomination-pages").value = book.page_count ?? "";
         document.querySelector("#nomination-summary").value = book.summary || "";
-        document.querySelector("#nomination-source").textContent = book.source_label || "";
         document.querySelector("#nomination-error").textContent = "";
+        resetSave();
       }
 
       function showBooks(books) {
@@ -416,8 +475,11 @@
         state.waiting = false;
         state.sessionId = null;
         state.selected = null;
+        state.saved = false;
         state.search += 1;
         document.querySelector("#form-section").hidden = true;
+        document.querySelector("#nomination").hidden = false;
+        resetSave();
         showBooks([]);
         textBox.value = "";
         thread.replaceChildren(opening.content.cloneNode(true));
@@ -461,6 +523,7 @@
         textBox.value = "";
         state.waiting = true;
         updateBar();
+        showWorking();
         try {
           const answer = await inquire();
           if (search !== state.search) {
@@ -477,6 +540,7 @@
           addBubble(ERROR_LINE, "finder");
         }
         state.waiting = false;
+        hideWorking();
         if (atLimit()) {
           addBubble(LIMIT_LINE, "finder");
         }
@@ -490,82 +554,69 @@
         event.preventDefault();
         send();
       });
-      async function loadNominations() {
-        const response = await fetch("/nominations");
-        if (!response.ok) {
-          return;
-        }
-        const saved = await response.json();
-        const list = document.querySelector("#saved-list");
-        list.replaceChildren();
-        for (const book of saved) {
-          const card = document.createElement("div");
-          card.className = "card";
-          card.textContent = `${book.title} — ${book.author}. ${book.member_description}`;
-          list.append(card);
-        }
+      const saveButton = document.querySelector("#save");
+      let saving = false;
+
+      function resetSave() {
+        saving = false;
+        document.querySelector("#nomination-summary").disabled = false;
+        document.querySelector("#nomination-saved").hidden = true;
+        setButtonBusy(saveButton, false, "Saving", "Save");
       }
 
       document.querySelector("#nomination").addEventListener("submit", async (event) => {
         event.preventDefault();
         const error = document.querySelector("#nomination-error");
+        if (saving) {
+          return;
+        }
         error.textContent = "";
         const selected = state.selected;
         if (!selected) {
           return;
         }
-        const response = await fetch("/nominations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            session_id: state.sessionId,
-            title: document.querySelector("#nomination-title").value,
-            author: document.querySelector("#nomination-author").value,
-            page_count: selected.page_count,
-            isbn: selected.isbn || null,
-            open_library_description: selected.open_library_description || null,
-            member_description: document.querySelector("#nomination-summary").value,
-          }),
-        });
-        if (!response.ok) {
-          const payload = await response.json();
-          error.textContent = payload.detail || "The book was not added.";
-          return;
-        }
-        await loadNominations();
-      });
-
-      document.querySelector("#meaning").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const response = await fetch("/similar", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: document.querySelector("#meaning-query").value }),
-        });
-        const results = document.querySelector("#meaning-results");
-        results.replaceChildren();
-        if (!response.ok) {
-          results.textContent = "Search is unavailable right now.";
-          return;
-        }
-        const hits = await response.json();
-        if (hits.length === 0) {
-          results.textContent = "No saved description matched that.";
-          return;
-        }
-        for (const hit of hits) {
-          const card = document.createElement("div");
-          card.className = "card";
-          const where = hit.title ? `${hit.title}. ` : "";
-          card.textContent = `${where}${hit.source}. ${hit.body}`;
-          results.append(card);
+        saving = true;
+        document.querySelector("#nomination-summary").disabled = true;
+        setButtonBusy(saveButton, true, "Saving", "Save");
+        try {
+          const response = await fetch("/nominations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: state.sessionId,
+              title: document.querySelector("#nomination-title").value,
+              author: document.querySelector("#nomination-author").value,
+              page_count: selected.page_count,
+              isbn: selected.isbn || null,
+              open_library_description: selected.open_library_description || null,
+              member_description: document.querySelector("#nomination-summary").value,
+            }),
+          });
+          if (!response.ok) {
+            const payload = await response.json();
+            error.textContent = payload.detail || "The book was not added.";
+            document.querySelector("#nomination-saved").hidden = true;
+            resetSave();
+            return;
+          }
+          error.textContent = "";
+          saving = false;
+          state.saved = true;
+          document.querySelector("#nomination").hidden = true;
+          document.querySelector("#nomination-saved").hidden = false;
+          for (const button of cards.querySelectorAll(".use")) {
+            button.disabled = true;
+          }
+        } catch {
+          error.textContent = "The book was not added.";
+          document.querySelector("#nomination-saved").hidden = true;
+          resetSave();
         }
       });
 
       document.querySelector("#new-search").addEventListener("click", startSearch);
 
       startSearch();
-      loadNominations();
     </script>
   </body>
 </html>
