@@ -1,11 +1,12 @@
 """FastAPI routes and the page. No business rules here."""
 
-from collections.abc import Iterator
+import json
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.exceptions import AgentRunError
@@ -14,7 +15,7 @@ from pydantic_ai.models import Model
 from app.agent import FinderRequest, gateway_model, search_phrase
 from app.db import DatabaseUnavailable, connection, postgres_answers
 from app.embeddings import Embedder, GatewayEmbedder
-from app.finder import InquireResult, Phrase, Summarize, WebSearch, prepare
+from app.finder import InquireResult, Phrase, Summarize, WebSearch, prepare, watch
 from app.library import PassageHit, PostgresLibrary, SavedBook, SaveRejected, save_book
 from app.openlibrary import OpenLibraryCatalog
 from app.rules.catalog import CatalogRecord
@@ -142,6 +143,25 @@ async def inquire(
         raise HTTPException(
             status_code=502, detail="The book finder model is unavailable."
         ) from error
+
+
+@app.post("/inquire/progress")
+async def inquire_progress(
+    request: FinderRequest,
+    model: Annotated[Model, Depends(get_model)],
+    catalog: Annotated[OpenLibraryCatalog, Depends(get_catalog)],
+    store: Annotated[PostgresLibrary, Depends(get_store)],
+    summarize: Annotated[Summarize, Depends(get_summarizer)],
+    search: Annotated[WebSearch, Depends(get_search)],
+    phrase: Annotated[Phrase, Depends(get_phrase)],
+) -> StreamingResponse:
+    """Stream the status lines, then the same result `POST /inquire` returns."""
+
+    async def body() -> AsyncIterator[str]:
+        async for event in watch(request, model, catalog, store, summarize, search, phrase):
+            yield json.dumps(event) + "\n"
+
+    return StreamingResponse(body(), media_type="application/x-ndjson")
 
 
 @app.get("/nominations")

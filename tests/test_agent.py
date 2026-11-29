@@ -14,10 +14,13 @@ from app.agent import (
     FinderRequest,
     answer,
     gateway_model,
+    phrase_prompt,
     prompt_for,
+    suggest_prompt,
 )
 from app.rules.books import NEWEST_NOTE
 from app.rules.conversation import MAX_FINDER_REPLY_CHARS
+from app.websearch import SearchHit
 
 pytestmark = pytest.mark.anyio
 
@@ -35,6 +38,37 @@ def no_real_model() -> Iterator[None]:
 
 def test_a_named_kind_of_book_has_to_be_what_the_book_is():
     assert "not a space romance" in INSTRUCTIONS
+
+
+def test_a_find_phrase_searches_for_the_book_being_described():
+    text = phrase_prompt(FinderRequest(path="find", turns=[member("erik larson ship")]))
+    assert text == (
+        "erik larson ship\nThe member is describing one book. Search for that book."
+    )
+
+
+def test_a_suggest_phrase_searches_for_books_of_that_kind():
+    text = phrase_prompt(FinderRequest(path="suggest", turns=[member("space romance")]))
+    assert text == (
+        "space romance\nThe member wants books of this kind. Search for books of that kind."
+    )
+
+
+def test_a_find_naming_prompt_keeps_one_book_or_up_to_three():
+    text = suggest_prompt(
+        FinderRequest(path="find", turns=[member("greg something")]),
+        [SearchHit("List", "https://example.com", "Blood Music")],
+    )
+    assert "one book when the pages clearly support one" in text
+    assert "up to three when several are equally likely" in text
+
+
+def test_a_suggest_naming_prompt_leaves_out_the_find_count():
+    text = suggest_prompt(
+        FinderRequest(path="suggest", turns=[member("space romance")]),
+        [SearchHit("List", "https://example.com", "Polaris Rising")],
+    )
+    assert "equally likely" not in text
 
 
 def member(text: str) -> dict[str, str]:

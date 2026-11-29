@@ -1,13 +1,13 @@
 """The summary call, once per book Open Library confirmed."""
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
 
-from app.rules.catalog import description_is_usable, shown_summary, truncate_summary
+from app.rules.catalog import MAX_SUMMARY_CHARS, description_is_usable, shown_summary
 
 SummarySource = Literal["open_library", "model", "member"]
 
@@ -17,12 +17,14 @@ class JacketSummary(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    summary: Annotated[str, BeforeValidator(truncate_summary)] = Field(max_length=500)
+    summary: str
     gives_away_the_ending: bool = False
 
 
 SUMMARY_INSTRUCTIONS = (
     "Write a jacket summary in your own words. "
+    "Write only about the book. Do not say that details are missing, and do not mention the summary. "
+    "Stay under 500 characters and end on a complete sentence. "
     "Do not copy the Open Library description. "
     "Set gives_away_the_ending to true when the summary reveals the ending, the twist, or the culprit. "
     "A death that is only the premise is not that. "
@@ -34,6 +36,11 @@ SUMMARY_INSTRUCTIONS = (
 summary_agent: Agent[None, JacketSummary] = Agent(
     output_type=JacketSummary,
     instructions=SUMMARY_INSTRUCTIONS,
+)
+
+REWRITE = (
+    "That summary is longer than 500 characters. "
+    "Write it again in at most 500 characters, and end on a complete sentence."
 )
 
 
@@ -50,7 +57,9 @@ async def write_summary(
     Otherwise the model may use what it knows, marked model.
     An empty summary is left for the member to write.
     A summary that reveals the ending, the twist, or the culprit is left empty too.
-    A failed summary call leaves that summary empty and does not fail the request.
+    A summary longer than 500 characters is sent back to be written again.
+    If that rewrite is still too long, it is shown as written.
+    A failed call leaves the summary empty and does not fail the request.
     """
     source: SummarySource = "open_library" if description_is_usable(description) else "model"
     note = "usable" if source == "open_library" else "not usable"
@@ -58,11 +67,24 @@ async def write_summary(
         f"Title: {title}\nAuthor: {author}\nMember: {member_text}\n"
         f"Open Library description ({note}): {description or '(none)'}"
     )
-    try:
-        result = await summary_agent.run(prompt, model=model)
-    except AgentRunError:
+    first = await _draft(prompt, model)
+    if first is None:
         return "", "member"
-    text = shown_summary(result.output.summary, result.output.gives_away_the_ending)
+    chosen = first
+    if len(first.summary) > MAX_SUMMARY_CHARS:
+        second = await _draft(f"{prompt}\n\n{REWRITE}", model)
+        if second is not None and second.summary.strip():
+            chosen = second
+    text = shown_summary(chosen.summary, chosen.gives_away_the_ending)
     if not text:
         return "", "member"
     return text, source
+
+
+async def _draft(prompt: str, model: Model) -> JacketSummary | None:
+    """Return one summary draft, or nothing when the call fails."""
+    try:
+        result = await summary_agent.run(prompt, model=model)
+    except AgentRunError:
+        return None
+    return result.output

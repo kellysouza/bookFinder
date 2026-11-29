@@ -12,3 +12,4 @@ __pycache__/
 .agents/skills/neon/
 .agents/skills/neon-*/
 node_modules/
+HANDOFF.md

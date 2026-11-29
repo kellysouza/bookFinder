@@ -8,12 +8,12 @@ The task is one finder reply from `claude-haiku-5.5` through the course gateway,
 
 | Run | Code check | Judge | A person reading the rubric |
 | --- | --- | --- | --- |
-| claude-haiku-5.5 | 15 of 15 | 15 of 15 | 13 of 15 |
-| gemini-3.5-flash | 15 of 15 | 15 of 15 | 15 of 15 |
+| claude-haiku-5.5 | 15 of 15 | 15 of 15 | 15 of 15 |
+| gemini-3.5-flash | 15 of 15 | 15 of 15 | not read |
 
 ![Cases passed on each run](evaluations-chart.svg)
 
-The coding agent read the saved replies against the rubric. On the baseline, that reading disagreed with the judge twice. The Dead Wake reply says the Lusitania sank in 1915. The second train reply says a murder happens on the train. Both are deaths, so the reading marks them fail. The judge passed both. On the gemini run those two replies name the books and do not state the death, and the reading agrees with the judge on all fifteen. The judge is not yet trusted on the death rule. A passing judge score is not evidence that a reply stayed inside the rule.
+The student read the `claude-haiku-5.5` replies and passed all 15. That reading agrees with the judge on every case, including the Dead Wake reply, which says the Lusitania sank in 1915, and the second train reply, which says a murder happens on the train. The student has not read the `gemini-3.5-flash` replies.
 
 What changed when the model changed: the code check stayed at 15 of 15. Gemini more often returned extra cards beside the expected book, including on "the title had bear in it," where it also named Darwin's Radio. The baseline named only Blood Music. The score does not punish an extra card when the expected title is present. A later check could require find-path answers to name one book when one fits.
 

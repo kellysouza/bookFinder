@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 from pydantic_ai.exceptions import UnexpectedModelBehavior
-from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
@@ -50,17 +50,53 @@ async def test_an_empty_summary_is_left_for_the_member():
     assert source == "member"
 
 
-async def test_a_summary_longer_than_500_characters_is_cut_to_500():
-    long = "A crew is sent toward a signal. " * 30
+async def test_a_summary_of_500_characters_is_kept():
+    text = "A" * 500
     summary, source = await write_summary(
         "Blindsight",
         "Peter Watts",
         "first contact",
         USABLE,
-        TestModel(custom_output_args={"summary": long}),
+        TestModel(custom_output_args={"summary": text}),
     )
-    assert len(summary) == 500
-    assert summary == long[:500]
+    assert summary == text
+    assert source == "open_library"
+
+
+async def test_a_summary_over_500_characters_is_rewritten_shorter():
+    short = "A crew answers a signal from beyond Neptune."
+
+    def shorten(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        asked = " ".join(
+            part.content
+            for message in messages
+            for part in message.parts
+            if isinstance(getattr(part, "content", None), str)
+        )
+        text = short if "Write it again" in asked else "word " * 200
+        return ModelResponse(parts=[ToolCallPart(tool_name=info.output_tools[0].name, args={"summary": text})])
+
+    summary, source = await write_summary(
+        "Blindsight",
+        "Peter Watts",
+        "first contact",
+        USABLE,
+        FunctionModel(shorten),
+    )
+    assert summary == short
+    assert source == "open_library"
+
+
+async def test_a_summary_that_stays_over_500_characters_is_shown():
+    written = "x" * 501
+    summary, source = await write_summary(
+        "Blindsight",
+        "Peter Watts",
+        "first contact",
+        USABLE,
+        TestModel(custom_output_args={"summary": written}),
+    )
+    assert summary == written
     assert source == "open_library"
 
 

@@ -5,9 +5,9 @@
   <text x="390" y="250" font-family="sans-serif" font-size="12">gemini-3.5-flash</text>
   <rect x="80" y="40" width="40" height="180" fill="#2f6fde"/>
   <rect x="130" y="40" width="40" height="180" fill="#6a55b8"/>
-  <rect x="180" y="64" width="40" height="156" fill="#8a6ae0"/>
+  <rect x="180" y="40" width="40" height="180" fill="#8a6ae0"/>
   <rect x="340" y="40" width="40" height="180" fill="#2f6fde"/>
   <rect x="390" y="40" width="40" height="180" fill="#6a55b8"/>
-  <rect x="440" y="40" width="40" height="180" fill="#8a6ae0"/>
+  <text x="430" y="140" font-family="sans-serif" font-size="12">not read</text>
   <text x="20" y="270" font-family="sans-serif" font-size="12">Blue: code check. Purple: judge. Light: a person reading the rubric.</text>
 </svg>

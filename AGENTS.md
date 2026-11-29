@@ -23,6 +23,7 @@ The full proposal is in docs/proposal.md.
   - `app/rules/catalog.py`: which Open Library record may be shown, and where a summary comes from.
   - `app/rules/search.py`: the similarity threshold for search by meaning.
   - `app/rules/web.py`: which book title a web result supports.
+ - `app/rules/progress.py`: the status lines shown while a search runs.
 - `app/openlibrary.py`: the Open Library HTTP client.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.
 - `app/summary.py`: the summary call.

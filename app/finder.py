@@ -1,31 +1,38 @@
 """Confirm the model's books in the catalog, then draft a summary for each one kept."""
 
-from collections.abc import Awaitable, Callable
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
 
-from app.agent import BookOption, FinderRequest, answer, search_phrase, suggest
+from app.agent import BookOption, FinderRequest, search_phrase, suggest
 from app.library import FinderStore
 from app.openlibrary import CatalogUnavailable
-from app.rules.books import asks_for_newest
 from app.rules.catalog import (
     SUGGEST_ASK_FOR_MORE,
     CatalogRecord,
     chosen_record,
     keep_record,
-    reply_after_check,
     suggestion_reply,
     summary_source_name,
 )
 from app.rules.conversation import MAX_BOOKS
+from app.rules.progress import THINKING, found_options, searching_for
 from app.rules.web import SearchHit
 from app.summary import SummarySource, write_summary
 from app.websearch import SearchUnavailable
 
 Summarize = Callable[[str, str, str, str | None, Model], Awaitable[tuple[str, SummarySource]]]
 Phrase = Callable[[FinderRequest, Model], Awaitable[str]]
+Progress = Callable[[str], Awaitable[None]]
+
+
+async def _quiet(message: str) -> None:
+    """Ignore a status line. The JSON route does not stream one."""
+    return
 
 
 class ShownBook(BaseModel):
@@ -116,10 +123,13 @@ async def prepare_suggestion(
     search: WebSearch,
     summarize: Summarize,
     phrase: Phrase = search_phrase,
+    report: Progress = _quiet,
 ) -> InquireResult:
     """Search the web, keep books those results support, and show at most three."""
     session_id, member_text = _session(store, request)
+    await report(THINKING)
     query = await phrase(request, model)
+    await report(searching_for(query))
     try:
         hits = search.search(query)
     except SearchUnavailable as error:
@@ -130,26 +140,32 @@ async def prepare_suggestion(
         return InquireResult(reply=SUGGEST_ASK_FOR_MORE, books=[], session_id=session_id)
     store.remember_search(session_id, query, "books came back")
     found = await suggest(request, hits, model)
-    kept = _confirm_supported(found.books, catalog, store, session_id)
+    if found.books:
+        await report(found_options(len(found.books)))
+    kept = await _confirm_supported(found.books, catalog, store, session_id)
     reply = suggestion_reply(found.reply, len(kept))
     shown = await _summarize(kept, member_text, model, summarize)
     return InquireResult(reply=reply, books=shown, session_id=session_id)
 
 
-def _confirm_supported(
+async def _confirm_supported(
     books: list[BookOption],
     catalog: Catalog,
     store: FinderStore,
     session_id: int,
 ) -> list[tuple[BookOption, CatalogRecord]]:
     kept: list[tuple[BookOption, CatalogRecord]] = []
-    for book in books:
-        if len(kept) == MAX_BOOKS:
-            break
-        record, outcome = lookup_one(book, catalog, False)
-        store.remember_search(session_id, f"{book.title} {book.author}", outcome)
-        if record is not None:
-            kept.append((book, record))
+    index = 0
+    while index < len(books) and len(kept) < MAX_BOOKS:
+        batch = books[index : index + MAX_BOOKS - len(kept)]
+        index += len(batch)
+        results = await asyncio.gather(*[
+            asyncio.to_thread(lookup_one, book, catalog, False) for book in batch
+        ])
+        for book, (record, outcome) in zip(batch, results, strict=True):
+            store.remember_search(session_id, f"{book.title} {book.author}", outcome)
+            if record is not None:
+                kept.append((book, record))
     return kept
 
 
@@ -159,13 +175,14 @@ async def _summarize(
     model: Model,
     summarize: Summarize,
 ) -> list[ShownBook]:
-    shown: list[ShownBook] = []
-    for book, record in kept:
-        summary, source = await summarize(
-            record.title, record.author, member_text, record.description, model
-        )
-        shown.append(_shown(book, record, summary, source))
-    return shown
+    written = await asyncio.gather(*[
+        summarize(record.title, record.author, member_text, record.description, model)
+        for _book, record in kept
+    ])
+    return [
+        _shown(book, record, summary, source)
+        for (book, record), (summary, source) in zip(kept, written, strict=True)
+    ]
 
 
 async def prepare(
@@ -176,27 +193,55 @@ async def prepare(
     summarize: Summarize = write_summary,
     search: WebSearch | None = None,
     phrase: Phrase = search_phrase,
+    report: Progress = _quiet,
 ) -> InquireResult:
-    """Answer the member, keep only confirmed books, and store the search."""
-    if request.path == "suggest":
-        if search is None:
-            return await _suggestion_without_search(request, store)
-        return await prepare_suggestion(request, model, catalog, store, search, summarize, phrase)
-    found = await answer(request, model)
-    wants_newest = asks_for_newest(request.turns[-1].text)
-    kept: list[tuple[BookOption, CatalogRecord]] = []
-    searches: list[tuple[str, str]] = []
-    for book in found.books:
-        record, outcome = lookup_one(book, catalog, wants_newest)
-        searches.append((f"{book.title} {book.author}", outcome))
-        if record is not None:
-            kept.append((book, record))
-    reply = reply_after_check(found.reply, len(found.books), len(kept), request.path)
-    session_id, member_text = _session(store, request)
-    for words, outcome in searches:
-        store.remember_search(session_id, words, outcome)
-    shown = await _summarize(kept, member_text, model, summarize)
-    return InquireResult(reply=reply, books=shown, session_id=session_id)
+    """Search the web for either path, keep books those pages support, and store the search."""
+    if search is None:
+        return await _suggestion_without_search(request, store)
+    return await prepare_suggestion(
+        request, model, catalog, store, search, summarize, phrase, report
+    )
+
+
+async def watch(
+    request: FinderRequest,
+    model: Model,
+    catalog: Catalog,
+    store: FinderStore,
+    summarize: Summarize,
+    search: WebSearch | None,
+    phrase: Phrase,
+) -> AsyncIterator[dict[str, object]]:
+    """Yield each status line, then the finished search. A model failure is an error line."""
+    queue: asyncio.Queue[object] = asyncio.Queue()
+
+    async def report(message: str) -> None:
+        await queue.put(message)
+
+    async def run() -> None:
+        try:
+            result = await prepare(
+                request, model, catalog, store, summarize, search, phrase, report
+            )
+        except AgentRunError:
+            await queue.put(AgentRunError("The book finder model is unavailable."))
+            return
+        await queue.put(result)
+
+    task = asyncio.create_task(run())
+    try:
+        while True:
+            item = await queue.get()
+            if isinstance(item, str):
+                yield {"status": item}
+                continue
+            if isinstance(item, InquireResult):
+                yield {"result": item.model_dump(mode="json")}
+                return
+            yield {"error": "unavailable"}
+            return
+    finally:
+        await task
 
 
 async def _suggestion_without_search(request: FinderRequest, store: FinderStore) -> InquireResult:

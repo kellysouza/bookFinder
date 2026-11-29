@@ -33,18 +33,49 @@ class CatalogRecord:
     description: str | None
 
 
-def truncate_summary(summary: object) -> object:
-    """Keep the first 500 characters of a summary the model wrote."""
-    if isinstance(summary, str):
-        return summary[:MAX_SUMMARY_CHARS]
-    return summary
-
-
 def shown_summary(summary: str, gives_away_the_ending: bool) -> str:
-    """Return the jacket text, or nothing when it reveals the ending, twist, or culprit."""
+    """Return the jacket text, or nothing when it reveals the ending, twist, or culprit.
+
+    A sentence that talks about the summary, says the plot is missing, or says the writer does not know the story, is left out.
+    """
     if gives_away_the_ending:
         return ""
-    return summary.strip()
+    kept = [sentence for sentence in _sentences(summary.strip()) if not _about_the_summary(sentence)]
+    return " ".join(kept)
+
+
+def _sentences(summary: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", summary) if part.strip()]
+
+
+_WRITER = (
+    "this summary",
+    "this description",
+    "i don't know",
+    "i do not know",
+    "i cannot",
+    "i can't",
+    "i don't have",
+    "i do not have",
+)
+_PLOT_WORDS = ("plot", "detail", "story", "synopsis")
+_GAP_PHRASES = ("not available", "unavailable", "not included", "not provided", "not known")
+_TELLING_WORDS = ("summary", "description", "synopsis", "included", "provided", "omitted")
+
+
+def _about_the_summary(sentence: str) -> bool:
+    text = sentence.lower()
+    if any(phrase in text for phrase in _WRITER):
+        return True
+    if not _has_any(text, _PLOT_WORDS):
+        return False
+    if _has_any(text, _GAP_PHRASES) and _has_any(text, _TELLING_WORDS):
+        return True
+    return re.search(r"\bno\b.{0,40}\bavailable\b", text) is not None
+
+
+def _has_any(text: str, phrases: tuple[str, ...]) -> bool:
+    return any(re.search(rf"\b{re.escape(phrase)}", text) for phrase in phrases)
 
 
 def description_is_usable(description: str | None) -> bool:

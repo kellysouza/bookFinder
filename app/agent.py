@@ -227,8 +227,12 @@ async def search_phrase(request: FinderRequest, model: Model) -> str:
 
 
 def phrase_prompt(request: FinderRequest) -> str:
-    """Return every member line, and the books a follow-up should replace."""
+    """Return every member line, the path's search, and books a follow-up should replace."""
     lines = [turn.text for turn in request.turns if turn.speaker == "member"]
+    if request.path == "find":
+        lines.append("The member is describing one book. Search for that book.")
+    else:
+        lines.append("The member wants books of this kind. Search for books of that kind.")
     if request.books:
         shown = "; ".join(f"{book.title}, {book.author}" for book in request.books)
         lines.append(f"Books already shown, search for others: {shown}")
@@ -239,6 +243,11 @@ def suggest_prompt(request: FinderRequest, hits: Sequence[SearchHit]) -> str:
     """Return the web results, the books already shown, and the conversation."""
     lines = ["Web results:"]
     lines += [f"- {hit.title}: {hit.snippet}" for hit in hits]
+    if request.path == "find":
+        lines.append(
+            "Return one book when the pages clearly support one, "
+            "and up to three when several are equally likely."
+        )
     if request.books:
         lines.append("Books already shown, leave them out:")
         lines += [f"- {book.title}, {book.author}" for book in request.books]

@@ -4,6 +4,17 @@ from app.rules.nomination import (
     rejection_message,
     save_is_rejected,
 )
+from app.rules.progress import found_options, searching_for
+
+
+def test_searching_for_names_the_phrase():
+    assert searching_for("YA space romance") == "Searching for YA space romance"
+    assert searching_for("  space opera\nset on Mars  ") == "Searching for space opera set on Mars"
+
+
+def test_found_options_names_one_book_and_several():
+    assert found_options(1) == "Found 1 option. Looking up the details."
+    assert found_options(3) == "Found 3 options. Looking up the details."
 
 
 def test_save_is_rejected_when_the_meeting_is_not_accepting_nominations():

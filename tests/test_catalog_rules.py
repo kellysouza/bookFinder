@@ -1,3 +1,5 @@
+import pytest
+
 from app.rules.books import asks_for_newest
 from app.rules.catalog import (
     ASK_FOR_MORE,
@@ -8,6 +10,7 @@ from app.rules.catalog import (
     keep_record,
     reply_after_check,
     same_book,
+    shown_summary,
 )
 
 
@@ -27,6 +30,26 @@ def test_a_latin_description_of_40_characters_is_usable():
 
 def test_a_non_latin_description_is_not_usable():
     assert description_is_usable("é" * 40) is False
+
+
+@pytest.mark.parametrize("note", [
+    "Details of the plot are not available in this summary.",
+    "The rest of the plot is not included.",
+    "No further plot details are available.",
+    "I don't know more of the story.",
+    "A synopsis is not provided.",
+])
+def test_a_note_about_the_summary_is_left_out(note):
+    shown = shown_summary(f"A crew hears a signal. {note}", False)
+    assert shown == "A crew hears a signal."
+
+
+@pytest.mark.parametrize("jacket", [
+    "The characters do not know what is happening.",
+    "The signal is not available to the crew.",
+])
+def test_a_sentence_about_the_book_stays(jacket):
+    assert shown_summary(jacket, False) == jacket
 
 
 def test_a_subtitle_is_the_same_book():
