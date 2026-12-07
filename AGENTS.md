@@ -18,11 +18,11 @@ The full proposal is in docs/proposal.md.
 - `app/agent.py`: the Pydantic AI agent and its output model.
 - `app/rules/`: business rules in plain Python. No FastAPI, no LLM client.
   - `app/rules/nomination.py`: whether a save is accepted.
-  - `app/rules/books.py`: cleaning the model's book list, and the newest-book note.
+  - `app/rules/books.py`: cleaning the model's book list.
   - `app/rules/conversation.py`: the limits on a conversation.
   - `app/rules/catalog.py`: which Open Library record may be shown, and where a summary comes from.
   - `app/rules/search.py`: the similarity threshold for search by meaning.
-  - `app/rules/web.py`: which book title a web result supports.
+  - `app/rules/web.py`: one page a web search returned.
  - `app/rules/progress.py`: the status lines shown while a search runs.
 - `app/openlibrary.py`: the Open Library HTTP client.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.

@@ -1,4 +1,4 @@
-"""Rules for cleaning the model's book list, and the newest-book note."""
+"""Rules for cleaning the model's book list."""
 
 import re
 from collections.abc import Sequence
@@ -6,12 +6,6 @@ from typing import Protocol
 
 from app.rules.conversation import MAX_BOOKS
 
-NEWEST_NOTE = (
-    "This is the newest I know of. My book knowledge stops at a cutoff, "
-    "so there may be a newer one."
-)
-
-_NEWEST_PATTERN = re.compile(r"\b(newest|latest|most recent)\b", re.IGNORECASE)
 _LEADING_ARTICLE = re.compile(r"^(the|a) ")
 _REJECTION = (
     "does not fit",
@@ -80,8 +74,3 @@ def drop_books_already_shown[B: NamedBook](books: list[B], shown: Sequence[Named
 def same_named_book(book: NamedBook, other: NamedBook) -> bool:
     """Return whether two books share a title and author, ignoring case and a leading article."""
     return _book_key(book) == _book_key(other)
-
-
-def asks_for_newest(member_line: str) -> bool:
-    """Return whether the member asks for the newest, latest, or most recent book."""
-    return _NEWEST_PATTERN.search(member_line) is not None

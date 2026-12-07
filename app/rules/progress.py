@@ -1,8 +1,5 @@
 """The plain status lines the member sees while a search runs."""
 
-THINKING = "Thinking about your question"
-
-
 def searching_for(phrase: str) -> str:
     """Return the status that names the search phrase."""
     return "Searching for " + " ".join(phrase.split())

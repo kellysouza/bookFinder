@@ -9,28 +9,20 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai.models.test import TestModel
 
 from app.agent import (
     HARNESS_INSTRUCTIONS,
-    INSTRUCTIONS,
-    MAX_MODEL_REPLY_CHARS,
     BookOption,
     FinderRequest,
     SearchDeps,
-    answer,
     gateway_model,
-    phrase_prompt,
     prompt_for,
     run_harness,
     search_open_library,
     search_web,
-    suggest_prompt,
 )
 from app.openlibrary import CatalogUnavailable
-from app.rules.books import NEWEST_NOTE
 from app.rules.catalog import CatalogHit
-from app.rules.conversation import MAX_FINDER_REPLY_CHARS
 from app.websearch import SearchHit
 
 pytestmark = pytest.mark.anyio
@@ -45,41 +37,6 @@ def anyio_backend() -> str:
 def no_real_model() -> Iterator[None]:
     with override_allow_model_requests(False):
         yield
-
-
-def test_a_named_kind_of_book_has_to_be_what_the_book_is():
-    assert "not a space romance" in INSTRUCTIONS
-
-
-def test_a_find_phrase_searches_for_the_book_being_described():
-    text = phrase_prompt(FinderRequest(path="find", turns=[member("erik larson ship")]))
-    assert text == (
-        "erik larson ship\nThe member is describing one book. Search for that book."
-    )
-
-
-def test_a_suggest_phrase_searches_for_books_of_that_kind():
-    text = phrase_prompt(FinderRequest(path="suggest", turns=[member("space romance")]))
-    assert text == (
-        "space romance\nThe member wants books of this kind. Search for books of that kind."
-    )
-
-
-def test_a_find_naming_prompt_keeps_one_book_or_up_to_three():
-    text = suggest_prompt(
-        FinderRequest(path="find", turns=[member("greg something")]),
-        [SearchHit("List", "https://example.com", "Blood Music")],
-    )
-    assert "one book when the pages clearly support one" in text
-    assert "up to three when several are equally likely" in text
-
-
-def test_a_suggest_naming_prompt_leaves_out_the_find_count():
-    text = suggest_prompt(
-        FinderRequest(path="suggest", turns=[member("space romance")]),
-        [SearchHit("List", "https://example.com", "Polaris Rising")],
-    )
-    assert "equally likely" not in text
 
 
 def member(text: str) -> dict[str, str]:
@@ -123,50 +80,6 @@ def test_gateway_model_reads_the_environment_when_called(monkeypatch):
     assert isinstance(model, OpenAIChatModel)
     assert model.model_name == "claude-haiku-5.5"
     assert model.base_url.startswith("http://gateway.test/v1")
-
-
-async def test_answer_drops_repeated_and_blank_books():
-    output = {"reply": "Here you go.", "books": [book("The Martian"), book("martian"), book("  ")]}
-    result = await answer(request_with(member("the martian")), TestModel(custom_output_args=output))
-    assert [b.title for b in result.books] == ["The Martian"]
-
-
-async def test_answer_adds_the_newest_note_when_the_latest_line_asks_and_books_are_named():
-    output = {"reply": "That would be Wind and Truth.", "books": [book("Wind and Truth")]}
-    result = await answer(request_with(member("Brandon Sanderson's newest one")), TestModel(custom_output_args=output))
-    assert result.reply == "That would be Wind and Truth. " + NEWEST_NOTE
-
-
-async def test_answer_adds_no_note_without_books():
-    output = {"reply": "Which author?", "books": []}
-    result = await answer(request_with(member("the newest one")), TestModel(custom_output_args=output))
-    assert NEWEST_NOTE not in result.reply
-
-
-async def test_answer_adds_no_note_when_only_an_earlier_line_asked():
-    turns = [member("Brandon Sanderson's newest one"), finder("That would be Wind and Truth."), member("yes, that one")]
-    output = {"reply": "Great choice!", "books": [book("Wind and Truth")]}
-    result = await answer(FinderRequest(path="find", turns=turns), TestModel(custom_output_args=output))
-    assert NEWEST_NOTE not in result.reply
-
-
-async def test_answer_keeps_a_longest_reply_with_the_newest_note_within_the_limit():
-    output = {"reply": "x" * MAX_MODEL_REPLY_CHARS, "books": [book("Wind and Truth")]}
-    result = await answer(request_with(member("the newest one")), TestModel(custom_output_args=output))
-    assert result.reply.endswith(NEWEST_NOTE)
-    assert len(result.reply) <= MAX_FINDER_REPLY_CHARS
-
-
-async def test_answer_fails_when_the_model_keeps_replying_too_long():
-    output = {"reply": "x" * (MAX_MODEL_REPLY_CHARS + 1), "books": []}
-    with pytest.raises(UnexpectedModelBehavior):
-        await answer(request_with(member("hi")), TestModel(custom_output_args=output))
-
-
-async def test_answer_fails_when_the_model_keeps_replying_blank():
-    output = {"reply": "   ", "books": []}
-    with pytest.raises(UnexpectedModelBehavior):
-        await answer(request_with(member("hi")), TestModel(custom_output_args=output))
 
 
 @pytest.mark.parametrize("turns", [
@@ -246,7 +159,6 @@ def _deps(catalog: _Catalog) -> tuple[SearchDeps, _Store]:
         session_id=1,
         hits=[],
         report=report,
-        calls=0,
     )
     return deps, store
 

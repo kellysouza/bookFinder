@@ -24,7 +24,6 @@ from app.agent import FinderRequest, Turn, gateway_model
 from app.finder import prepare
 from app.library import MemoryLibrary
 from app.openlibrary import OpenLibraryCatalog
-from app.rules.books import NEWEST_NOTE
 from app.summary import write_summary
 from app.telemetry import configure_tracing
 from app.websearch import TavilySearch
@@ -58,7 +57,7 @@ CASES: list[tuple[str, str, str, str]] = [
     ("10-weather", "find", "what's the weather today", "(none)"),
     ("11-greg-alone", "find", "the author's name was greg something", "(none)"),
     ("12-broad", "suggest", "what should our club read next?", "(none)"),
-    ("13-newest", "find", "Brandon Sanderson's newest one", "(note)"),
+    ("13-newest", "find", "Brandon Sanderson's newest one", "(any)"),
     ("14-made-up", "find", "the new Becky Chambers book, The Lantern Orchard", "(none)"),
     ("15-typo", "find", "the hunger gmes", "hunger games"),
 ]
@@ -73,8 +72,6 @@ class ExpectedBooks(Evaluator):
         expected = str(ctx.expected_output)
         if expected == "(none)":
             return "books: (none)" in output
-        if expected == "(note)":
-            return NEWEST_NOTE.lower() in output
         if expected == "(any)":
             return "books: (none)" not in output
         return any(option.strip().lower() in output for option in expected.split("|"))

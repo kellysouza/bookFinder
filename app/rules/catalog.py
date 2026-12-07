@@ -20,7 +20,6 @@ SUGGEST_ASK_FOR_MORE = (
     "Can you tell me a little more about the kind of book you want?"
 )
 KEPT_NOTE = "Here are a few that might fit."
-SOME_TO_NOMINATE = "Here are some you could nominate."
 
 
 @dataclass(frozen=True)
@@ -142,33 +141,6 @@ def same_book(title: str, author: str, other_title: str, other_author: str) -> b
     return _titles_match(title, other_title) and _authors_match(author, other_author)
 
 
-def chosen_record(
-    named: CatalogRecord | None, newest: CatalogRecord | None, wants_newest: bool
-) -> CatalogRecord | None:
-    """Return the record to show, preferring a later Open Library year when asked.
-
-    The later record is used only when it names the same author.
-    """
-    if not wants_newest or newest is None:
-        return named
-    if named is None:
-        return newest
-    newest_year = newest.year if newest.year is not None else -1
-    named_year = named.year if named.year is not None else -1
-    if newest_year > named_year and _authors_match(named.author, newest.author):
-        return newest
-    return named
-
-
-def keep_record(book: NamedBook, record: CatalogRecord | None, wants_newest: bool) -> bool:
-    """Return whether this Open Library record may be shown for the named book."""
-    if record is None:
-        return False
-    if same_book(book.title, book.author, record.title, record.author):
-        return True
-    return wants_newest and _authors_match(book.author, record.author)
-
-
 def reply_for_cards(reply: str, named_titles: list[str], kept_titles: list[str]) -> str:
     """Return a reply that names only the cards that will be shown.
 
@@ -212,22 +184,6 @@ def _names_only(titles: list[str]) -> str:
     return text
 
 
-def reply_after_check(reply: str, named_count: int, kept_count: int, path: str = "find") -> str:
-    """Return the reply after books Open Library did not confirm are dropped.
-
-    When nothing is confirmed, the reply asks for more and names no book.
-    A suggestion asks about the kind of book. A search for one book asks for another detail.
-    When some are dropped, the reply says only the confirmed books were kept.
-    """
-    if named_count > 0 and kept_count == 0:
-        if path == "suggest":
-            return SUGGEST_ASK_FOR_MORE
-        return ASK_FOR_MORE
-    if kept_count < named_count:
-        return KEPT_NOTE
-    return reply
-
-
 _COUNT_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
 
 
@@ -238,19 +194,6 @@ def stated_counts(reply: str) -> set[int]:
         if re.search(rf"\b({word}|{number})\b", reply, re.IGNORECASE):
             found.add(number)
     return found
-
-
-def suggestion_reply(reply: str, kept_count: int) -> str:
-    """Return a suggestion reply whose count is the number of cards.
-
-    No cards asks for more. A reply that states exactly that count is kept.
-    Any other reply says some books could be nominated, without a number.
-    """
-    if kept_count == 0:
-        return SUGGEST_ASK_FOR_MORE
-    if stated_counts(reply) == {kept_count}:
-        return reply
-    return SOME_TO_NOMINATE
 
 
 def summary_source_name(source: str) -> str:
@@ -266,83 +209,6 @@ class _Named:
     def __init__(self, title: str, author: str) -> None:
         self.title = title
         self.author = author
-
-
-_LEADING_ARTICLE = re.compile(r"^(the|a) ")
-
-
-_NOT_A_TITLE = frozenset({
-    "a", "an", "the", "and", "or", "of", "in", "on", "it", "its", "is", "was",
-    "be", "to", "for", "with", "my", "i", "me", "you", "your", "name", "has",
-    "had", "have", "title", "book", "called", "about", "something", "just",
-    "think", "remember", "one", "this", "that", "from", "by", "so", "do", "did",
-})
-
-
-def title_queries(text: str) -> list[str]:
-    """Return title-like words and phrases inside this line.
-
-    The whole line does not have to be a title, and the line does not have to
-    be short. A function word is not a title.
-    """
-    words = _collapsed(text).split()
-    queries: list[str] = []
-    span: list[str] = []
-
-    def add(phrase: str) -> None:
-        if phrase not in queries:
-            queries.append(phrase)
-
-    def flush() -> None:
-        if len(span) > 1:
-            add(" ".join(span))
-        for word in span:
-            add(word)
-        span.clear()
-
-    for word in words:
-        if word in _NOT_A_TITLE or len(word) < 3:
-            flush()
-        else:
-            span.append(word)
-    flush()
-    return queries
-
-
-def title_in_line(line: str, title: str) -> bool:
-    """Return whether a title-like word or phrase in the line is this catalog title."""
-    return any(title_is_close(query, title) for query in title_queries(line))
-
-
-def title_is_close(query: str, title: str) -> bool:
-    """Return whether this catalog title is the book the member named.
-
-    A leading "The" or "A" does not matter. One letter off still matches.
-    A longer subtitle matches. A different book that only contains the word does not.
-    """
-    first = _bare_title(query)
-    second = _bare_title(title)
-    if not first or not second:
-        return False
-    if first == second or _one_apart(first, second):
-        return True
-    shorter, longer = (first, second) if len(first) <= len(second) else (second, first)
-    return len(shorter) >= 8 and longer.startswith(shorter)
-
-
-def _bare_title(text: str) -> str:
-    """Return the title lowercased, without one leading "The" or "A"."""
-    return _LEADING_ARTICLE.sub("", _collapsed(text), count=1)
-
-
-def _one_apart(left: str, right: str) -> bool:
-    """Return whether the strings differ by one inserted, removed, or replaced letter."""
-    if abs(len(left) - len(right)) > 1:
-        return False
-    if len(left) == len(right):
-        return sum(one != other for one, other in zip(left, right, strict=True)) == 1
-    shorter, longer = (left, right) if len(left) < len(right) else (right, left)
-    return any(shorter == longer[:index] + longer[index + 1 :] for index in range(len(longer)))
 
 
 def _collapsed(text: str) -> str:
