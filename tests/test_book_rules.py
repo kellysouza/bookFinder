@@ -1,8 +1,6 @@
 from dataclasses import dataclass
 
-import pytest
-
-from app.rules.books import asks_for_newest, drop_unusable_books
+from app.rules.books import drop_unusable_books
 
 
 @dataclass
@@ -38,19 +36,3 @@ def test_drops_a_book_whose_reason_says_it_does_not_fit():
 def test_keeps_at_most_three_books_in_order():
     books = [Book(f"Book {n}", "Author") for n in range(5)]
     assert [b.title for b in drop_unusable_books(books)] == ["Book 0", "Book 1", "Book 2"]
-
-
-@pytest.mark.parametrize(
-    "line",
-    ["Brandon Sanderson's newest one", "what's her LATEST book?", "the most recent Expanse book"],
-)
-def test_asks_for_newest(line):
-    assert asks_for_newest(line)
-
-
-@pytest.mark.parametrize(
-    "line",
-    ["the new Becky Chambers book", "something newer than Dune", "yes, that one"],
-)
-def test_does_not_ask_for_newest(line):
-    assert not asks_for_newest(line)

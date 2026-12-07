@@ -46,17 +46,6 @@ class ConfirmingCatalog:
     def __init__(self, records: dict[tuple[str, str], CatalogRecord] | None = None) -> None:
         self.records = records
 
-    def lookup(self, title: str, author: str) -> CatalogRecord | None:
-        if self.records is None:
-            return CatalogRecord(title, author, 2015, 448, "9780804194617", USABLE)
-        return self.records.get((title.lower(), author.lower()))
-
-    def search_titles(self, query: str) -> list[CatalogRecord]:
-        return []
-
-    def newest_by_author(self, author: str) -> CatalogRecord | None:
-        return None
-
     def search_fields(
         self, *, title: str | None = None, author: str | None = None, subject: str | None = None
     ) -> list[CatalogHit]:
@@ -473,22 +462,12 @@ def test_a_suggestion_shows_at_most_three_books_named_in_the_results(use_model, 
         SearchHit("More", "https://example.com/c", "Ocean's Echo by Everina Maxwell"),
         SearchHit("Again", "https://example.com/d", "The Red Scholar's Wake by Aliette de Bodard"),
     ]
-    class CountingCatalog(ConfirmingCatalog):
-        def __init__(self) -> None:
-            super().__init__()
-            self.lookups: list[str] = []
-
-        def lookup(self, title: str, author: str) -> CatalogRecord | None:
-            self.lookups.append(title)
-            return super().lookup(title, author)
-
     class Listing:
         def search(self, query: str) -> list[SearchHit]:
             assert query == "space romance"
             return hits
 
-    catalog = CountingCatalog()
-    app.dependency_overrides[get_catalog] = lambda: catalog
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog()
     app.dependency_overrides[get_search] = lambda: Listing()
     use_model(answers({
         "reply": "Here are three.",
@@ -716,17 +695,7 @@ def test_a_find_keeps_a_title_the_pages_name(use_model):
 
 
 def test_a_newest_find_keeps_the_title_on_the_page(use_model):
-    class SpyCatalog(ConfirmingCatalog):
-        def __init__(self) -> None:
-            super().__init__()
-            self.newest_calls = 0
-
-        def newest_by_author(self, author: str) -> CatalogRecord | None:
-            self.newest_calls += 1
-            return CatalogRecord("The Lost Metal", author, 2022, 320, None, USABLE)
-
-    catalog = SpyCatalog()
-    app.dependency_overrides[get_catalog] = lambda: catalog
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog()
     app.dependency_overrides[get_search] = lambda: Pages("Wind and Truth by Brandon Sanderson")
     use_model(answers({
         "reply": "That would be Wind and Truth.",
@@ -744,7 +713,6 @@ def test_a_newest_find_keeps_the_title_on_the_page(use_model):
     })
     assert response.status_code == 200
     assert [book["title"] for book in response.json()["books"]] == ["Wind and Truth"]
-    assert catalog.newest_calls == 0
     assert "cutoff" not in response.json()["reply"]
 
 

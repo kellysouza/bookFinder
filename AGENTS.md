@@ -18,11 +18,11 @@ The full proposal is in docs/proposal.md.
 - `app/agent.py`: the Pydantic AI agent and its output model.
 - `app/rules/`: business rules in plain Python. No FastAPI, no LLM client.
   - `app/rules/nomination.py`: whether a save is accepted.
-  - `app/rules/books.py`: cleaning the model's book list, and the newest-book note.
+  - `app/rules/books.py`: cleaning the model's book list.
   - `app/rules/conversation.py`: the limits on a conversation.
   - `app/rules/catalog.py`: which Open Library record may be shown, and where a summary comes from.
   - `app/rules/search.py`: the similarity threshold for search by meaning.
-  - `app/rules/web.py`: which book title a web result supports.
+  - `app/rules/web.py`: one page a web search returned.
  - `app/rules/progress.py`: the status lines shown while a search runs.
 - `app/openlibrary.py`: the Open Library HTTP client.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.
@@ -31,7 +31,6 @@ The full proposal is in docs/proposal.md.
 - `app/embeddings.py`: the gateway embedder and the fake embedder.
 - `app/telemetry.py`: Logfire tracing for the app and the evaluations.
 - `app/library.py`: the store. Postgres is the production store.
-- `scripts/evaluate_finder.py`: a hand-run check of the finder against the real model, with its cases in `scripts/finder_cases.json`. Not run by pytest.
 - `evals/`: the Pydantic Evals set. Not run by pytest.
 - This is the starting layout. When a module takes on a second responsibility, split it by responsibility (for example, `app/rules.py` into `app/rules/quota.py` and `app/rules/scope.py`) and update this section in the same change.
 

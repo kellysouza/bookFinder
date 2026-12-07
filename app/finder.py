@@ -153,7 +153,6 @@ async def prepare(
         session_id=session_id,
         hits=[],
         report=report,
-        calls=0,
     )
     found = await run_harness(request, model, deps)
     books = drop_books_already_shown(drop_unusable_books(found.books), request.books)
