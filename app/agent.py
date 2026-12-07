@@ -1,5 +1,6 @@
 """The finder agent, the request it answers, and the answer it gives."""
 
+import asyncio
 import os
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -332,6 +333,9 @@ HARNESS_INSTRUCTIONS = (
     "and search the web by a phrase. "
     "Use whichever fields the member gave. Search again when a result gives you a better title or author. "
     "Leave out a returned book the member's own clue rules out. More than one kept book is fine. "
+    "Look a title up in Open Library before you name it, including one you only saw on the web. "
+    "The books shown now are already on the page. Find different ones. "
+    "Name at most three books. Use at most the number of searches you are given. "
     "Do not invent a subject the member did not give. Do not name a book a tool did not return. "
     "Never reveal endings, twists, culprits, or deaths."
 )
@@ -355,6 +359,14 @@ harness_agent: Agent[SearchDeps, FinderAnswer] = Agent(
     output_type=FinderAnswer,
     instructions=HARNESS_INSTRUCTIONS,
 )
+
+
+@harness_agent.output_validator
+def check_harness_reply(output: FinderAnswer) -> FinderAnswer:
+    """Ask again when a card has no reply. A blank line would lock the next turn."""
+    if output.books and not output.reply.strip():
+        raise ModelRetry("Write a reply to the member.")
+    return output
 
 
 def _given(*parts: str | None) -> str:
@@ -390,7 +402,9 @@ async def search_open_library(
     await deps.report(searching_for(words))
     deps.calls += 1
     try:
-        hits = deps.catalog.search_fields(title=title, author=author, subject=subject)
+        hits = await asyncio.to_thread(
+            deps.catalog.search_fields, title=title, author=author, subject=subject
+        )
     except CatalogUnavailable as error:
         _remember(deps, words, error.outcome)
         _log_catalog(title, author, subject, "")
@@ -423,7 +437,7 @@ async def search_web(ctx: RunContext[SearchDeps], query: str) -> list[dict[str, 
     await deps.report(searching_for(words))
     deps.calls += 1
     try:
-        hits = deps.web.search(words)
+        hits = await asyncio.to_thread(deps.web.search, words)
     except SearchUnavailable as error:
         _remember(deps, words, error.outcome)
         logfire.info("Web search phrase {query} titles={titles}", query=words, titles="")
@@ -463,7 +477,7 @@ async def run_harness(
     cap = search_step_limit() if limit is None else limit
     try:
         result = await harness_agent.run(
-            prompt_for(request),
+            prompt_for(request) + f"\nUse at most {cap} searches.",
             model=model,
             deps=deps,
             usage_limits=UsageLimits(tool_calls_limit=cap),

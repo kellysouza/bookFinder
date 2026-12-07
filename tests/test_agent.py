@@ -1,15 +1,18 @@
+import asyncio
+import time
 from collections.abc import Iterator
 
 import pytest
 from pydantic import ValidationError
 from pydantic_ai.exceptions import UnexpectedModelBehavior
-from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models import override_allow_model_requests
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.test import TestModel
 
 from app.agent import (
+    HARNESS_INSTRUCTIONS,
     INSTRUCTIONS,
     MAX_MODEL_REPLY_CHARS,
     BookOption,
@@ -182,10 +185,19 @@ def test_request_accepts_30_member_lines_of_500_characters():
 
 
 class _Catalog:
-    def __init__(self, hits: list[CatalogHit], error: CatalogUnavailable | None = None) -> None:
+    def __init__(
+        self,
+        hits: list[CatalogHit],
+        error: CatalogUnavailable | None = None,
+        pause: float = 0,
+    ) -> None:
         self.hits = hits
         self.error = error
+        self.pause = pause
+        self.saw = asyncio.Event()
         self.calls = 0
+        self.entered = asyncio.Event()
+        self.loop_ran = False
         self.last: tuple[str | None, str | None, str | None] = (None, None, None)
 
     def search_fields(
@@ -193,6 +205,10 @@ class _Catalog:
     ) -> list[CatalogHit]:
         self.calls += 1
         self.last = (title, author, subject)
+        if self.pause:
+            self.entered.set()
+            time.sleep(self.pause)
+            self.loop_ran = self.saw.is_set()
         if self.error is not None:
             raise self.error
         return list(self.hits)
@@ -257,12 +273,10 @@ def _once(output: dict[str, object]):
     TestModel fills optional tool arguments with blanks, so it cannot send a title.
     """
 
-    def respond(messages: list[object], info: object) -> ModelResponse:
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         for message in messages:
-            parts = getattr(message, "parts", [])
-            if any(getattr(part, "part_kind", "") == "tool-return" for part in parts):
-                name = info.output_tools[0].name  # type: ignore[attr-defined]
-                return ModelResponse(parts=[ToolCallPart(name, output)])
+            if any(getattr(part, "part_kind", "") == "tool-return" for part in message.parts):
+                return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
         return ModelResponse(parts=[ToolCallPart("search_open_library", {"title": "terraform"})])
 
     return FunctionModel(respond)
@@ -270,6 +284,42 @@ def _once(output: dict[str, object]):
 
 def _always_search(_messages: object, _info: object) -> ModelResponse:
     return ModelResponse(parts=[ToolCallPart("search_open_library", {"title": "terraform"})])
+
+
+def test_the_harness_instructions_state_the_rules_the_code_enforces():
+    text = HARNESS_INSTRUCTIONS.casefold()
+    assert "look a title up in open library before you name it" in text
+    assert "already on the page" in text
+    assert "at most three" in text
+
+
+async def test_a_blank_reply_is_not_kept():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    with pytest.raises(UnexpectedModelBehavior):
+        await run_harness(
+            request_with(member("terraform")),
+            _once({"reply": "  ", "books": [
+                {"title": "The Terraformers", "author": "Annalee Newitz", "year": 2023, "reason": "A novel."},
+            ]}),
+            deps,
+        )
+
+
+async def test_a_catalog_search_leaves_the_event_loop_free():
+    catalog = _Catalog([_terraform()], pause=0.2)
+    deps, _store = _deps(catalog)
+
+    async def mark() -> None:
+        await catalog.entered.wait()
+        catalog.saw.set()
+
+    task = asyncio.create_task(mark())
+    await run_harness(
+        request_with(member("terraform")), FunctionModel(_always_search), deps, limit=1
+    )
+    await task
+    assert catalog.loop_ran
 
 
 async def test_the_sixth_search_does_not_call_the_client():

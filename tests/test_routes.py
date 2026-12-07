@@ -7,9 +7,9 @@ from collections.abc import Callable, Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models import Model, override_allow_model_requests
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 
 from app.library import MemoryLibrary
@@ -23,6 +23,7 @@ from app.main import (
     get_store,
     get_summarizer,
 )
+from app.openlibrary import CatalogUnavailable
 from app.rules.catalog import (
     ASK_FOR_MORE,
     SUGGEST_ASK_FOR_MORE,
@@ -92,12 +93,10 @@ def answers(output: dict[str, object], *, web: str | None = None, catalog: bool 
     TestModel leaves optional tool arguments blank, so it never searches.
     """
 
-    def respond(messages: list[object], info: object) -> ModelResponse:
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         for message in messages:
-            parts = getattr(message, "parts", [])
-            if any(getattr(part, "part_kind", "") == "tool-return" for part in parts):
-                name = info.output_tools[0].name  # type: ignore[attr-defined]
-                return ModelResponse(parts=[ToolCallPart(name, output)])
+            if any(getattr(part, "part_kind", "") == "tool-return" for part in message.parts):
+                return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
         calls: list[ToolCallPart] = []
         if catalog:
             books = output.get("books")
@@ -286,6 +285,26 @@ def test_terraform_keeps_both_when_the_model_keeps_both(use_model):
     }).json()
     assert [book["title"] for book in body["books"]] == ["The Terraformers", "Terraform"]
     assert body["reply"] == "Both of these came back."
+
+
+def test_a_failed_description_still_returns_the_card(use_model):
+    class DownDetails(ConfirmingCatalog):
+        def describe(self, hit: CatalogHit) -> CatalogRecord:
+            raise CatalogUnavailable("down")
+
+    app.dependency_overrides[get_catalog] = lambda: DownDetails()
+    use_model(answers({
+        "reply": "That's Dead Wake.",
+        "books": [{"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "A ship sinks."}],
+    }))
+    response = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "a ship sinks"}],
+    })
+    assert response.status_code == 200
+    book = response.json()["books"][0]
+    assert book["title"] == "Dead Wake"
+    assert book["open_library_description"] is None
 
 
 def test_inquire_returns_the_reply_and_cleaned_books(use_model):

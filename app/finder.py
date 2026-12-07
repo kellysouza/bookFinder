@@ -11,6 +11,7 @@ from pydantic_ai.models import Model
 
 from app.agent import BookOption, FinderRequest, SearchDeps, run_harness
 from app.library import FinderStore
+from app.openlibrary import CatalogUnavailable
 from app.rules.books import drop_books_already_shown, drop_unusable_books
 from app.rules.catalog import (
     ASK_FOR_MORE,
@@ -94,6 +95,14 @@ def _session(store: FinderStore, request: FinderRequest) -> tuple[int, str]:
     return session_id, member_text
 
 
+def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
+    """Return the record. A failed description fetch still keeps the card."""
+    try:
+        return catalog.describe(hit)
+    except CatalogUnavailable:
+        return CatalogRecord(hit.title, hit.author, hit.year, hit.page_count, hit.isbn, None)
+
+
 def _same(left: str, right: str) -> bool:
     """Return whether the two strings match, ignoring case and extra spaces."""
     return " ".join(left.casefold().split()) == " ".join(right.casefold().split())
@@ -152,7 +161,9 @@ async def prepare(
         reply = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
         return InquireResult(reply=reply, books=[], session_id=session_id)
     await report(found_options(len(chosen)))
-    records = await asyncio.gather(*[asyncio.to_thread(catalog.describe, hit) for hit in chosen])
+    records = await asyncio.gather(*[
+        asyncio.to_thread(_described, catalog, hit) for hit in chosen
+    ])
     paired = [(_book_for(hit, books), record) for hit, record in zip(chosen, records, strict=True)]
     shown = await _summarize(paired, member_text, model, summarize)
     logfire.info("Books kept {titles}", titles=" | ".join(book.title for book in shown))

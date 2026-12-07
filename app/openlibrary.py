@@ -177,14 +177,18 @@ class OpenLibraryCatalog:
         return hits
 
     def describe(self, hit: CatalogHit) -> CatalogRecord:
-        """Return the record for this hit, including its work description."""
+        """Return the record for this hit. A failed work page leaves the description empty."""
+        try:
+            description = self._work_description(hit.work_key)
+        except CatalogUnavailable:
+            description = None
         return CatalogRecord(
             hit.title,
             hit.author,
             hit.year,
             hit.page_count,
             hit.isbn,
-            self._work_description(hit.work_key),
+            description,
         )
 
     def search_titles(self, query: str) -> list[CatalogRecord]:
