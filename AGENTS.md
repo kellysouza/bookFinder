@@ -31,6 +31,7 @@ The full proposal is in docs/proposal.md.
 - `app/embeddings.py`: the gateway embedder and the fake embedder.
 - `app/telemetry.py`: Logfire tracing for the app and the evaluations.
 - `app/library.py`: the store. Postgres is the production store.
+- `scripts/evaluate_finder.py`: a hand-run check of the finder against the real model, with its cases in `scripts/finder_cases.json`. Not run by pytest.
 - `evals/`: the Pydantic Evals set. Not run by pytest.
 - This is the starting layout. When a module takes on a second responsibility, split it by responsibility (for example, `app/rules.py` into `app/rules/quota.py` and `app/rules/scope.py`) and update this section in the same change.
 
