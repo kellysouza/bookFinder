@@ -19,6 +19,7 @@ from app.rules.catalog import (
     CatalogHit,
     CatalogRecord,
     kept_hits,
+    reply_for_cards,
     summary_source_name,
 )
 from app.rules.conversation import MAX_BOOKS
@@ -167,7 +168,12 @@ async def prepare(
     paired = [(_book_for(hit, books), record) for hit, record in zip(chosen, records, strict=True)]
     shown = await _summarize(paired, member_text, model, summarize)
     logfire.info("Books kept {titles}", titles=" | ".join(book.title for book in shown))
-    return InquireResult(reply=found.reply, books=shown, session_id=session_id)
+    reply = reply_for_cards(
+        found.reply,
+        [book.title for book in found.books],
+        [book.title for book in shown],
+    )
+    return InquireResult(reply=reply, books=shown, session_id=session_id)
 
 
 async def watch(

@@ -16,7 +16,8 @@
 - The tool-call limit starts at 5. `SEARCH_STEP_LIMIT` overrides it. A non-integer or a value below 1 uses 5.
 - A card is an Open Library record returned this turn whose title and author match a book the model kept, compared case-insensitively. "The Terraformers" does not match "Terraformers".
 - At most three cards. Books already on the page stay off the new list.
-- When at least one card is kept, the page shows the model's reply, within the existing length limit. When none are kept, find uses `ASK_FOR_MORE` and suggest uses `SUGGEST_ASK_FOR_MORE`.
+- When at least one card is kept, the reply names only those cards. A reply that names another book is replaced by one that names the cards. When none are kept, find uses `ASK_FOR_MORE` and suggest uses `SUGGEST_ASK_FOR_MORE`.
+- When the search limit is reached, records already returned are still shown, at most three.
 - Tests use `TestModel` and fakes, with `override_allow_model_requests(False)`. They do not call a live model, Tavily, or Open Library. One limit test uses a local `Model` that only emits tool calls, because `TestModel` cannot request the same tool six times.
 - Each tool call stores a search row with the words sent and an outcome of `books came back`, `nothing matched`, `down`, or `rate-limiting`.
 - The member-facing status line may say `Searching for` plus the words sent. It does not name Open Library, Tavily, or the model.
@@ -28,7 +29,7 @@
 
 - A member who says only "terraform" can be shown the non-fiction record. The code must not drop it for its subject. Task 3.
 - A final title Open Library did not return this turn is not a card, and the reply asks for more. Task 3 and Task 4.
-- The sixth search does not call Open Library or the web. The reply asks for more. Task 4.
+- The sixth search does not call Open Library or the web. A book found on an earlier search is still shown. Task 4.
 - Open Library being down is a failed tool result the model can continue from, and the stored outcome is `down`. Task 4.
 - A title match ignores case and does not ignore a leading "The" or "A". Task 3.
 
@@ -253,9 +254,9 @@ Log lines, exact:
 - `Catalog search title={title} author={author} subject={subject} titles={titles}`
 - `Web search phrase {query} titles={titles}`
 
-`titles` is the titles returned, joined with ` | `. On `UsageLimitExceeded`, return no books. Do not show the hits the model had not chosen yet.
+`titles` is the titles returned, joined with ` | `. On `UsageLimitExceeded`, return the records already found, at most three, with a reply that names them.
 
-A blank catalog call does not fetch and is not a search row. A call that returns hits stores `books came back`. A call that returns none stores `nothing matched`. `CatalogUnavailable.outcome` is the stored outcome. The tool returns `{"error": outcome}` and does not raise. Each hit passed to the model is `{"title", "author", "year", "subjects"}`. Each web hit is `{"title", "snippet"}`. The tool appends the `CatalogHit` values to `deps.hits`. `run_harness` logs the member line, runs `harness_agent` with `UsageLimits(tool_calls_limit=limit or search_step_limit())`, then returns a `FinderAnswer` whose books are `kept_hits` of the model books. On `UsageLimitExceeded`, return a `FinderAnswer` with an empty reply and no books.
+A blank catalog call does not fetch and is not a search row. A call that returns hits stores `books came back`. A call that returns none stores `nothing matched`. `CatalogUnavailable.outcome` is the stored outcome. The tool returns `{"error": outcome}` and does not raise. Each hit passed to the model is `{"title", "author", "year", "subjects"}`. Each web hit is `{"title", "snippet"}`. The tool appends the `CatalogHit` values to `deps.hits`. `run_harness` logs the member line, runs `harness_agent` with `UsageLimits(tool_calls_limit=limit or search_step_limit())`, then returns a `FinderAnswer` whose books are `kept_hits` of the model books. On `UsageLimitExceeded`, return a `FinderAnswer` whose books are the records already found, at most three.
 
 Instructions, exact:
 
@@ -328,7 +329,7 @@ Expected: FAIL because the route still uses the old catalog-first path.
 
 - [ ] **Step 3: Switch `prepare` and `watch` to `run_harness`**
 
-Build `SearchDeps` after `_session`. After `run_harness`, an empty book list uses `ASK_FOR_MORE` or `SUGGEST_ASK_FOR_MORE` from `request.path`. Otherwise keep the model's reply. For each kept book, `describe` the matching hit, skip books already shown, stop at three, and summarize as today. Log `Books kept {titles}` with the card titles joined by ` | `. Do not call `search_titles`, `search_phrase`, `suggest`, `lookup_one`, or append `NEWEST_NOTE`.
+Build `SearchDeps` after `_session`. After `run_harness`, an empty book list uses `ASK_FOR_MORE` or `SUGGEST_ASK_FOR_MORE` from `request.path`. Otherwise keep the model's reply when it names only the cards. A reply that names another book is replaced by one that names the cards. For each kept book, `describe` the matching hit, skip books already shown, stop at three, and summarize as today. Log `Books kept {titles}` with the card titles joined by ` | `. Do not call `search_titles`, `search_phrase`, `suggest`, `lookup_one`, or append `NEWEST_NOTE`.
 
 `evals/run_finder.py` calls `prepare` with `OpenLibraryCatalog()` and `TavilySearch()` instead of `answer`. Do not run it.
 

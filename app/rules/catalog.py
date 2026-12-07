@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.rules.books import NamedBook, same_named_book
-from app.rules.conversation import MAX_BOOKS
+from app.rules.conversation import MAX_BOOKS, MAX_FINDER_REPLY_CHARS
 
 MIN_USABLE_DESCRIPTION = 40
 MIN_LATIN_LETTER_SHARE = 0.8
@@ -167,6 +167,49 @@ def keep_record(book: NamedBook, record: CatalogRecord | None, wants_newest: boo
     if same_book(book.title, book.author, record.title, record.author):
         return True
     return wants_newest and _authors_match(book.author, record.author)
+
+
+def reply_for_cards(reply: str, named_titles: list[str], kept_titles: list[str]) -> str:
+    """Return a reply that names only the cards that will be shown.
+
+    A reply that names a dropped book, or that counts a different number of books, is replaced.
+    A reply that already names only the cards is kept.
+    """
+    if not kept_titles:
+        return reply
+    if not reply.strip():
+        return _names_only(kept_titles)
+    dropped = [title for title in named_titles if not _listed(title, kept_titles)]
+    counts = stated_counts(reply)
+    names_a_dropped_book = any(_mentions(reply, title) for title in dropped)
+    counts_other_books = bool(counts) and counts != {len(kept_titles)}
+    if names_a_dropped_book or counts_other_books:
+        return _names_only(kept_titles)
+    return reply
+
+
+def _listed(title: str, titles: list[str]) -> bool:
+    """Return whether this title is one of the cards, ignoring case and extra spaces."""
+    folded = " ".join(title.casefold().split())
+    return any(" ".join(kept.casefold().split()) == folded for kept in titles)
+
+
+def _mentions(reply: str, title: str) -> bool:
+    """Return whether the reply names this title."""
+    return " ".join(title.casefold().split()) in " ".join(reply.casefold().split())
+
+
+def _names_only(titles: list[str]) -> str:
+    """Return a reply that names these cards and no other book."""
+    if len(titles) == 1:
+        text = f"Here is {titles[0]}."
+    elif len(titles) == 2:
+        text = f"Here are {titles[0]} and {titles[1]}."
+    else:
+        text = "Here are " + ", ".join(titles[:-1]) + ", and " + titles[-1] + "."
+    if len(text) > MAX_FINDER_REPLY_CHARS:
+        return KEPT_NOTE
+    return text
 
 
 def reply_after_check(reply: str, named_count: int, kept_count: int, path: str = "find") -> str:

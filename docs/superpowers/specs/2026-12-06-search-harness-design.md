@@ -67,7 +67,7 @@ flowchart TD
 4. Web tool. One Tavily search, the existing hit cap. Give the model each hit's title and snippet. Log the phrase and the hit titles. The model uses those pages to learn a title or an author, then searches Open Library. A page does not become a card by itself.
 5. The agent returns a reply and the books it kept. A returned book whose title and author are not one of this turn's Open Library records is dropped. Case does not matter. This check only asks whether Open Library returned that record. It does not ask whether the record fits the clue. Fitting is the model's decision. When the member said "scifi terraform", the non-fiction book was returned and the model leaves it out. When the member did not give a subject, the model does not invent one.
 6. At most three kept records are shown. Each gets the summary call it gets today. Books already on the page stay off the new list.
-7. When the tool-call limit is reached, the agent answers with what it has. No cards means the reply asks for another clue. A down catalog or web search is logged and returned to the model as a failed call, so it can try the other tool if a call remains.
+7. When the tool-call limit is reached, the agent answers from the records already returned. A record found on an earlier search is still a card. If the run stops before that answer, those records are shown, at most three. No cards means the reply asks for another clue. A down catalog or web search is logged and returned to the model as a failed call, so it can try the other tool if a call remains.
 8. The status line can say "Searching for" plus the words sent. It still does not name Open Library, Tavily, or the model.
 
 ## What leaves the page path
@@ -81,4 +81,4 @@ The page stops calling the catalog-first title scan, the phrase agent, and the n
 - Ten Open Library documents per tool call, with subjects from the search document and no description fetch until a card is kept. The subjects are there so the model can use a clue the member gave, without a second request per hit.
 - The limit lives in `app/rules`, default 5, and `SEARCH_STEP_LIMIT` in the environment overrides it. The agent run passes that number as `tool_calls_limit`.
 - The final membership check compares title and author, case-insensitively, to records the Open Library tool returned this turn.
-- When the model kept at least one card, the page shows the model's reply, within the existing length limit. When it kept none, the page uses the existing ask-for-more lines, one for find and one for suggest.
+- When the model kept at least one card, the reply names only those cards. A reply that names another book is replaced by one that names the cards. When it kept none, the page uses the existing ask-for-more lines, one for find and one for suggest.

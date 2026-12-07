@@ -15,6 +15,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
+from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
@@ -24,7 +25,7 @@ from app.rules.books import (
     drop_books_already_shown,
     drop_unusable_books,
 )
-from app.rules.catalog import CatalogHit, kept_hits
+from app.rules.catalog import CatalogHit, kept_hits, reply_for_cards
 from app.rules.conversation import (
     MAX_BOOKS,
     MAX_FINDER_REPLY_CHARS,
@@ -336,6 +337,8 @@ HARNESS_INSTRUCTIONS = (
     "Look a title up in Open Library before you name it, including one you only saw on the web. "
     "The books shown now are already on the page. Find different ones. "
     "Name at most three books. Use at most the number of searches you are given. "
+    "When the searches run out, answer from the records you already have. "
+    "Name only a book that will be on a card. Do not mention a book you left out. "
     "Do not invent a subject the member did not give. Do not name a book a tool did not return. "
     "Never reveal endings, twists, culprits, or deaths."
 )
@@ -352,12 +355,21 @@ class SearchDeps:
     hits: list[CatalogHit]
     report: Progress
     calls: int = 0
+    limit: int = 5
+
+
+def _within_budget(ctx: RunContext[SearchDeps], tool_def: ToolDefinition) -> ToolDefinition | None:
+    """Hide the search tools once this turn has used its searches, so the model can answer."""
+    if ctx.usage.tool_calls >= ctx.deps.limit:
+        return None
+    return tool_def
 
 
 harness_agent: Agent[SearchDeps, FinderAnswer] = Agent(
     deps_type=SearchDeps,
     output_type=FinderAnswer,
     instructions=HARNESS_INSTRUCTIONS,
+    model_settings=ModelSettings(parallel_tool_calls=False),
 )
 
 
@@ -387,7 +399,7 @@ def _remember(deps: SearchDeps, words: str, outcome: str) -> None:
     deps.store.remember_search(deps.session_id, words, outcome)
 
 
-@harness_agent.tool
+@harness_agent.tool(prepare=_within_budget)
 async def search_open_library(
     ctx: RunContext[SearchDeps],
     title: str | None = None,
@@ -427,7 +439,7 @@ def _log_catalog(title: str | None, author: str | None, subject: str | None, tit
     )
 
 
-@harness_agent.tool
+@harness_agent.tool(prepare=_within_budget)
 async def search_web(ctx: RunContext[SearchDeps], query: str) -> list[dict[str, str]] | dict[str, str]:
     """Search the web for pages about a book."""
     deps = ctx.deps
@@ -447,6 +459,21 @@ async def search_web(ctx: RunContext[SearchDeps], query: str) -> list[dict[str, 
     titles = " | ".join(hit.title for hit in hits)
     logfire.info("Web search phrase {query} titles={titles}", query=words, titles=titles)
     return [{"title": hit.title, "snippet": hit.snippet} for hit in hits]
+
+
+def _books_from_hits(hits: list[CatalogHit]) -> list[BookOption]:
+    """Return up to three records already found, when the searches run out first."""
+    books: list[BookOption] = []
+    seen: set[tuple[str, str]] = set()
+    for hit in hits:
+        key = (" ".join(hit.title.casefold().split()), " ".join(hit.author.casefold().split()))
+        if key in seen:
+            continue
+        seen.add(key)
+        books.append(BookOption(title=hit.title, author=hit.author, year=hit.year, reason=""))
+        if len(books) == MAX_BOOKS:
+            break
+    return books
 
 
 def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOption]:
@@ -475,6 +502,7 @@ async def run_harness(
     """Run the search tools, then keep only books Open Library returned this turn."""
     logfire.info("Member line {line}", line=request.turns[-1].text)
     cap = search_step_limit() if limit is None else limit
+    deps.limit = cap
     try:
         result = await harness_agent.run(
             prompt_for(request) + f"\nUse at most {cap} searches.",
@@ -483,5 +511,10 @@ async def run_harness(
             usage_limits=UsageLimits(tool_calls_limit=cap),
         )
     except UsageLimitExceeded:
-        return FinderAnswer(reply="", books=[])
-    return FinderAnswer(reply=result.output.reply, books=_kept_books(result.output.books, deps.hits))
+        books = _books_from_hits(deps.hits)
+        titles = [book.title for book in books]
+        return FinderAnswer(reply=reply_for_cards("", titles, titles), books=books)
+    named = result.output.books
+    kept = _kept_books(named, deps.hits)
+    reply = reply_for_cards(result.output.reply, [book.title for book in named], [book.title for book in kept])
+    return FinderAnswer(reply=reply, books=kept)

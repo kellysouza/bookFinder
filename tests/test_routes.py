@@ -307,6 +307,30 @@ def test_a_failed_description_still_returns_the_card(use_model):
     assert book["open_library_description"] is None
 
 
+def test_the_reply_names_only_the_card_open_library_returned(use_model):
+    class OnlyDeadWake(ConfirmingCatalog):
+        def search_fields(self, *, title=None, author=None, subject=None):
+            if title and "dead wake" in title.casefold():
+                return [CatalogHit("Dead Wake", "Erik Larson", 2015, (), 430, None, "/works/OL1W")]
+            return []
+
+    app.dependency_overrides[get_catalog] = lambda: OnlyDeadWake()
+    use_model(answers({
+        "reply": "Here are Dead Wake and The Perfect Storm.",
+        "books": [
+            {"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "A ship sinks."},
+            {"title": "The Perfect Storm", "author": "Sebastian Junger", "year": 1997, "reason": "Another ship."},
+        ],
+    }))
+    body = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "a ship sinks"}],
+    }).json()
+    assert [book["title"] for book in body["books"]] == ["Dead Wake"]
+    assert body["reply"] == "Here is Dead Wake."
+    assert "Perfect Storm" not in body["reply"]
+
+
 def test_inquire_returns_the_reply_and_cleaned_books(use_model):
     app.dependency_overrides[get_search] = lambda: Pages("Dead Wake by Erik Larson")
     dead_wake = {"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "r"}

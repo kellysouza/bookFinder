@@ -12,6 +12,7 @@ from app.rules.catalog import (
     keep_record,
     kept_hits,
     reply_after_check,
+    reply_for_cards,
     same_book,
     shown_summary,
     title_in_line,
@@ -120,6 +121,26 @@ def test_a_book_open_library_did_not_return_is_dropped():
     hits = [CatalogHit("The Terraformers", "Annalee Newitz", 2023, (), None, None, None)]
     books = [BookOption(title="Blood Music", author="Greg Bear", year=1985, reason="Remembered.")]
     assert kept_hits(books, hits) == []
+
+
+def test_a_reply_that_names_a_dropped_book_names_only_the_card():
+    reply = reply_for_cards(
+        "Here are Dead Wake and The Perfect Storm.",
+        ["Dead Wake", "The Perfect Storm"],
+        ["Dead Wake"],
+    )
+    assert reply == "Here is Dead Wake."
+    assert "Perfect Storm" not in reply
+
+
+def test_a_reply_that_already_names_only_the_card_is_kept():
+    assert reply_for_cards("That's Dead Wake.", ["Dead Wake", "The Perfect Storm"], ["Dead Wake"]) == (
+        "That's Dead Wake."
+    )
+
+
+def test_a_reply_that_counts_more_books_than_cards_names_only_the_card():
+    assert reply_for_cards("Here are two books.", ["Dead Wake"], ["Dead Wake"]) == "Here is Dead Wake."
 
 
 def test_a_partial_match_drops_the_reply_that_named_the_other_book():

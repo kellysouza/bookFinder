@@ -322,14 +322,32 @@ async def test_a_catalog_search_leaves_the_event_loop_free():
     assert catalog.loop_ran
 
 
+def _keep_searching(_messages: object, _info: object) -> ModelResponse:
+    return ModelResponse(parts=[ToolCallPart(
+        "search_open_library", {"title": "Dead Wake", "author": "Erik Larson"}
+    )])
+
+
+async def test_a_book_found_before_the_limit_is_shown():
+    hit = CatalogHit("Dead Wake", "Erik Larson", 2015, (), None, None, None)
+    catalog = _Catalog([hit])
+    deps, _store = _deps(catalog)
+    result = await run_harness(
+        request_with(member("a ship sinks")), FunctionModel(_keep_searching), deps, limit=1
+    )
+    assert catalog.calls == 1
+    assert [book.title for book in result.books] == ["Dead Wake"]
+    assert "Dead Wake" in result.reply
+
+
 async def test_the_sixth_search_does_not_call_the_client():
     catalog = _Catalog([_terraform()])
     deps, _store = _deps(catalog)
     result = await run_harness(
         request_with(member("terraform")), FunctionModel(_always_search), deps, limit=1
     )
-    assert result.books == []
     assert catalog.calls == 1
+    assert [book.title for book in result.books] == ["The Terraformers"]
 
 
 async def test_a_down_catalog_is_stored_and_the_model_still_answers():
