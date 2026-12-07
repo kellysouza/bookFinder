@@ -5,12 +5,14 @@ import time
 from collections.abc import Callable, Iterator
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.test import TestModel
 
 from app.library import MemoryLibrary
 from app.main import (
+    Settings,
     app,
     get_catalog,
     get_connection,
@@ -45,6 +47,9 @@ class ConfirmingCatalog:
         if self.records is None:
             return CatalogRecord(title, author, 2015, 448, "9780804194617", USABLE)
         return self.records.get((title.lower(), author.lower()))
+
+    def search_titles(self, query: str) -> list[CatalogRecord]:
+        return []
 
     def newest_by_author(self, author: str) -> CatalogRecord | None:
         return None
@@ -122,6 +127,16 @@ def use_model(library: MemoryLibrary) -> Iterator[Callable[[Model], None]]:
 
 def test_page_loads():
     assert client.get("/").status_code == 200
+    assert client.get("/docs").status_code == 200
+
+
+def test_a_blank_openapi_url_hides_the_docs(monkeypatch):
+    monkeypatch.setenv("OPENAPI_URL", "")
+    hidden = FastAPI(openapi_url=Settings().openapi_url or None)
+    docs = TestClient(hidden)
+    assert docs.get("/docs").status_code == 404
+    assert docs.get("/redoc").status_code == 404
+    assert docs.get("/openapi.json").status_code == 404
 
 
 class _AnsweringConnection:
@@ -518,6 +533,34 @@ def test_a_search_with_no_pages_stops_after_searching(use_model):
         "Searching for space romance",
     ]
     assert events[-1]["result"]["books"] == []
+
+
+def test_a_close_title_is_taken_from_open_library_and_skips_the_web(use_model):
+    class TitleCatalog(ConfirmingCatalog):
+        def search_titles(self, query: str) -> list[CatalogRecord]:
+            assert query == "terraformer"
+            return [
+                CatalogRecord("Terraformers", "Annalee Newitz", 2023, 338, None, USABLE),
+                CatalogRecord("Terraformers", "George Willson", 2013, 320, None, USABLE),
+                CatalogRecord("The Terraformers", "Stone Waters MD", 2023, 100, None, USABLE),
+            ]
+
+    web = Pages("Terraformer by Colleen Houck")
+    app.dependency_overrides[get_catalog] = lambda: TitleCatalog()
+    app.dependency_overrides[get_search] = lambda: web
+    response = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "terraformer"}],
+        "books": [],
+    })
+    assert response.status_code == 200
+    assert web.queries == []
+    assert [book["title"] for book in response.json()["books"]] == [
+        "Terraformers",
+        "Terraformers",
+        "The Terraformers",
+    ]
+    assert response.json()["reply"] == SOME_TO_NOMINATE
 
 
 def test_a_find_keeps_a_title_the_pages_name(use_model):

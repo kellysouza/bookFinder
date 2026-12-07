@@ -11,6 +11,7 @@ from app.rules.catalog import (
     reply_after_check,
     same_book,
     shown_summary,
+    title_is_close,
 )
 
 
@@ -50,6 +51,15 @@ def test_a_note_about_the_summary_is_left_out(note):
 ])
 def test_a_sentence_about_the_book_stays(jacket):
     assert shown_summary(jacket, False) == jacket
+
+
+def test_a_title_one_letter_off_is_close_and_a_different_book_is_not():
+    assert title_is_close("terraformer", "Terraformers")
+    assert title_is_close("terraformer", "The Terraformers")
+    assert title_is_close("terraformer", "Sneak Peek for the Terraformers") is False
+    assert title_is_close("terraformer", "Terraform : Up & Running") is False
+    assert title_is_close("dead wake", "Dead Wake: The Last Crossing")
+    assert title_is_close("blood music", "The Bear and the Nightingale") is False
 
 
 def test_a_subtitle_is_the_same_book():

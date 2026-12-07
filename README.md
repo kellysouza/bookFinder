@@ -44,7 +44,11 @@ The write-up is `docs/EVALUATIONS.md`.
 
 ## Deploy
 
-A push to `main` runs `.github/workflows/deploy.yml`, which deploys this image to Cloud Run in `us-east1` with a maximum of 2 instances. The workflow reads `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` from GitHub secrets, and the service reads `DATABASE_URL`, `LLM_API_TOKEN`, and `LLM_API_GATEWAY` from Secret Manager.
+A push to `main` runs `.github/workflows/deploy.yml`, which deploys this image to Cloud Run in `us-east1` with a maximum of 2 instances. The workflow reads `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` from GitHub secrets, and the service reads `DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, and `TAVILY_API_KEY` from Secret Manager. A Cloud Build trigger on `main` can deploy the same `Dockerfile`.
+
+A commit message that contains `[ci skip]` or `[skip ci]` skips those GitHub Actions workflows and the Cloud Build trigger. The app routes still deploy when the message does not contain either phrase.
+
+The image sets `OPENAPI_URL` empty, so the deployed app does not serve `/docs`, `/redoc`, or `/openapi.json`. Leave `OPENAPI_URL` unset in `.env` to keep `/docs` on your machine.
 
 Create the app login in `db/app_role.sql` as the database owner, put that role's connection string in the `DATABASE_URL` secret, and set a spending limit on the model key before sharing the public URL. Cloud Run's instance cap is the other limit.
 

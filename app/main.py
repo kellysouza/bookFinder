@@ -11,6 +11,7 @@ from psycopg import Connection
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.agent import FinderRequest, gateway_model, search_phrase
 from app.db import DatabaseUnavailable, connection, postgres_answers
@@ -25,7 +26,20 @@ from app.websearch import TavilySearch
 
 configure_tracing()
 
-app = FastAPI()
+
+class Settings(BaseSettings):
+    """Settings read from the environment.
+
+    `openapi_url` defaults to `/openapi.json`. An empty `OPENAPI_URL` hides
+    `/docs`, `/redoc`, and `/openapi.json`. The routes stay available.
+    """
+
+    model_config = SettingsConfigDict(env_ignore_empty=False)
+
+    openapi_url: str = "/openapi.json"
+
+
+app = FastAPI(openapi_url=Settings().openapi_url or None)
 instrument_app(app)
 PAGE = Path(__file__).parent / "page.html"
 SAVED_PAGE = Path(__file__).parent / "saved.html"

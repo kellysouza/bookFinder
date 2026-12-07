@@ -11,7 +11,9 @@ from pydantic_ai.models import Model
 from app.agent import BookOption, FinderRequest, search_phrase, suggest
 from app.library import FinderStore
 from app.openlibrary import CatalogUnavailable
+from app.rules.books import drop_books_already_shown
 from app.rules.catalog import (
+    SOME_TO_NOMINATE,
     SUGGEST_ASK_FOR_MORE,
     CatalogRecord,
     chosen_record,
@@ -74,6 +76,9 @@ class Catalog(Protocol):
 
     def lookup(self, title: str, author: str) -> CatalogRecord | None:
         """Return the record for this title and author, or None when nothing matches."""
+
+    def search_titles(self, query: str) -> list[CatalogRecord]:
+        """Return up to three records whose titles are close to this query."""
 
     def newest_by_author(self, author: str) -> CatalogRecord | None:
         """Return that author's latest record, or None."""
@@ -185,6 +190,40 @@ async def _summarize(
     ]
 
 
+async def _from_catalog(
+    request: FinderRequest,
+    model: Model,
+    catalog: Catalog,
+    store: FinderStore,
+    summarize: Summarize,
+    report: Progress,
+) -> InquireResult | None:
+    """Return close Open Library titles, or None when the words are not enough."""
+    try:
+        records = await asyncio.to_thread(catalog.search_titles, request.turns[-1].text)
+    except CatalogUnavailable:
+        return None
+    options = [
+        BookOption(title=record.title, author=record.author, year=record.year, reason="")
+        for record in records
+    ]
+    fresh = drop_books_already_shown(options, request.books)
+    if not fresh:
+        return None
+    paired = [
+        (option, record)
+        for option, record in zip(options, records, strict=True)
+        if option in fresh
+    ]
+    session_id, member_text = _session(store, request)
+    store.remember_search(session_id, member_text, "books came back")
+    await report(THINKING)
+    await report(searching_for(member_text))
+    await report(found_options(len(paired)))
+    shown = await _summarize(paired, member_text, model, summarize)
+    return InquireResult(reply=SOME_TO_NOMINATE, books=shown, session_id=session_id)
+
+
 async def prepare(
     request: FinderRequest,
     model: Model,
@@ -195,7 +234,11 @@ async def prepare(
     phrase: Phrase = search_phrase,
     report: Progress = _quiet,
 ) -> InquireResult:
-    """Search the web for either path, keep books those pages support, and store the search."""
+    """Search Open Library for a close title. Otherwise search the web and store the search."""
+    if request.path == "find":
+        direct = await _from_catalog(request, model, catalog, store, summarize, report)
+        if direct is not None:
+            return direct
     if search is None:
         return await _suggestion_without_search(request, store)
     return await prepare_suggestion(

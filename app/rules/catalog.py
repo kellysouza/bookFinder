@@ -189,6 +189,40 @@ class _Named:
         self.author = author
 
 
+_LEADING_ARTICLE = re.compile(r"^(the|a) ")
+
+
+def title_is_close(query: str, title: str) -> bool:
+    """Return whether this catalog title is the book the member named.
+
+    A leading "The" or "A" does not matter. One letter off still matches.
+    A longer subtitle matches. A different book that only contains the word does not.
+    """
+    first = _bare_title(query)
+    second = _bare_title(title)
+    if not first or not second:
+        return False
+    if first == second or _one_apart(first, second):
+        return True
+    shorter, longer = (first, second) if len(first) <= len(second) else (second, first)
+    return len(shorter) >= 8 and longer.startswith(shorter)
+
+
+def _bare_title(text: str) -> str:
+    """Return the title lowercased, without one leading "The" or "A"."""
+    return _LEADING_ARTICLE.sub("", _collapsed(text), count=1)
+
+
+def _one_apart(left: str, right: str) -> bool:
+    """Return whether the strings differ by one inserted, removed, or replaced letter."""
+    if abs(len(left) - len(right)) > 1:
+        return False
+    if len(left) == len(right):
+        return sum(one != other for one, other in zip(left, right, strict=True)) == 1
+    shorter, longer = (left, right) if len(left) < len(right) else (right, left)
+    return any(shorter == longer[:index] + longer[index + 1 :] for index in range(len(longer)))
+
+
 def _collapsed(text: str) -> str:
     """Return the text lowercased, with whitespace runs collapsed to one space."""
     return " ".join(text.lower().split())
