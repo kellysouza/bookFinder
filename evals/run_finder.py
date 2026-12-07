@@ -20,9 +20,14 @@ from pathlib import Path
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext, LLMJudge
 
-from app.agent import FinderRequest, Turn, answer, gateway_model
+from app.agent import FinderRequest, Turn, gateway_model
+from app.finder import prepare
+from app.library import MemoryLibrary
+from app.openlibrary import OpenLibraryCatalog
 from app.rules.books import NEWEST_NOTE
+from app.summary import write_summary
 from app.telemetry import configure_tracing
+from app.websearch import TavilySearch
 
 configure_tracing()
 
@@ -104,7 +109,14 @@ def _request(case_input: str) -> FinderRequest:
 
 
 async def _ask(case_input: str, model_name: str) -> str:
-    result = await answer(_request(case_input), gateway_model(model_name))
+    result = await prepare(
+        _request(case_input),
+        gateway_model(model_name),
+        OpenLibraryCatalog(),
+        MemoryLibrary(),
+        write_summary,
+        TavilySearch(),
+    )
     if not result.books:
         titles = "(none)"
     else:

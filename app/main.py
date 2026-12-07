@@ -13,10 +13,10 @@ from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.agent import FinderRequest, gateway_model, search_phrase
+from app.agent import FinderRequest, gateway_model
 from app.db import DatabaseUnavailable, connection, postgres_answers
 from app.embeddings import Embedder, GatewayEmbedder
-from app.finder import InquireResult, Phrase, Summarize, WebSearch, prepare, watch
+from app.finder import InquireResult, Summarize, WebSearch, prepare, watch
 from app.library import PassageHit, PostgresLibrary, SavedBook, SaveRejected, save_book
 from app.openlibrary import OpenLibraryCatalog
 from app.rules.catalog import CatalogRecord
@@ -75,11 +75,6 @@ def get_model() -> Model:
 def get_search() -> TavilySearch:
     """Return the web search used when the member wants a suggestion."""
     return TavilySearch()
-
-
-def get_phrase() -> Phrase:
-    """Return the call that writes the suggestion search phrase."""
-    return search_phrase
 
 
 def get_catalog() -> OpenLibraryCatalog:
@@ -148,11 +143,10 @@ async def inquire(
     store: Annotated[PostgresLibrary, Depends(get_store)],
     summarize: Annotated[Summarize, Depends(get_summarizer)],
     search: Annotated[WebSearch, Depends(get_search)],
-    phrase: Annotated[Phrase, Depends(get_phrase)],
 ) -> InquireResult:
     """Answer the member, confirm books in Open Library, and store the search."""
     try:
-        return await prepare(request, model, catalog, store, summarize, search, phrase)
+        return await prepare(request, model, catalog, store, summarize, search)
     except AgentRunError as error:
         raise HTTPException(
             status_code=502, detail="The book finder model is unavailable."
@@ -167,12 +161,11 @@ async def inquire_progress(
     store: Annotated[PostgresLibrary, Depends(get_store)],
     summarize: Annotated[Summarize, Depends(get_summarizer)],
     search: Annotated[WebSearch, Depends(get_search)],
-    phrase: Annotated[Phrase, Depends(get_phrase)],
 ) -> StreamingResponse:
     """Stream the status lines, then the same result `POST /inquire` returns."""
 
     async def body() -> AsyncIterator[str]:
-        async for event in watch(request, model, catalog, store, summarize, search, phrase):
+        async for event in watch(request, model, catalog, store, summarize, search):
             yield json.dumps(event) + "\n"
 
     return StreamingResponse(body(), media_type="application/x-ndjson")

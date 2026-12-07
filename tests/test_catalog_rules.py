@@ -1,14 +1,18 @@
 import pytest
 
+from app.agent import BookOption
 from app.rules.books import asks_for_newest
 from app.rules.catalog import (
     ASK_FOR_MORE,
     SUGGEST_ASK_FOR_MORE,
+    CatalogHit,
     CatalogRecord,
     chosen_record,
     description_is_usable,
     keep_record,
+    kept_hits,
     reply_after_check,
+    reply_for_cards,
     same_book,
     shown_summary,
     title_in_line,
@@ -93,6 +97,50 @@ def test_a_suggestion_miss_asks_about_the_kind_of_book():
     reply = reply_after_check("Maybe a space romance.", 2, 0, "suggest")
     assert reply == SUGGEST_ASK_FOR_MORE
     assert "title" not in reply
+
+
+def test_both_subjects_stay_when_the_model_keeps_both():
+    hits = [
+        CatalogHit("The Terraformers", "Annalee Newitz", 2023, ("Science fiction",), None, None, "/works/OL1W"),
+        CatalogHit("Terraform", "Someone", 2010, ("Nonfiction",), None, None, "/works/OL2W"),
+    ]
+    books = [
+        BookOption(title="the terraformers", author="annalee newitz", year=2023, reason="A novel."),
+        BookOption(title="Terraform", author="Someone", year=2010, reason="The other one."),
+    ]
+    assert [hit.title for hit in kept_hits(books, hits)] == ["The Terraformers", "Terraform"]
+
+
+def test_a_leading_the_is_a_different_title():
+    hits = [CatalogHit("Terraformers", "Annalee Newitz", 2023, (), None, None, None)]
+    books = [BookOption(title="The Terraformers", author="Annalee Newitz", year=2023, reason="Close.")]
+    assert kept_hits(books, hits) == []
+
+
+def test_a_book_open_library_did_not_return_is_dropped():
+    hits = [CatalogHit("The Terraformers", "Annalee Newitz", 2023, (), None, None, None)]
+    books = [BookOption(title="Blood Music", author="Greg Bear", year=1985, reason="Remembered.")]
+    assert kept_hits(books, hits) == []
+
+
+def test_a_reply_that_names_a_dropped_book_names_only_the_card():
+    reply = reply_for_cards(
+        "Here are Dead Wake and The Perfect Storm.",
+        ["Dead Wake", "The Perfect Storm"],
+        ["Dead Wake"],
+    )
+    assert reply == "Here is Dead Wake."
+    assert "Perfect Storm" not in reply
+
+
+def test_a_reply_that_already_names_only_the_card_is_kept():
+    assert reply_for_cards("That's Dead Wake.", ["Dead Wake", "The Perfect Storm"], ["Dead Wake"]) == (
+        "That's Dead Wake."
+    )
+
+
+def test_a_reply_that_counts_more_books_than_cards_names_only_the_card():
+    assert reply_for_cards("Here are two books.", ["Dead Wake"], ["Dead Wake"]) == "Here is Dead Wake."
 
 
 def test_a_partial_match_drops_the_reply_that_named_the_other_book():

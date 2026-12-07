@@ -1,12 +1,13 @@
 import urllib.parse
 
 from app.openlibrary import (
+    CatalogUnavailable,
     OpenLibraryCatalog,
     matching_doc,
     parse_description,
     record_from_doc,
 )
-from app.rules.catalog import CatalogRecord
+from app.rules.catalog import CatalogHit, CatalogRecord
 
 
 def test_a_string_description_and_an_object_description_both_parse():
@@ -144,6 +145,42 @@ def test_lookup_does_not_keep_a_different_book_that_only_contains_the_title():
         return {"description": "A preview."}
 
     assert OpenLibraryCatalog(fetch).lookup("Terraformers", "Annalee Newitz") is None
+
+
+def test_search_fields_sends_only_the_fields_it_was_given_and_keeps_both_subjects():
+    seen = []
+
+    def fetch(url: str) -> dict:
+        seen.append(url)
+        return {"docs": [
+            {"title": "The Terraformers", "author_name": ["Annalee Newitz"], "subject": ["Science fiction"], "key": "/works/OL1W"},
+            {"title": "Terraform", "author_name": ["Someone"], "subject": ["Nonfiction"], "key": "/works/OL2W"},
+        ]}
+
+    hits = OpenLibraryCatalog(fetch).search_fields(title="terraform")
+    assert "title=terraform" in seen[0]
+    assert "author=" not in seen[0]
+    assert "subject=" not in seen[0]
+    assert "limit=10" in seen[0]
+    assert [hit.subjects for hit in hits] == [("Science fiction",), ("Nonfiction",)]
+
+
+def test_describe_keeps_the_book_when_the_work_page_is_down():
+    def fetch(url: str) -> dict:
+        raise CatalogUnavailable("down")
+
+    hit = CatalogHit("Dead Wake", "Erik Larson", 2015, (), 430, "9780804194617", "/works/OL1W")
+    record = OpenLibraryCatalog(fetch).describe(hit)
+    assert record.title == "Dead Wake"
+    assert record.author == "Erik Larson"
+    assert record.description is None
+
+
+def test_search_fields_does_not_call_open_library_when_every_field_is_blank():
+    def fetch(url: str) -> dict:
+        raise AssertionError(url)
+
+    assert OpenLibraryCatalog(fetch).search_fields(title="  ") == []
 
 
 def test_matching_doc_skips_a_different_book():
