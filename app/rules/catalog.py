@@ -1,9 +1,11 @@
 """Which Open Library records may be shown, and where a summary comes from."""
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.rules.books import NamedBook, same_named_book
+from app.rules.conversation import MAX_BOOKS
 
 MIN_USABLE_DESCRIPTION = 40
 MIN_LATIN_LETTER_SHARE = 0.8
@@ -108,6 +110,27 @@ def description_is_usable(description: str | None) -> bool:
         return False
     latin = sum(1 for char in letters if ("A" <= char <= "Z") or ("a" <= char <= "z"))
     return latin / len(letters) >= MIN_LATIN_LETTER_SHARE
+
+
+def _same_text(left: str, right: str) -> bool:
+    """Return whether the two strings match, ignoring case and extra spaces."""
+    return " ".join(left.casefold().split()) == " ".join(right.casefold().split())
+
+
+def kept_hits(books: Sequence[NamedBook], hits: Sequence[CatalogHit]) -> list[CatalogHit]:
+    """Return this turn's hits the model kept, in the model's order.
+
+    Title and author must match aside from case and spacing. A leading "The" or "A" is part of the title. At most three are kept.
+    """
+    kept: list[CatalogHit] = []
+    for book in books:
+        if len(kept) == MAX_BOOKS:
+            break
+        for hit in hits:
+            if _same_text(book.title, hit.title) and _same_text(book.author, hit.author):
+                kept.append(hit)
+                break
+    return kept
 
 
 def same_book(title: str, author: str, other_title: str, other_author: str) -> bool:
