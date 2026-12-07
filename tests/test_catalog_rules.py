@@ -11,6 +11,7 @@ from app.rules.catalog import (
     reply_after_check,
     same_book,
     shown_summary,
+    title_in_line,
     title_is_close,
 )
 
@@ -60,6 +61,13 @@ def test_a_title_one_letter_off_is_close_and_a_different_book_is_not():
     assert title_is_close("terraformer", "Terraform : Up & Running") is False
     assert title_is_close("dead wake", "Dead Wake: The Last Crossing")
     assert title_is_close("blood music", "The Bear and the Nightingale") is False
+
+
+def test_a_sentence_matches_a_title_it_contains():
+    assert title_in_line("the name has terraform in it", "Terraformers")
+    assert title_in_line("the name has terraform in it", "The Terraformers")
+    assert title_in_line("the name has terraform in it", "Sneak Peek for the Terraformers") is False
+    assert title_in_line("it was about a ship sinking", "Terraformers") is False
 
 
 def test_a_subtitle_is_the_same_book():

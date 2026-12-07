@@ -2,7 +2,7 @@
 
 A book club member describes a book they have in mind, or a kind of book they want, and the finder names up to three books that Open Library confirms. They edit the summary and save a nomination they can reopen later. On the nominations screen, Search nominations finds a saved book from a description of it.
 
-The public Cloud Run URL goes here after deploy. The three-minute demo goes here after it is recorded.
+The public app is https://bookfinder-69962332758.us-central1.run.app/. The three-minute demo goes here after it is recorded.
 
 ## How a save moves
 

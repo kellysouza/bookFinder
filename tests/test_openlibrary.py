@@ -94,6 +94,41 @@ def test_search_titles_keeps_close_titles_and_skips_a_different_book():
     assert records[0].description == "People build a city on a moon."
 
 
+def test_search_titles_uses_a_title_word_inside_a_sentence():
+    """A sentence that contains a title word searches that word, not the whole line."""
+    searched: list[str] = []
+
+    def fetch(url: str) -> dict[str, object]:
+        searched.append(url)
+        if "q=" in url:
+            return {
+                "docs": [
+                    {"title": "Terraformers", "author_name": ["Annalee Newitz"], "key": "/works/OL2W"},
+                    {"title": "Terraform : Up & Running", "author_name": ["Yevgeniy Brikman"], "key": "/works/OL3W"},
+                    {"title": "Sneak Peek for the Terraformers", "author_name": ["Annalee Newitz"], "key": "/works/OL1W"},
+                    {"title": "Terraformers", "author_name": ["George Willson"], "key": "/works/OL4W"},
+                    {"title": "The Terraformers", "author_name": ["Stone Waters MD"], "key": "/works/OL5W"},
+                ]
+            }
+        return {"description": "People build a city on a moon."}
+
+    records = OpenLibraryCatalog(fetch).search_titles("the name has terraform in it")
+    assert any("q=terraform" in url for url in searched)
+    assert all("name+has" not in url for url in searched)
+    assert [(record.title, record.author) for record in records] == [
+        ("Terraformers", "Annalee Newitz"),
+        ("Terraform : Up & Running", "Yevgeniy Brikman"),
+        ("Terraformers", "George Willson"),
+    ]
+
+
+def test_search_titles_skips_the_catalog_when_the_line_has_no_title_word():
+    def fetch(url: str) -> dict[str, object]:
+        raise AssertionError(url)
+
+    assert OpenLibraryCatalog(fetch).search_titles("it is so") == []
+
+
 def test_lookup_does_not_keep_a_different_book_that_only_contains_the_title():
     def fetch(url: str) -> dict[str, object]:
         if _title_param(url):

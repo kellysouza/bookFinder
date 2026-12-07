@@ -8,7 +8,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
-from app.rules.catalog import CatalogRecord, same_book, title_is_close
+from app.rules.catalog import CatalogRecord, same_book, title_is_close, title_queries
 
 SEARCH_URL = "https://openlibrary.org/search.json"
 WORK_URL = "https://openlibrary.org"
@@ -106,22 +106,40 @@ class OpenLibraryCatalog:
         self._fetch = fetch or fetch_json
 
     def search_titles(self, query: str) -> list[CatalogRecord]:
-        """Return up to three records whose titles are close to the member's words."""
-        url = SEARCH_URL + "?" + urllib.parse.urlencode({"q": query, "limit": 40})
-        docs = self._fetch(url).get("docs") or []
-        if not isinstance(docs, list):
-            return []
+        """Return up to three records close to a title-like word or phrase in the line.
+
+        A line with no title-like word is not searched. The web search is the fallback.
+        """
         kept: list[CatalogRecord] = []
-        for doc in docs:
-            record = _close_record(doc, query)
-            if record is None:
-                continue
-            described = record_from_doc(doc, self._work_description(doc.get("key")))
-            if described is not None:
-                kept.append(described)
+        seen: set[tuple[str, str]] = set()
+        for candidate in title_queries(query):
             if len(kept) == 3:
                 break
+            self._collect_close(candidate, kept, seen)
         return kept
+
+    def _collect_close(
+        self, candidate: str, kept: list[CatalogRecord], seen: set[tuple[str, str]]
+    ) -> None:
+        """Add records whose titles are close to this word or phrase, up to three."""
+        url = SEARCH_URL + "?" + urllib.parse.urlencode({"q": candidate, "limit": 40})
+        docs = self._fetch(url).get("docs") or []
+        if not isinstance(docs, list):
+            return
+        for doc in docs:
+            if len(kept) == 3:
+                return
+            record = _close_record(doc, candidate)
+            if record is None:
+                continue
+            identity = (record.title.casefold(), record.author.casefold())
+            if identity in seen:
+                continue
+            described = record_from_doc(doc, self._work_description(doc.get("key")))
+            if described is None:
+                continue
+            seen.add(identity)
+            kept.append(described)
 
     def lookup(self, title: str, author: str) -> CatalogRecord | None:
         """Return the Open Library record for this title and author, or None.

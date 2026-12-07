@@ -192,6 +192,49 @@ class _Named:
 _LEADING_ARTICLE = re.compile(r"^(the|a) ")
 
 
+_NOT_A_TITLE = frozenset({
+    "a", "an", "the", "and", "or", "of", "in", "on", "it", "its", "is", "was",
+    "be", "to", "for", "with", "my", "i", "me", "you", "your", "name", "has",
+    "had", "have", "title", "book", "called", "about", "something", "just",
+    "think", "remember", "one", "this", "that", "from", "by", "so", "do", "did",
+})
+
+
+def title_queries(text: str) -> list[str]:
+    """Return title-like words and phrases inside this line.
+
+    The whole line does not have to be a title, and the line does not have to
+    be short. A function word is not a title.
+    """
+    words = _collapsed(text).split()
+    queries: list[str] = []
+    span: list[str] = []
+
+    def add(phrase: str) -> None:
+        if phrase not in queries:
+            queries.append(phrase)
+
+    def flush() -> None:
+        if len(span) > 1:
+            add(" ".join(span))
+        for word in span:
+            add(word)
+        span.clear()
+
+    for word in words:
+        if word in _NOT_A_TITLE or len(word) < 3:
+            flush()
+        else:
+            span.append(word)
+    flush()
+    return queries
+
+
+def title_in_line(line: str, title: str) -> bool:
+    """Return whether a title-like word or phrase in the line is this catalog title."""
+    return any(title_is_close(query, title) for query in title_queries(line))
+
+
 def title_is_close(query: str, title: str) -> bool:
     """Return whether this catalog title is the book the member named.
 
