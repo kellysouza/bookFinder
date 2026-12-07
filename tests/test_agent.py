@@ -23,6 +23,8 @@ from app.agent import (
     phrase_prompt,
     prompt_for,
     run_harness,
+    search_open_library,
+    search_web,
     suggest_prompt,
 )
 from app.openlibrary import CatalogUnavailable
@@ -291,6 +293,14 @@ def test_the_harness_instructions_state_the_rules_the_code_enforces():
     assert "look a title up in open library before you name it" in text
     assert "already on the page" in text
     assert "at most three" in text
+    assert "you choose which tool to call" in text
+    assert "the web search is for a thin clue" in text
+    assert "open library is the lookup once you know a title" in text
+    assert "lacks a word the member said is in the name" in text
+    library = (search_open_library.__doc__ or "").casefold()
+    web = (search_web.__doc__ or "").casefold()
+    assert "once you know its title" in library
+    assert "a page is not a card" in web
 
 
 async def test_a_blank_reply_is_not_kept():

@@ -332,6 +332,13 @@ HARNESS_INSTRUCTIONS = (
     "The member is nominating a book for their book club. People nominate every kind of book. "
     "You have two tools: search Open Library by title, author, subject, or any mix, "
     "and search the web by a phrase. "
+    "You choose which tool to call, and you may call either one again. "
+    "The web search is for a thin clue: a word from the title, a subject, or a description, "
+    "and not yet a full title and author. Put the title word in the phrase. "
+    "Use the pages to learn the real title and author. "
+    "Open Library is the lookup once you know a title, an author, or both. "
+    "Send a subject only with a title or an author. "
+    "Do not name a book whose title lacks a word the member said is in the name. "
     "Use whichever fields the member gave. Search again when a result gives you a better title or author. "
     "Leave out a returned book the member's own clue rules out. More than one kept book is fine. "
     "Look a title up in Open Library before you name it, including one you only saw on the web. "
@@ -406,7 +413,10 @@ async def search_open_library(
     author: str | None = None,
     subject: str | None = None,
 ) -> list[dict[str, object]] | dict[str, str]:
-    """Search Open Library by any mix of title, author, and subject."""
+    """Look up a book once you know its title, its author, or both.
+
+    Send a subject only together with a title or an author. A returned record can become a card.
+    """
     deps = ctx.deps
     words = _given(title, author, subject)
     if not words:
@@ -441,7 +451,11 @@ def _log_catalog(title: str | None, author: str | None, subject: str | None, tit
 
 @harness_agent.tool(prepare=_within_budget)
 async def search_web(ctx: RunContext[SearchDeps], query: str) -> list[dict[str, str]] | dict[str, str]:
-    """Search the web for pages about a book."""
+    """Search the web for a thin clue: a word from the title, a subject, or a description.
+
+    Include the title word in the phrase. Use the pages to learn the real title and author,
+    then look that book up in Open Library. A page is not a card.
+    """
     deps = ctx.deps
     words = query.strip()
     if not words:
