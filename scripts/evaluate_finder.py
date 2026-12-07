@@ -24,18 +24,23 @@ from app.summary import write_summary
 from app.websearch import TavilySearch
 
 CASES_FILE = Path(__file__).with_name("finder_cases.json")
-NOTE_SKIPPED = "the newest note is skipped: the page no longer shows the cutoff note"
 
 Case = dict[str, Any]
 Check = tuple[bool, str]
 
 
 def load_cases(ids: list[str]) -> list[Case]:
-    """Return the cases whose ids are given, or every case when none are."""
+    """Return the cases whose ids are given, or every case when none are.
+
+    A case with a "skip" reason is printed with that reason and not run.
+    """
     cases: list[Case] = json.loads(CASES_FILE.read_text())
-    if not ids:
-        return cases
-    return [case for case in cases if case["id"] in ids]
+    if ids:
+        cases = [case for case in cases if case["id"] in ids]
+    for case in cases:
+        if "skip" in case:
+            print(f"== {case['id']} skipped: {case['skip']} ==")
+    return [case for case in cases if "skip" not in case]
 
 
 def _member(text: str) -> Turn:
@@ -130,8 +135,6 @@ async def evaluate(case: Case, model: Model) -> int:
         print(f"  ERROR {type(error).__name__}: {error}")
         return 0
     print_answer(final)
-    if case.get("expect_note"):
-        print(f"  SKIP: {NOTE_SKIPPED}")
     met = 0
     for passed, description in check(case, final):
         print(f"  {'PASS' if passed else 'FAIL'}: expected {description}")
