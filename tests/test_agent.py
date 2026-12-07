@@ -3,7 +3,9 @@ from collections.abc import Iterator
 import pytest
 from pydantic import ValidationError
 from pydantic_ai.exceptions import UnexpectedModelBehavior
+from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models import override_allow_model_requests
+from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.test import TestModel
 
@@ -12,13 +14,17 @@ from app.agent import (
     MAX_MODEL_REPLY_CHARS,
     BookOption,
     FinderRequest,
+    SearchDeps,
     answer,
     gateway_model,
     phrase_prompt,
     prompt_for,
+    run_harness,
     suggest_prompt,
 )
+from app.openlibrary import CatalogUnavailable
 from app.rules.books import NEWEST_NOTE
+from app.rules.catalog import CatalogHit
 from app.rules.conversation import MAX_FINDER_REPLY_CHARS
 from app.websearch import SearchHit
 
@@ -173,6 +179,137 @@ def test_request_is_rejected(turns):
 
 def test_request_accepts_30_member_lines_of_500_characters():
     FinderRequest(path="suggest", turns=[member("x" * 500) for _ in range(30)])
+
+
+class _Catalog:
+    def __init__(self, hits: list[CatalogHit], error: CatalogUnavailable | None = None) -> None:
+        self.hits = hits
+        self.error = error
+        self.calls = 0
+        self.last: tuple[str | None, str | None, str | None] = (None, None, None)
+
+    def search_fields(
+        self, *, title: str | None = None, author: str | None = None, subject: str | None = None
+    ) -> list[CatalogHit]:
+        self.calls += 1
+        self.last = (title, author, subject)
+        if self.error is not None:
+            raise self.error
+        return list(self.hits)
+
+
+class _Web:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def search(self, query: str) -> list[SearchHit]:
+        self.calls += 1
+        return []
+
+
+class _Store:
+    def __init__(self) -> None:
+        self.rows: list[tuple[int, str, str]] = []
+
+    def remember_search(self, session_id: int, words: str, outcome: str) -> None:
+        self.rows.append((session_id, words, outcome))
+
+
+def _deps(catalog: _Catalog) -> tuple[SearchDeps, _Store]:
+    store = _Store()
+
+    async def report(message: str) -> None:
+        return None
+
+    deps = SearchDeps(
+        catalog=catalog,
+        web=_Web(),
+        store=store,
+        session_id=1,
+        hits=[],
+        report=report,
+        calls=0,
+    )
+    return deps, store
+
+
+def _terraform() -> CatalogHit:
+    return CatalogHit("The Terraformers", "Annalee Newitz", 2023, ("Science fiction",), None, None, None)
+
+
+async def test_a_book_the_tool_returned_is_kept_and_a_remembered_one_is_not():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    output = {
+        "reply": "One of these came back.",
+        "books": [
+            {"title": "The Terraformers", "author": "Annalee Newitz", "year": 2023, "reason": "A novel."},
+            {"title": "Blood Music", "author": "Greg Bear", "year": 1985, "reason": "Remembered."},
+        ],
+    }
+    result = await run_harness(request_with(member("terraform")), _once(output), deps)
+    assert [book.title for book in result.books] == ["The Terraformers"]
+
+
+def _once(output: dict[str, object]):
+    """Return one Open Library search, then the scripted final answer.
+
+    TestModel fills optional tool arguments with blanks, so it cannot send a title.
+    """
+
+    def respond(messages: list[object], info: object) -> ModelResponse:
+        for message in messages:
+            parts = getattr(message, "parts", [])
+            if any(getattr(part, "part_kind", "") == "tool-return" for part in parts):
+                name = info.output_tools[0].name  # type: ignore[attr-defined]
+                return ModelResponse(parts=[ToolCallPart(name, output)])
+        return ModelResponse(parts=[ToolCallPart("search_open_library", {"title": "terraform"})])
+
+    return FunctionModel(respond)
+
+
+def _always_search(_messages: object, _info: object) -> ModelResponse:
+    return ModelResponse(parts=[ToolCallPart("search_open_library", {"title": "terraform"})])
+
+
+async def test_the_sixth_search_does_not_call_the_client():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    result = await run_harness(
+        request_with(member("terraform")), FunctionModel(_always_search), deps, limit=1
+    )
+    assert result.books == []
+    assert catalog.calls == 1
+
+
+async def test_a_down_catalog_is_stored_and_the_model_still_answers():
+    catalog = _Catalog([], CatalogUnavailable("down"))
+    deps, store = _deps(catalog)
+    result = await run_harness(
+        request_with(member("terraform")), _once({"reply": "", "books": []}), deps
+    )
+    assert result.books == []
+    assert store.rows[0][2] == "down"
+
+
+async def test_the_member_line_and_the_catalog_fields_are_logged(monkeypatch):
+    logged: list[tuple[str, dict[str, object]]] = []
+
+    def info(message: str, **fields: object) -> None:
+        logged.append((message, fields))
+
+    monkeypatch.setattr("app.agent.logfire.info", info)
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    await run_harness(request_with(member("terraform")), _once({"reply": "Kept.", "books": []}), deps)
+    assert any(fields.get("line") == "terraform" for _message, fields in logged)
+    title, author, subject = catalog.last
+    assert any(
+        fields.get("title") == (title or "")
+        and fields.get("author") == (author or "")
+        and fields.get("subject") == (subject or "")
+        for _message, fields in logged
+    )
 
 
 def test_request_rejects_four_current_books_and_an_unknown_path():
