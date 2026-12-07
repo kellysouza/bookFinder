@@ -521,6 +521,18 @@ def test_the_search_names_each_step_before_the_cards(use_model):
     assert events[-1]["result"]["books"][0]["title"] == "Dead Wake"
 
 
+def test_the_web_phrase_is_logged(use_model, monkeypatch):
+    logged: list[dict[str, object]] = []
+    monkeypatch.setattr("app.finder.logfire.info", lambda _message, **fields: logged.append(fields))
+    use_model(TestModel(custom_output_args={"reply": "Nothing yet.", "books": []}))
+    client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [{"speaker": "member", "text": "space romance"}],
+        "books": [],
+    })
+    assert logged == [{"query": "space romance"}]
+
+
 def test_a_search_with_no_pages_stops_after_searching(use_model):
     use_model(TestModel(custom_output_args={"reply": "Nothing yet.", "books": []}))
     events = _progress_events({

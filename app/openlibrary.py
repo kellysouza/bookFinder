@@ -8,6 +8,8 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
+import logfire
+
 from app.rules.catalog import CatalogRecord, same_book, title_is_close, title_queries
 
 SEARCH_URL = "https://openlibrary.org/search.json"
@@ -115,7 +117,9 @@ class OpenLibraryCatalog:
         for candidate in title_queries(query):
             if len(kept) == 3:
                 break
+            before = len(kept)
             self._collect_close(candidate, kept, seen)
+            logfire.info("Catalog query {query} kept {kept}", query=candidate, kept=len(kept) - before)
         return kept
 
     def _collect_close(

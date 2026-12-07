@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Protocol
 
+import logfire
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
@@ -134,6 +135,7 @@ async def prepare_suggestion(
     session_id, member_text = _session(store, request)
     await report(THINKING)
     query = await phrase(request, model)
+    logfire.info("Web search phrase {query}", query=query)
     await report(searching_for(query))
     try:
         hits = search.search(query)

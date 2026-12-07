@@ -122,6 +122,33 @@ def test_search_titles_uses_a_title_word_inside_a_sentence():
     ]
 
 
+def test_search_titles_logs_each_query_it_sends(monkeypatch):
+    logged: list[dict[str, object]] = []
+
+    def info(_message: str, **fields: object) -> None:
+        logged.append(fields)
+
+    monkeypatch.setattr("app.openlibrary.logfire.info", info)
+
+    def fetch(url: str) -> dict[str, object]:
+        if "q=" not in url:
+            return {"description": "Essays."}
+        return {
+            "docs": [
+                {"title": "Body horror", "author_name": ["Anne Elizabeth Moore"], "key": "/works/OL1W"},
+                {"title": "Body Horror", "author_name": ["John Taylor"], "key": "/works/OL2W"},
+                {"title": "Body horror", "author_name": ["Taylor, John"], "key": "/works/OL3W"},
+            ]
+        }
+
+    OpenLibraryCatalog(fetch).search_titles("it has diamond in the name, and is body horror")
+    assert [(row["query"], row["kept"]) for row in logged] == [
+        ("diamond", 0),
+        ("name,", 0),
+        ("body horror", 3),
+    ]
+
+
 def test_search_titles_skips_the_catalog_when_the_line_has_no_title_word():
     def fetch(url: str) -> dict[str, object]:
         raise AssertionError(url)
