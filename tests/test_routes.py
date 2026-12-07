@@ -1,34 +1,163 @@
+import asyncio
 import html
+import json
+import time
 from collections.abc import Callable, Iterator
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.test import TestModel
 
-from app.main import app, get_model
+from app.library import MemoryLibrary
+from app.main import (
+    Settings,
+    app,
+    get_catalog,
+    get_connection,
+    get_model,
+    get_phrase,
+    get_search,
+    get_store,
+    get_summarizer,
+)
+from app.rules.catalog import (
+    SOME_TO_NOMINATE,
+    SUGGEST_ASK_FOR_MORE,
+    CatalogRecord,
+)
+from app.rules.nomination import CLOSED_MEETING
+from app.websearch import SearchHit, SearchUnavailable
 
 client = TestClient(app)
+
+USABLE = (
+    "The Lusitania's last crossing, told from the ship and from the U-boat that followed it."
+)
+
+
+class ConfirmingCatalog:
+    """Confirms every title, or only the records it was given."""
+
+    def __init__(self, records: dict[tuple[str, str], CatalogRecord] | None = None) -> None:
+        self.records = records
+
+    def lookup(self, title: str, author: str) -> CatalogRecord | None:
+        if self.records is None:
+            return CatalogRecord(title, author, 2015, 448, "9780804194617", USABLE)
+        return self.records.get((title.lower(), author.lower()))
+
+    def search_titles(self, query: str) -> list[CatalogRecord]:
+        return []
+
+    def newest_by_author(self, author: str) -> CatalogRecord | None:
+        return None
+
+
+async def stub_summary(
+    title: str, author: str, member_text: str, description: str | None, model: Model
+) -> tuple[str, str]:
+    """Return a fixed summary so the route test does not call the summary model."""
+    return "The Lusitania sinks on its last crossing.", "open_library"
+
+
+class EmptySearch:
+    """A search that returns no pages and records the phrase."""
+
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    def search(self, query: str) -> list[SearchHit]:
+        self.queries.append(query)
+        return []
+
+
+class Pages:
+    """A search that returns the given snippets and records the phrase."""
+
+    def __init__(self, *snippets: str) -> None:
+        self.queries: list[str] = []
+        self._hits = [
+            SearchHit("Page", f"https://example.com/{index}", snippet)
+            for index, snippet in enumerate(snippets, start=1)
+        ]
+
+    def search(self, query: str) -> list[SearchHit]:
+        self.queries.append(query)
+        return self._hits
+
+
+async def echo_phrase(request, _model) -> str:
+    """Use the member's words as the phrase so the route test skips that model call."""
+    return " ".join(turn.text for turn in request.turns if turn.speaker == "member")
 
 
 @pytest.fixture(autouse=True)
 def no_real_model() -> Iterator[None]:
+    app.dependency_overrides[get_search] = lambda: EmptySearch()
+    app.dependency_overrides[get_phrase] = lambda: echo_phrase
     with override_allow_model_requests(False):
         yield
+    app.dependency_overrides.pop(get_search, None)
+    app.dependency_overrides.pop(get_phrase, None)
 
 
 @pytest.fixture
-def use_model() -> Iterator[Callable[[Model], None]]:
+def library() -> Iterator[MemoryLibrary]:
+    store = MemoryLibrary()
+    app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog()
+    app.dependency_overrides[get_summarizer] = lambda: stub_summary
+    yield store
+    app.dependency_overrides.pop(get_store, None)
+    app.dependency_overrides.pop(get_catalog, None)
+    app.dependency_overrides.pop(get_summarizer, None)
+
+
+@pytest.fixture
+def use_model(library: MemoryLibrary) -> Iterator[Callable[[Model], None]]:
     def use(model: Model) -> None:
         app.dependency_overrides[get_model] = lambda: model
 
     use(TestModel())
     yield use
-    app.dependency_overrides.clear()
+    app.dependency_overrides.pop(get_model, None)
 
 
 def test_page_loads():
     assert client.get("/").status_code == 200
+    assert client.get("/docs").status_code == 200
+
+
+def test_a_blank_openapi_url_hides_the_docs(monkeypatch):
+    monkeypatch.setenv("OPENAPI_URL", "")
+    hidden = FastAPI(openapi_url=Settings().openapi_url or None)
+    docs = TestClient(hidden)
+    assert docs.get("/docs").status_code == 404
+    assert docs.get("/redoc").status_code == 404
+    assert docs.get("/openapi.json").status_code == 404
+
+
+class _AnsweringConnection:
+    def execute(self, _query: str) -> "_AnsweringConnection":
+        return self
+
+    def fetchone(self) -> tuple[int]:
+        return (1,)
+
+
+def test_postgres_health_reports_an_answer():
+    def fake_connection() -> Iterator[object]:
+        yield _AnsweringConnection()
+
+    app.dependency_overrides[get_connection] = fake_connection
+    try:
+        response = client.get("/health/postgres")
+    finally:
+        app.dependency_overrides.pop(get_connection, None)
+    assert response.status_code == 200
+    assert response.json() == {"ok": True}
 
 
 @pytest.mark.parametrize("copy", [
@@ -38,17 +167,50 @@ def test_page_loads():
     "Great, I'll make suggestions. Tell me what kinds of books you like.",
     "Sorry, I couldn't reach the book finder just now. Please try again.",
     "This chat is getting long. Tap New search to start fresh.",
-    "Likely books", "New search",
+    "Likely books", "New search", "Nominations",
 ])
 def test_page_contains_the_fixed_copy(copy):
     assert copy in html.unescape(client.get("/").text)
 
 
-def test_page_no_longer_has_the_nomination_form():
-    assert "nomination-title" not in client.get("/").text
+def test_page_has_the_nomination_form():
+    page = client.get("/").text
+    assert 'id="nomination-title"' in page
+    assert 'id="nomination-author"' in page
+    assert 'id="nomination-summary"' in page
+    assert 'id="nomination-error"' in page
+    assert 'id="nomination-pages"' not in page
+    assert 'id="save"' in page
+    assert "Saving" in page
+    assert "Thinking" in page
+    assert "Open Library" not in page
+    assert 'href="/saved"' in page
+    assert page.index('id="thread"') < page.index('id="bar"')
+    assert page.index('id="bar"') < page.index('id="likely"')
+    assert page.index('id="likely"') < page.index('id="form-section"')
+    assert 'form.scrollIntoView({ behavior: "smooth", block: "start" })' in page
+    assert 'id="saved-list"' not in page
+    assert 'id="nomination-search-query"' not in page
+    assert client.get("/favicon.ico").status_code == 204
+    assert "Search by meaning" not in page
+
+
+def test_the_nominations_list_is_its_own_screen():
+    page = client.get("/saved").text
+    assert client.get("/saved").status_code == 200
+    assert "Nominations" in page
+    assert "Search nominations" in page
+    assert "Search by meaning" not in page
+    assert 'id="saved-list"' in page
+    assert 'id="nomination-search-query"' in page
+    assert "Searching" in page
+    assert "Loading nominations" in page
+    assert "pages" in page
+    assert "Your message" not in page
 
 
 def test_inquire_returns_the_reply_and_cleaned_books(use_model):
+    app.dependency_overrides[get_search] = lambda: Pages("Dead Wake by Erik Larson")
     dead_wake = {"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "r"}
     lowercase_copy = {"title": "dead wake", "author": "erik larson", "year": 2015, "reason": "r"}
     use_model(TestModel(custom_output_args={
@@ -58,7 +220,466 @@ def test_inquire_returns_the_reply_and_cleaned_books(use_model):
     turns = [{"speaker": "member", "text": "a ship sinks, the author is erik larson"}]
     response = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
     assert response.status_code == 200
-    assert response.json() == {"reply": "That's Dead Wake.", "books": [dead_wake]}
+    body = response.json()
+    assert body["reply"] == SOME_TO_NOMINATE
+    assert body["session_id"] == 1
+    assert body["books"] == [{
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "year": 2015,
+        "reason": "r",
+        "page_count": 448,
+        "isbn": "9780804194617",
+        "open_library_description": USABLE,
+        "summary": "The Lusitania sinks on its last crossing.",
+        "summary_source": "open_library",
+        "source_label": "Open Library summary",
+    }]
+
+
+def test_embeddings_are_written_when_the_book_is_saved(use_model, library):
+    app.dependency_overrides[get_search] = lambda: Pages("Dead Wake by Erik Larson")
+    use_model(TestModel(custom_output_args={
+        "reply": "That's Dead Wake.",
+        "books": [{"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "A ship sinks."}],
+    }))
+    turns = [{"speaker": "member", "text": "a ship sinks, the author is erik larson"}]
+    found = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
+    assert found.status_code == 200
+    assert library.search("a ship sinks, the author is erik larson") == []
+    assert library.search(USABLE) == []
+    book = found.json()["books"][0]
+    saved = client.post("/nominations", json={
+        "session_id": found.json()["session_id"],
+        "title": book["title"],
+        "author": book["author"],
+        "page_count": book["page_count"],
+        "isbn": book["isbn"],
+        "open_library_description": book["open_library_description"],
+        "member_description": book["summary"],
+    })
+    assert saved.status_code == 200
+    assert any(
+        hit.source == "member_typed"
+        for hit in library.search("a ship sinks, the author is erik larson")
+    )
+    assert any(hit.source == "open_library" for hit in library.search(USABLE))
+    assert any(hit.source == "member_saved" for hit in library.search(book["summary"]))
+
+
+def test_saving_dead_wake_adds_it_to_the_nomination_list(use_model):
+    app.dependency_overrides[get_search] = lambda: Pages("Dead Wake by Erik Larson")
+    use_model(TestModel(custom_output_args={
+        "reply": "That's Dead Wake.",
+        "books": [{"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "A ship sinks."}],
+    }))
+    turns = [{"speaker": "member", "text": "a ship sinks, the author is erik larson"}]
+    found = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
+    book = found.json()["books"][0]
+    saved = client.post("/nominations", json={
+        "session_id": found.json()["session_id"],
+        "title": book["title"],
+        "author": book["author"],
+        "page_count": book["page_count"],
+        "isbn": book["isbn"],
+        "open_library_description": book["open_library_description"],
+        "member_description": book["summary"],
+    })
+    assert saved.status_code == 200
+    listed = client.get("/nominations")
+    assert listed.status_code == 200
+    assert listed.json() == [{
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "page_count": 448,
+        "member_description": "The Lusitania sinks on its last crossing.",
+    }]
+
+
+def test_blood_music_is_offered_only_when_open_library_returns_it(use_model, library):
+    blood = CatalogRecord(
+        "Blood Music",
+        "Greg Bear",
+        1985,
+        262,
+        "9781857987621",
+        "A scientist injects himself with intelligent cells, and they remake him completely.",
+    )
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({
+        ("blood music", "greg bear"): blood,
+    })
+    app.dependency_overrides[get_search] = lambda: Pages(
+        "Blood Music by Greg Bear",
+        "The Bear and the Nightingale by Katherine Arden",
+    )
+    use_model(TestModel(custom_output_args={
+        "reply": "Maybe one of these.",
+        "books": [
+            {"title": "Blood Music", "author": "Greg Bear", "year": 1985, "reason": "Biology."},
+            {"title": "The Bear and the Nightingale", "author": "Katherine Arden", "year": 2017, "reason": "Bear."},
+        ],
+    }))
+    turns = [{"speaker": "member", "text": "author's name was greg something, the title had bear in it"}]
+    response = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
+    assert response.status_code == 200
+    titles = [book["title"] for book in response.json()["books"]]
+    assert titles == ["Blood Music"]
+    assert "Nightingale" not in response.json()["reply"]
+    assert library.nominations() == []
+
+
+def test_a_miss_asks_for_more_and_offers_no_book(use_model):
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    app.dependency_overrides[get_search] = lambda: Pages(
+        "The Bear and the Nightingale by Katherine Arden"
+    )
+    use_model(TestModel(custom_output_args={
+        "reply": "That might be The Bear and the Nightingale.",
+        "books": [{"title": "The Bear and the Nightingale", "author": "Katherine Arden", "year": 2017, "reason": "Bear."}],
+    }))
+    turns = [{"speaker": "member", "text": "the title had bear in it"}]
+    response = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
+    assert response.status_code == 200
+    assert response.json()["books"] == []
+    assert response.json()["reply"] == SUGGEST_ASK_FOR_MORE
+
+
+def test_a_suggestion_shows_at_most_three_books_named_in_the_results(use_model, library):
+    hits = [
+        SearchHit("Space Romance Books", "https://example.com/a", "Polaris Rising by Jessie Mihalik"),
+        SearchHit("Lists", "https://example.com/b", "Winter's Orbit by Everina Maxwell"),
+        SearchHit("More", "https://example.com/c", "Ocean's Echo by Everina Maxwell"),
+        SearchHit("Again", "https://example.com/d", "The Red Scholar's Wake by Aliette de Bodard"),
+    ]
+    class CountingCatalog(ConfirmingCatalog):
+        def __init__(self) -> None:
+            super().__init__()
+            self.lookups: list[str] = []
+
+        def lookup(self, title: str, author: str) -> CatalogRecord | None:
+            self.lookups.append(title)
+            return super().lookup(title, author)
+
+    class Listing:
+        def search(self, query: str) -> list[SearchHit]:
+            assert query == "space romance"
+            return hits
+
+    catalog = CountingCatalog()
+    app.dependency_overrides[get_catalog] = lambda: catalog
+    app.dependency_overrides[get_search] = lambda: Listing()
+    use_model(TestModel(custom_output_args={
+        "reply": "Here are four.",
+        "books": [
+            {"title": "Polaris Rising", "author": "Jessie Mihalik", "year": 2019, "reason": "A romance on a ship."},
+            {"title": "Winter's Orbit", "author": "Everina Maxwell", "year": 2021, "reason": "An arranged marriage."},
+            {"title": "Ocean's Echo", "author": "Everina Maxwell", "year": 2022, "reason": "Two people on a ship."},
+            {"title": "The Stars Are Legion", "author": "Kameron Hurley", "year": 2017, "reason": "A space opera."},
+            {"title": "The Red Scholar's Wake", "author": "Aliette de Bodard", "year": 2022, "reason": "Pirates."},
+        ],
+    }))
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [{"speaker": "member", "text": "space romance"}],
+        "books": [{"title": "Old Card", "author": "Someone", "year": 2000, "reason": "Earlier."}],
+    })
+    assert response.status_code == 200
+    body = response.json()
+    assert [book["title"] for book in body["books"]] == ["Polaris Rising", "Winter's Orbit", "Ocean's Echo"]
+    assert body["reply"] == SOME_TO_NOMINATE
+    assert set(catalog.lookups) == {"Polaris Rising", "Winter's Orbit", "Ocean's Echo"}
+    assert library.searches[0][1:] == ("space romance", "books came back")
+
+
+def test_a_follow_up_drops_the_books_already_shown(use_model):
+    class Listing:
+        def search(self, query: str) -> list[SearchHit]:
+            return [
+                SearchHit("List", "https://example.com/a", "Solaris by Stanislaw Lem"),
+                SearchHit("More", "https://example.com/b", "Blindsight by Peter Watts"),
+            ]
+
+    app.dependency_overrides[get_search] = lambda: Listing()
+    use_model(TestModel(custom_output_args={
+        "reply": "Here are two.",
+        "books": [
+            {"title": "Solaris", "author": "Stanislaw Lem", "year": 1961, "reason": "A contact story."},
+            {"title": "Blindsight", "author": "Peter Watts", "year": 2006, "reason": "A stranger contact."},
+        ],
+    }))
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [
+            {"speaker": "member", "text": "science fiction with aliens"},
+            {"speaker": "member", "text": "make them less conventional"},
+        ],
+        "books": [{"title": "Solaris", "author": "Stanislaw Lem", "year": 1961, "reason": "Earlier."}],
+    })
+    assert response.status_code == 200
+    assert [book["title"] for book in response.json()["books"]] == ["Blindsight"]
+
+
+def test_jacket_summaries_are_written_at_the_same_time(use_model):
+    started: list[float] = []
+    finished: list[float] = []
+
+    async def timed(
+        title: str, author: str, member_text: str, description: str | None, model: Model
+    ) -> tuple[str, str]:
+        started.append(time.monotonic())
+        await asyncio.sleep(0.05)
+        finished.append(time.monotonic())
+        return f"About {title}.", "open_library"
+
+    app.dependency_overrides[get_summarizer] = lambda: timed
+    app.dependency_overrides[get_search] = lambda: Pages(
+        "Polaris Rising by Jessie Mihalik",
+        "Winter's Orbit by Everina Maxwell",
+        "Ocean's Echo by Everina Maxwell",
+    )
+    use_model(TestModel(custom_output_args={
+        "reply": "Here are three.",
+        "books": [
+            {"title": "Polaris Rising", "author": "Jessie Mihalik", "year": 2019, "reason": "A romance."},
+            {"title": "Winter's Orbit", "author": "Everina Maxwell", "year": 2021, "reason": "An arranged match."},
+            {"title": "Ocean's Echo", "author": "Everina Maxwell", "year": 2022, "reason": "Two people."},
+        ],
+    }))
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [{"speaker": "member", "text": "space romance"}],
+        "books": [],
+    })
+    assert response.status_code == 200
+    assert [book["summary"] for book in response.json()["books"]] == [
+        "About Polaris Rising.",
+        "About Winter's Orbit.",
+        "About Ocean's Echo.",
+    ]
+    assert started and max(started) < min(finished)
+
+
+def test_a_suggestion_reply_keeps_a_count_that_matches_the_cards(use_model):
+    class OneHit:
+        def search(self, query: str) -> list[SearchHit]:
+            return [SearchHit("List", "https://example.com", "Winter's Orbit by Everina Maxwell")]
+
+    app.dependency_overrides[get_search] = lambda: OneHit()
+    use_model(TestModel(custom_output_args={
+        "reply": "Here is one you could nominate.",
+        "books": [{"title": "Winter's Orbit", "author": "Everina Maxwell", "year": 2021, "reason": "A romance."}],
+    }))
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [{"speaker": "member", "text": "space romance"}],
+        "books": [],
+    })
+    assert response.status_code == 200
+    assert response.json()["reply"] == "Here is one you could nominate."
+    assert [book["title"] for book in response.json()["books"]] == ["Winter's Orbit"]
+
+
+def test_a_failed_web_search_asks_for_more_and_stores_down(use_model, library):
+    class DownSearch:
+        def search(self, query: str) -> list[SearchHit]:
+            raise SearchUnavailable("down")
+
+    app.dependency_overrides[get_search] = lambda: DownSearch()
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [{"speaker": "member", "text": "space romance"}],
+        "books": [],
+    })
+    assert response.status_code == 200
+    assert response.json()["books"] == []
+    assert response.json()["reply"] == SUGGEST_ASK_FOR_MORE
+    assert library.searches[0][1:] == ("space romance", "down")
+
+
+def _progress_events(payload: dict[str, object]) -> list[dict[str, object]]:
+    with client.stream("POST", "/inquire/progress", json=payload) as response:
+        assert response.status_code == 200
+        return [json.loads(line) for line in response.iter_lines() if line]
+
+
+def test_the_search_names_each_step_before_the_cards(use_model):
+    app.dependency_overrides[get_search] = lambda: Pages("Dead Wake by Erik Larson")
+    use_model(TestModel(custom_output_args={
+        "reply": "That's Dead Wake.",
+        "books": [{"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "A ship sinks."}],
+    }))
+    events = _progress_events({
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "a ship sinks, the author is erik larson"}],
+        "books": [],
+    })
+    assert [event["status"] for event in events if "status" in event] == [
+        "Thinking about your question",
+        "Searching for a ship sinks, the author is erik larson",
+        "Found 1 option. Looking up the details.",
+    ]
+    assert events[-1]["result"]["books"][0]["title"] == "Dead Wake"
+
+
+def test_a_search_with_no_pages_stops_after_searching(use_model):
+    use_model(TestModel(custom_output_args={"reply": "Nothing yet.", "books": []}))
+    events = _progress_events({
+        "path": "suggest",
+        "turns": [{"speaker": "member", "text": "space romance"}],
+        "books": [],
+    })
+    assert [event["status"] for event in events if "status" in event] == [
+        "Thinking about your question",
+        "Searching for space romance",
+    ]
+    assert events[-1]["result"]["books"] == []
+
+
+def test_a_close_title_is_taken_from_open_library_and_skips_the_web(use_model):
+    class TitleCatalog(ConfirmingCatalog):
+        def search_titles(self, query: str) -> list[CatalogRecord]:
+            assert query == "terraformer"
+            return [
+                CatalogRecord("Terraformers", "Annalee Newitz", 2023, 338, None, USABLE),
+                CatalogRecord("Terraformers", "George Willson", 2013, 320, None, USABLE),
+                CatalogRecord("The Terraformers", "Stone Waters MD", 2023, 100, None, USABLE),
+            ]
+
+    web = Pages("Terraformer by Colleen Houck")
+    app.dependency_overrides[get_catalog] = lambda: TitleCatalog()
+    app.dependency_overrides[get_search] = lambda: web
+    response = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "terraformer"}],
+        "books": [],
+    })
+    assert response.status_code == 200
+    assert web.queries == []
+    assert [book["title"] for book in response.json()["books"]] == [
+        "Terraformers",
+        "Terraformers",
+        "The Terraformers",
+    ]
+    assert response.json()["reply"] == SOME_TO_NOMINATE
+
+
+def test_a_find_keeps_a_title_the_pages_name(use_model):
+    web = Pages("Dead Wake by Erik Larson")
+    app.dependency_overrides[get_search] = lambda: web
+    use_model(TestModel(custom_output_args={
+        "reply": "That's Dead Wake.",
+        "books": [
+            {"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "A ship sinks."},
+            {"title": "The Perfect Storm", "author": "Sebastian Junger", "year": 1997, "reason": "A ship."},
+        ],
+    }))
+    response = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "a ship sinks, the author is erik larson"}],
+        "books": [],
+    })
+    assert response.status_code == 200
+    assert web.queries == ["a ship sinks, the author is erik larson"]
+    assert [book["title"] for book in response.json()["books"]] == ["Dead Wake"]
+
+
+def test_a_newest_find_keeps_the_title_on_the_page(use_model):
+    class SpyCatalog(ConfirmingCatalog):
+        def __init__(self) -> None:
+            super().__init__()
+            self.newest_calls = 0
+
+        def newest_by_author(self, author: str) -> CatalogRecord | None:
+            self.newest_calls += 1
+            return CatalogRecord("The Lost Metal", author, 2022, 320, None, USABLE)
+
+    catalog = SpyCatalog()
+    app.dependency_overrides[get_catalog] = lambda: catalog
+    app.dependency_overrides[get_search] = lambda: Pages("Wind and Truth by Brandon Sanderson")
+    use_model(TestModel(custom_output_args={
+        "reply": "That would be Wind and Truth.",
+        "books": [{
+            "title": "Wind and Truth",
+            "author": "Brandon Sanderson",
+            "year": 2024,
+            "reason": "The latest archive book.",
+        }],
+    }))
+    response = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "Brandon Sanderson's newest one"}],
+        "books": [],
+    })
+    assert response.status_code == 200
+    assert [book["title"] for book in response.json()["books"]] == ["Wind and Truth"]
+    assert catalog.newest_calls == 0
+    assert "cutoff" not in response.json()["reply"]
+
+
+def test_a_suggest_miss_asks_about_the_kind_of_book(use_model):
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    use_model(TestModel(custom_output_args={
+        "reply": "A space romance could be one of these.",
+        "books": [{"title": "The Long Way", "author": "Becky Chambers", "year": 2014, "reason": "Space."}],
+    }))
+    turns = [{"speaker": "member", "text": "space romance"}]
+    response = client.post("/inquire", json={"path": "suggest", "turns": turns, "books": []})
+    assert response.status_code == 200
+    assert response.json()["books"] == []
+    assert response.json()["reply"] == SUGGEST_ASK_FOR_MORE
+
+
+def test_a_closed_meeting_keeps_the_saved_list_and_reports_the_error(use_model, library):
+    first = client.post("/nominations", json={
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "page_count": 448,
+        "member_description": "The club should read how that ship went down.",
+    })
+    assert first.status_code == 200
+    library.accepting = False
+    rejected = client.post("/nominations", json={
+        "title": "Blood Music",
+        "author": "Greg Bear",
+        "member_description": "A different book.",
+    })
+    assert rejected.status_code == 400
+    assert rejected.json()["detail"] == CLOSED_MEETING
+    listed = client.get("/nominations").json()
+    assert listed == [{
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "page_count": 448,
+        "member_description": "The club should read how that ship went down.",
+    }]
+
+
+def test_a_missing_title_keeps_the_saved_list(library):
+    client.post("/nominations", json={
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "member_description": "Keep this.",
+    })
+    rejected = client.post("/nominations", json={
+        "title": "  ",
+        "author": "Erik Larson",
+        "member_description": "Should not replace it.",
+    })
+    assert rejected.status_code == 400
+    assert library.nominations()[0].member_description == "Keep this."
+
+
+def test_meaning_search_returns_a_stored_description(library):
+    client.post("/nominations", json={
+        "title": "Brave New World",
+        "author": "Aldous Huxley",
+        "open_library_description": "A controlled society assigns people to castes and bans old books.",
+        "member_description": "A controlled society assigns people to castes and bans old books.",
+    })
+    response = client.post("/similar", json={"query": "a book about a controlled society"})
+    assert response.status_code == 200
+    bodies = [hit["body"] for hit in response.json()]
+    assert any("controlled society" in body for body in bodies)
 
 
 def test_inquire_rejects_a_request_ending_with_the_finder(use_model):
@@ -68,6 +689,7 @@ def test_inquire_rejects_a_request_ending_with_the_finder(use_model):
 
 
 def test_inquire_answers_502_when_the_model_output_never_validates(use_model):
+    app.dependency_overrides[get_search] = lambda: Pages("Some Book")
     use_model(TestModel(custom_output_args={"reply": "x", "books": "not a list"}))
     turns = [{"speaker": "member", "text": "hi"}]
     response = client.post("/inquire", json={"path": "find", "turns": turns})

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nominations</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f6fde'/%3E%3C/svg%3E" />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        background: #f4f5f8;
+        color: #111;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        margin: 0;
+      }
+      a { color: #2f6fde; }
+      .phone {
+        background: #fff;
+        border-left: 1px solid #d0d4dc;
+        border-right: 1px solid #d0d4dc;
+        margin: 0 auto;
+        max-width: 40rem;
+        min-height: 100vh;
+        padding: 16px;
+      }
+      h1 { font-size: 17px; margin: 0 0 12px; }
+      h2 { font-size: 13px; letter-spacing: 0.04em; margin: 22px 0 8px; text-transform: uppercase; }
+      #nomination-search { margin: 0 0 16px; }
+      label { display: block; font-size: 13px; margin: 0 0 8px; }
+      input { display: block; font: inherit; margin-top: 4px; width: 100%; }
+      button {
+        background: #2f6fde;
+        border: none;
+        border-radius: 999px;
+        color: #fff;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px 15px;
+      }
+      button:disabled { cursor: default; opacity: 0.7; }
+      .spinner {
+        animation: spin 0.7s linear infinite;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+        border-right-color: transparent;
+        display: inline-block;
+        height: 0.85em;
+        margin-right: 6px;
+        vertical-align: -0.1em;
+        width: 0.85em;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      .status {
+        align-items: center;
+        color: #333;
+        display: flex;
+        font-size: 14px;
+        margin: 14px 0;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #c9b8f5;
+        border-left: 4px solid #8a6ae0;
+        border-radius: 9px;
+        font-size: 14px;
+        line-height: 1.4;
+        margin: 0 0 8px;
+        padding: 7px 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="phone">
+      <p><a href="/">Back to the chat</a></p>
+      <h1>Nominations</h1>
+      <form id="nomination-search">
+        <label>Search nominations
+          <input id="nomination-search-query" name="query" aria-label="Search nominations" />
+        </label>
+        <button id="nomination-search-button" type="submit">Search</button>
+      </form>
+      <div id="saved-list" class="status" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading nominations</div>
+    </div>
+    <script>
+      function showStatus(text) {
+        const list = document.querySelector("#saved-list");
+        list.className = "status";
+        list.setAttribute("aria-busy", "true");
+        list.replaceChildren();
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        list.append(spinner, document.createTextNode(text));
+      }
+
+      function clearStatus(list) {
+        list.className = "";
+        list.removeAttribute("aria-busy");
+      }
+
+      let savedBooks = [];
+
+      function nominationLine(book) {
+        const details = [];
+        if (book.author) {
+          details.push(book.author);
+        }
+        if (book.page_count != null) {
+          details.push(`${book.page_count} pages`);
+        }
+        const head = details.length === 0 ? book.title : `${book.title} — ${details.join(". ")}.`;
+        return `${head} ${book.member_description}`.trim();
+      }
+
+      async function loadNominations() {
+        const list = document.querySelector("#saved-list");
+        showStatus("Loading nominations");
+        try {
+          const response = await fetch("/nominations");
+          clearStatus(list);
+          if (!response.ok) {
+            list.textContent = "The nominations list is unavailable right now.";
+            return;
+          }
+          const saved = await response.json();
+          savedBooks = saved;
+          list.replaceChildren();
+          if (saved.length === 0) {
+            list.textContent = "No books have been saved yet.";
+            return;
+          }
+          for (const book of saved) {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.textContent = nominationLine(book);
+            list.append(card);
+          }
+        } catch {
+          clearStatus(list);
+          list.textContent = "The nominations list is unavailable right now.";
+        }
+      }
+      function showBooks(books) {
+        const list = document.querySelector("#saved-list");
+        clearStatus(list);
+        list.replaceChildren();
+        if (books.length === 0) {
+          list.textContent = "No nomination matched that.";
+          return;
+        }
+        for (const book of books) {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.textContent = nominationLine(book);
+          list.append(card);
+        }
+      }
+
+      const searchButton = document.querySelector("#nomination-search-button");
+      let searching = false;
+
+      function setSearchBusy(busy) {
+        const query = document.querySelector("#nomination-search-query");
+        searchButton.disabled = busy;
+        query.disabled = busy;
+        searchButton.replaceChildren();
+        if (!busy) {
+          searchButton.textContent = "Search";
+          return;
+        }
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        searchButton.append(spinner, document.createTextNode("Searching"));
+      }
+
+      document.querySelector("#nomination-search").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (searching) {
+          return;
+        }
+        const list = document.querySelector("#saved-list");
+        const query = document.querySelector("#nomination-search-query").value.trim();
+        if (query === "") {
+          loadNominations();
+          return;
+        }
+        searching = true;
+        setSearchBusy(true);
+        try {
+          const response = await fetch("/similar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query }),
+          });
+          if (!response.ok) {
+            clearStatus(list);
+            list.textContent = "Search is unavailable right now.";
+            return;
+          }
+          const hits = await response.json();
+          const nominations = hits.filter((hit) => hit.source === "member_saved" && hit.title);
+          showBooks(nominations.map((hit) => {
+            const known = savedBooks.find((book) => book.title === hit.title) || {};
+            return {
+              title: hit.title,
+              author: known.author || "",
+              page_count: known.page_count == null ? null : known.page_count,
+              member_description: hit.body,
+            };
+          }));
+        } catch {
+          clearStatus(list);
+          list.textContent = "Search is unavailable right now.";
+        } finally {
+          searching = false;
+          setSearchBusy(false);
+        }
+      });
+      loadNominations();
+    </script>
+  </body>
+</html>
