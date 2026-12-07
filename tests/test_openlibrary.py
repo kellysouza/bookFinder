@@ -146,6 +146,31 @@ def test_lookup_does_not_keep_a_different_book_that_only_contains_the_title():
     assert OpenLibraryCatalog(fetch).lookup("Terraformers", "Annalee Newitz") is None
 
 
+def test_search_fields_sends_only_the_fields_it_was_given_and_keeps_both_subjects():
+    seen = []
+
+    def fetch(url: str) -> dict:
+        seen.append(url)
+        return {"docs": [
+            {"title": "The Terraformers", "author_name": ["Annalee Newitz"], "subject": ["Science fiction"], "key": "/works/OL1W"},
+            {"title": "Terraform", "author_name": ["Someone"], "subject": ["Nonfiction"], "key": "/works/OL2W"},
+        ]}
+
+    hits = OpenLibraryCatalog(fetch).search_fields(title="terraform")
+    assert "title=terraform" in seen[0]
+    assert "author=" not in seen[0]
+    assert "subject=" not in seen[0]
+    assert "limit=10" in seen[0]
+    assert [hit.subjects for hit in hits] == [("Science fiction",), ("Nonfiction",)]
+
+
+def test_search_fields_does_not_call_open_library_when_every_field_is_blank():
+    def fetch(url: str) -> dict:
+        raise AssertionError(url)
+
+    assert OpenLibraryCatalog(fetch).search_fields(title="  ") == []
+
+
 def test_matching_doc_skips_a_different_book():
     docs = [
         {"title": "The Bear and the Nightingale", "author_name": ["Katherine Arden"]},

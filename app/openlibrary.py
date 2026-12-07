@@ -8,9 +8,16 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
-from app.rules.catalog import CatalogRecord, same_book, title_is_close, title_queries
+from app.rules.catalog import (
+    CatalogHit,
+    CatalogRecord,
+    same_book,
+    title_is_close,
+    title_queries,
+)
 
 SEARCH_URL = "https://openlibrary.org/search.json"
+MAX_FIELD_HITS = 10
 WORK_URL = "https://openlibrary.org"
 _LEADING_ARTICLE = re.compile(r"^(the|a)\s+", re.IGNORECASE)
 
@@ -67,6 +74,42 @@ def matching_doc(docs: list[dict[str, Any]], title: str, author: str) -> dict[st
     return None
 
 
+def _subjects(doc: dict[str, Any]) -> tuple[str, ...]:
+    """Return the string subjects on this search document."""
+    raw = doc.get("subject") or []
+    if not isinstance(raw, list):
+        return ()
+    return tuple(item for item in raw if isinstance(item, str))
+
+
+def hit_from_doc(doc: object) -> CatalogHit | None:
+    """Return a search hit, or None when the document has no title or author."""
+    if not isinstance(doc, dict):
+        return None
+    record = record_from_doc(doc, None)
+    if record is None:
+        return None
+    key = doc.get("key")
+    return CatalogHit(
+        record.title,
+        record.author,
+        record.year,
+        _subjects(doc),
+        record.page_count,
+        record.isbn,
+        key if isinstance(key, str) else None,
+    )
+
+
+def _field_params(title: str | None, author: str | None, subject: str | None) -> dict[str, str]:
+    """Return the Open Library fields that were actually given."""
+    params: dict[str, str] = {}
+    for name, value in (("title", title), ("author", author), ("subject", subject)):
+        if value is not None and value.strip():
+            params[name] = value.strip()
+    return params
+
+
 def _close_record(doc: object, query: str) -> CatalogRecord | None:
     """Return a record when this document's title is close to the query."""
     if not isinstance(doc, dict):
@@ -104,6 +147,45 @@ class OpenLibraryCatalog:
 
     def __init__(self, fetch: Callable[[str], dict[str, Any]] | None = None) -> None:
         self._fetch = fetch or fetch_json
+
+    def search_fields(
+        self,
+        *,
+        title: str | None = None,
+        author: str | None = None,
+        subject: str | None = None,
+    ) -> list[CatalogHit]:
+        """Return up to ten hits for the fields the model sent.
+
+        A blank call is not sent. Titles are not filtered for closeness.
+        """
+        params = _field_params(title, author, subject)
+        if not params:
+            return []
+        params["limit"] = str(MAX_FIELD_HITS)
+        url = SEARCH_URL + "?" + urllib.parse.urlencode(params)
+        docs = self._fetch(url).get("docs") or []
+        if not isinstance(docs, list):
+            return []
+        hits: list[CatalogHit] = []
+        for doc in docs:
+            if len(hits) == MAX_FIELD_HITS:
+                break
+            hit = hit_from_doc(doc)
+            if hit is not None:
+                hits.append(hit)
+        return hits
+
+    def describe(self, hit: CatalogHit) -> CatalogRecord:
+        """Return the record for this hit, including its work description."""
+        return CatalogRecord(
+            hit.title,
+            hit.author,
+            hit.year,
+            hit.page_count,
+            hit.isbn,
+            self._work_description(hit.work_key),
+        )
 
     def search_titles(self, query: str) -> list[CatalogRecord]:
         """Return up to three records close to a title-like word or phrase in the line.

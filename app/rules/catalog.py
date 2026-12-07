@@ -33,6 +33,19 @@ class CatalogRecord:
     description: str | None
 
 
+@dataclass(frozen=True)
+class CatalogHit:
+    """One Open Library search hit, before its description is fetched."""
+
+    title: str
+    author: str
+    year: int | None
+    subjects: tuple[str, ...]
+    page_count: int | None
+    isbn: str | None
+    work_key: str | None
+
+
 def shown_summary(summary: str, gives_away_the_ending: bool) -> str:
     """Return the jacket text, or nothing when it reveals the ending, twist, or culprit.
 
