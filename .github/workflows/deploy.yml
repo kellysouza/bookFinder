@@ -23,4 +23,4 @@ jobs:
           service: bookfinder
           region: us-east1
           source: .
-          flags: --allow-unauthenticated --max-instances=2 --set-secrets=DATABASE_URL=DATABASE_URL:latest,LLM_API_TOKEN=LLM_API_TOKEN:latest,LLM_API_GATEWAY=LLM_API_GATEWAY:latest
+          flags: --allow-unauthenticated --max-instances=2 --set-secrets=DATABASE_URL=DATABASE_URL:latest,LLM_API_TOKEN=LLM_API_TOKEN:latest,LLM_API_GATEWAY=LLM_API_GATEWAY:latest,TAVILY_API_KEY=TAVILY_API_KEY:latest
