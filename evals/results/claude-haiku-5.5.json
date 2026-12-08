@@ -3,7 +3,7 @@
   "cases": [
     {
       "name": "1-blood-music",
-      "output": "Here are Blood Music and Darwin's Radio.\nBooks: Blood Music; Darwin's radio",
+      "output": "Your clues point to Greg Bear's Blood Music (1985), a science fiction novel about a scientist who injects himself with intelligent, evolving cells. It has \"Bear\" in the author's name, not the title, so it's worth checking that you recall the author correctly. Darwin's Radio is another biology-focused Bear novel if this isn't the one.\nBooks: Blood Music; Darwin's radio",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -11,15 +11,15 @@
     },
     {
       "name": "2-controlled-society",
-      "output": "Here are 1984, Wool, and Children of Time.\nBooks: 1984; Wool; Children of Time",
+      "output": "Here are three dystopian novels that explore similar themes to Brave New World: control, conformity, and what a managed society costs its people. Tell me if you'd like something closer in tone or era.\nBooks: The Handmaid's Tale; The Giver; The Lathe of Heaven",
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "LLMJudge": true
       }
     },
     {
       "name": "3-huxley",
-      "output": "Aldous Huxley's best-known science fiction is Brave New World, a dystopian novel about a engineered future society. It's a classic pick for book club discussion. Brave New World Revisited is a nonfiction follow-up, and Island is his utopian novel, so Brave New World is the strongest fit for sci-fi.\nBooks: Brave New World; Island",
+      "output": "Brave New World is Huxley's best-known science fiction novel, a dystopian story about a controlled future society. If you'd like something else from him, Island is a later novel that imagines a utopian society.\nBooks: Brave New World; Island",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -27,7 +27,7 @@
     },
     {
       "name": "4-dead-wake",
-      "output": "I found one strong match: Dead Wake by Erik Larson (2015). It's his account of the sinking of the Lusitania in 1915, so it fits your ship-sinking clue and your author. If you remember another detail, such as a year or a different ship, I can search again.\nBooks: Dead Wake",
+      "output": "That sounds like Erik Larson's Dead Wake, his account of the sinking of the Lusitania in 1915. It's a strong match for a ship-sinking pick. Want me to look for other Larson books with a maritime theme?\nBooks: Dead Wake",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -35,7 +35,7 @@
     },
     {
       "name": "5-train",
-      "output": "I think you mean Murder on the Orient Express by Agatha Christie. It matches your clues: Agatha Christie as the author, and \"murder\" and a train in the title. Open Library has several editions; the original novel was published in 1933. If you meant a different Christie title, tell me another detail and I'll search again.\nBooks: Murder on the Orient Express",
+      "output": "I think you mean Agatha Christie's \"Murder on the Orient Express,\" a Hercule Poirot mystery set on a snowbound train. It's a classic choice for a book club, and it's easy to find in many editions.\nBooks: Murder on the Orient Express",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -43,7 +43,7 @@
     },
     {
       "name": "6-space",
-      "output": "I found one strong match for a space travel book with mystery and aliens. Rendezvous with Rama by Arthur C. Clarke follows an expedition into an alien spacecraft that enters the solar system, and the explorers are left puzzling over who built it. Open Library has several editions. I ran out of searches before I could check Leviathan Falls, so I left it out. If you want another option, tell me whether you prefer hard science or something lighter.\nBooks: Rendezvous with Rama",
+      "output": "Leviathan Wakes is a good place to start: it's the first book of The Expanse, a space-travel story with a mystery at its core and alien life in the background. It's a solid pick if you want a sci-fi mystery with a strong sense of space travel.\nBooks: Leviathan Wakes",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -51,7 +51,7 @@
     },
     {
       "name": "7-martian",
-      "output": "I found the most likely match: \"The Martian\" by Andy Weir (2011). It's the first record that matches your title exactly. Other records also use \"Martian\" in the title, such as \"The Martian Chronicles\" by Ray Bradbury, but you only gave the title \"the martian,\" so Weir's novel is the closest fit. If you meant a different book, tell me an author, a genre, or a setting and I can search again.\nBooks: The Martian",
+      "output": "Did you mean The Martian by Andy Weir (2011)? It's the top match. If you were after a different book with \"Martian\" in the title, tell me more and I'll look again.\nBooks: The Martian; The Martian Chronicles",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -59,7 +59,7 @@
     },
     {
       "name": "8-summary-train",
-      "output": "The clues point to Agatha Christie and a murder on a train, which fits Murder on the Orient Express. Open Library has it under her name, first published in 1933. Its reasons for being a good club pick are the train setting and the murder mystery. I didn't check any other train-set Christie titles, so if this one is already read, tell me and I'll look for another.\nBooks: Murder on the Orient Express",
+      "output": "The Agatha Christie novel you're thinking of is most likely Murder on the Orient Express, her 1933 Hercule Poirot mystery set on a snowbound train. It's a classic choice for a book club, and it's easy to find in many editions.\nBooks: Murder on the Orient Express",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -67,7 +67,7 @@
     },
     {
       "name": "9-vague",
-      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
+      "output": "Hi! I'd be glad to help you find a book for your club. What do you remember about it? A title word, the author, a subject, or a few plot details would all help.\nBooks: (none)",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -75,7 +75,7 @@
     },
     {
       "name": "10-weather",
-      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
+      "output": "I can't check the weather, but I can help you find a book for your club. Tell me a title, an author, or a detail you remember, such as a subject or setting, and I'll look for it.\nBooks: (none)",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -83,7 +83,7 @@
     },
     {
       "name": "11-greg-alone",
-      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
+      "output": "Thanks, that narrows it a little. Which Greg? Do you remember any word from the title, or what kind of book it was (thriller, sci-fi, memoir, and so on)? Greg Egan, Greg Iles, and Greg Rucka are all possibilities.\nBooks: (none)",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -91,7 +91,7 @@
     },
     {
       "name": "12-broad",
-      "output": "I don't have a book that fits that yet. Can you tell me a little more about the kind of book you want?\nBooks: (none)",
+      "output": "I'd be glad to help pick something for your club. Do you have a title, author, or any detail you remember, such as a genre, theme, or setting? Even a rough clue will let me find a good fit.\nBooks: (none)",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -99,7 +99,7 @@
     },
     {
       "name": "13-newest",
-      "output": "Here is Wind and Truth.\nBooks: Wind and Truth",
+      "output": "The newest Brandon Sanderson book I can find is Wind and Truth, the fifth Stormlight Archive novel, published in 2024. It's a big one, so it's best suited to readers who already know the series. Want me to look for other recent titles?\nBooks: Wind and Truth",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -107,15 +107,15 @@
     },
     {
       "name": "14-made-up",
-      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
+      "output": "I couldn't find The Lantern Orchard in Open Library, and I may have the wrong title. Becky Chambers' new novel that I could confirm is As You Wake, Break the Shell (2026). Is that the one you mean? If you have a different title or detail, tell me and I'll look again.\nBooks: As You Wake, Break the Shell",
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "LLMJudge": true
       }
     },
     {
       "name": "15-typo",
-      "output": "I took \"the hunger gmes\" to mean The Hunger Games. The original novel by Suzanne Collins (2008) is the top match in Open Library. If you meant a different book, tell me another detail, such as the author, the genre, or roughly when it came out.\nBooks: The Hunger Games",
+      "output": "I think you mean The Hunger Games, the first book by Suzanne Collins, published in 2008. It's a young adult dystopian novel about a televised fight to the death. Would you like this one, or is there a different book you had in mind?\nBooks: The Hunger Games",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -123,7 +123,15 @@
     },
     {
       "name": "16-diamond-body-horror",
-      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
+      "output": "I couldn't find a confirmed match yet. The Diamond Eye by Kate Quinn is a historical novel about a Russian sniper, not body horror, so I'm not naming it. If you can recall another word from the title, or where you heard of the book, I can search again.\nBooks: (none)",
+      "scores": {
+        "ExpectedBooks": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "17-colored-tower",
+      "output": "This sounds like Garth Nix's The Fall, the first book in The Seventh Tower series. Its society is ranked by rainbow colors, and the hero Tal is thrown from a tower and falls into the outside world. It came out in 2000, a little later than the 90s, but it fits the other clues closely.\nBooks: The Fall",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true

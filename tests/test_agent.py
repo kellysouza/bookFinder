@@ -460,29 +460,56 @@ async def test_the_last_search_is_kept_for_open_library():
     assert deps.searches == 1
 
 
-def test_a_page_the_search_returned_is_kept_and_an_invented_one_is_dropped():
-    page = "https://scifi.stackexchange.com/questions/263843"
-    book = BookOption(title="The Seventh Tower", author="Garth Nix", year=2000, reason="r", found_via=page)
-    assert with_read_page(book, [SearchHit("Q", page, "")]).found_via == page
-    assert with_read_page(book, [SearchHit("Other", "https://example.com/other", "")]).found_via is None
+async def test_a_kept_book_whose_page_was_replaced_is_logged_as_kept(monkeypatch):
+    logged: list[str] = []
+
+    def info(message: str, **fields: object) -> None:
+        logged.append(message)
+
+    monkeypatch.setattr("app.agent.logfire.info", info)
+    deps, _store = _deps(_Catalog([_terraform()]))
+    output = {
+        "reply": "Here is one.",
+        "books": [{
+            "title": "The Terraformers", "author": "Annalee Newitz", "year": 2023,
+            "reason": "Fits.", "found_via": "example.com",
+        }],
+    }
+    await run_harness(request_with(member("terraform")), _search_then_answer(output), deps)
+    assert "Model kept {title} by {author}" in logged
+    assert not any(message.startswith("Dropped {title} by {author}") for message in logged)
 
 
-def test_a_site_name_becomes_the_page_the_search_returned():
-    page = "https://scifi.stackexchange.com/questions/263843"
-    book = BookOption(
-        title="The Fall", author="Garth Nix", year=2000, reason="r", found_via="scifi.stackexchange.com"
-    )
-    goodreads = SearchHit("List", "https://www.goodreads.com/list/1", "")
-    assert with_read_page(book, [goodreads, SearchHit("Q", page, "")]).found_via == page
-    assert with_read_page(book, [goodreads]).found_via is None
+_STACK = "https://scifi.stackexchange.com/questions/263843"
+_COLLIDER = "https://collider.com/best-fantasy-books-1990s-ranked/"
+
+
+def _tower_pages() -> list[SearchHit]:
+    return [
+        SearchHit("Best 1990s fantasy, ranked", _COLLIDER, "Ranked lists.", "The fall of an empire in many 90s books."),
+        SearchHit("Tiered magic", _STACK, "The question.", "This could be Garth Nix's The Seventh Tower series."),
+    ]
+
+
+def _the_fall(found_via: str | None) -> BookOption:
+    return BookOption(title="The Fall", author="Garth Nix", year=2000, reason="r", found_via=found_via)
+
+
+def test_a_page_that_does_not_name_the_book_is_never_linked():
+    assert with_read_page(_the_fall("collider.com"), _tower_pages()).found_via == _STACK
+    assert with_read_page(_the_fall(_COLLIDER), _tower_pages()[:1]).found_via is None
+
+
+def test_the_page_the_model_gave_is_linked_when_it_names_the_book():
+    assert with_read_page(_the_fall(_STACK), _tower_pages()).found_via == _STACK
+    assert with_read_page(_the_fall("scifi.stackexchange.com"), _tower_pages()).found_via == _STACK
 
 
 def test_a_book_with_no_page_links_the_first_page_that_names_it():
-    page = "https://scifi.stackexchange.com/questions/263843"
-    book = BookOption(title="The Fall", author="Garth Nix", year=2000, reason="r")
-    pages = [
-        SearchHit("List", "https://example.com/list", "Wolf Tower by Tanith Lee"),
-        SearchHit("Tiered magic", page, "The question.", "An answer: The Fall, the first Seventh Tower book."),
-    ]
-    assert with_read_page(book, pages).found_via == page
-    assert with_read_page(book, pages[:1]).found_via is None
+    assert with_read_page(_the_fall(None), _tower_pages()).found_via == _STACK
+
+
+def test_an_invented_page_is_not_linked():
+    page = "https://example.com/made-up"
+    assert with_read_page(_the_fall(page), _tower_pages()[:1]).found_via is None
+
