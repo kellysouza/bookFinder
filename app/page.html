@@ -425,8 +425,27 @@
           summary.textContent = book.summary;
           card.append(summary);
         }
-        card.append(use);
+        card.append(makeSource(book), use);
         return card;
+      }
+
+      function makeSource(book) {
+        const source = document.createElement("div");
+        source.className = "cardsource";
+        if (book.open_library_url) {
+          const link = document.createElement("a");
+          link.href = book.open_library_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Open Library record";
+          source.append("Title and author from the ", link, ". ");
+        } else {
+          source.append("Title and author from Open Library. ");
+        }
+        if (book.summary) {
+          source.append(book.source_label);
+        }
+        return source;
       }
 
       function selectBook(book) {

@@ -5,9 +5,11 @@ from app.rules.catalog import (
     CatalogHit,
     description_is_usable,
     kept_hits,
+    open_library_url,
     reply_for_cards,
     same_book,
     shown_summary,
+    summary_source_name,
 )
 
 
@@ -93,3 +95,17 @@ def test_a_reply_that_already_names_only_the_card_is_kept():
 
 def test_a_reply_that_counts_more_books_than_cards_names_only_the_card():
     assert reply_for_cards("Here are two books.", ["Dead Wake"], ["Dead Wake"]) == "Here is Dead Wake."
+
+
+def test_a_work_key_becomes_the_open_library_page():
+    assert open_library_url("/works/OL27448W") == "https://openlibrary.org/works/OL27448W"
+
+
+@pytest.mark.parametrize("key", [None, "", "/books/OL1M", "/works/OL1W/../x", "https://evil.example/works/OL1W"])
+def test_anything_but_a_work_key_has_no_link(key):
+    assert open_library_url(key) is None
+
+
+def test_the_summary_label_says_where_the_summary_came_from():
+    assert summary_source_name("open_library") == "Summary rewritten from the Open Library description."
+    assert summary_source_name("model") == "Summary written by AI, with no source to check it against."
