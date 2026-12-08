@@ -34,8 +34,7 @@ from app.rules.web import (
     PAGES_WITH_TEXT,
     SearchHit,
     page_excerpt,
-    page_naming,
-    returned_page,
+    page_for,
 )
 from app.websearch import SearchUnavailable
 
@@ -450,20 +449,18 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
 
 
 def with_read_page(book: BookOption, pages: list[SearchHit]) -> BookOption:
-    """Link the web page that led to the book, only when the web search returned it this turn.
+    """Link a web page only when the search returned it this turn and the page names the book.
 
-    The model may give the page's address or only its site, such as scifi.stackexchange.com.
-    Either becomes the address the search returned. When it gives none, the first page that
-    names the book's title is used.
+    The page the model gave is preferred, by address or by site. A page that does not name the
+    book, by the author's full name or by the title with the author's surname, is never linked.
     """
-    addresses = [page.url for page in pages]
-    if book.found_via is None:
-        page = page_naming(book.title, pages)
-    else:
-        page = returned_page(book.found_via, addresses)
-    if page is None and book.found_via is not None:
+    page = page_for(book.title, book.author, book.found_via, pages)
+    if page != book.found_via:
         logfire.info(
-            "Dropped the page for {title}: the search did not return {page}", title=book.title, page=book.found_via
+            "Page for {title}: model gave {given}, linked {page}",
+            title=book.title,
+            given=book.found_via or "",
+            page=page or "",
         )
     return book.model_copy(update={"found_via": page})
 

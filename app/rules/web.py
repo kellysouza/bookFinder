@@ -37,27 +37,38 @@ def _site(address: str) -> str:
     return (host or "").removeprefix("www.")
 
 
-def returned_page(found_via: str, pages: list[str]) -> str | None:
-    """Return the returned page the model meant: the same address, or the first page on the same site."""
+def _page_words(page: SearchHit) -> str:
+    """Return the page's title, snippet, and text as one lowercase line."""
+    return " ".join(f"{page.title} {page.snippet} {page.page_text}".casefold().split())
+
+
+def names_book(page: SearchHit, title: str, author: str) -> bool:
+    """Return whether the page names this book: the author's full name, or the title with the author's surname.
+
+    A title alone is not enough, because a short title such as "The Fall" appears on unrelated pages.
+    """
+    text = _page_words(page)
+    full_name = " ".join(author.casefold().split())
+    if full_name and full_name in text:
+        return True
+    surname = full_name.split()[-1] if full_name else ""
+    wanted = " ".join(title.casefold().split())
+    return bool(surname) and bool(wanted) and surname in text and wanted in text
+
+
+def page_for(title: str, author: str, found_via: str | None, pages: list[SearchHit]) -> str | None:
+    """Return the returned page to link for this book, or None.
+
+    Only a page that names the book can be linked. Among those, the page the model gave comes
+    first: the same address, then the same site. Otherwise the first page that names the book.
+    """
+    naming = [page.url for page in pages if names_book(page, title, author)]
+    if not naming:
+        return None
+    if found_via is None:
+        return naming[0]
     wanted = found_via.strip()
-    if wanted in pages:
+    if wanted in naming:
         return wanted
     site = _site(wanted)
-    if not site:
-        return None
-    return next((page for page in pages if _site(page) == site), None)
-
-
-MIN_NAMED_TITLE_CHARS = 4
-
-
-def page_naming(title: str, pages: list[SearchHit]) -> str | None:
-    """Return the address of the first page whose title, snippet, or text names this book title."""
-    wanted = " ".join(title.casefold().split())
-    if len(wanted) < MIN_NAMED_TITLE_CHARS:
-        return None
-    for page in pages:
-        text = " ".join(f"{page.title} {page.snippet} {page.page_text}".casefold().split())
-        if wanted in text:
-            return page.url
-    return None
+    return next((url for url in naming if _site(url) == site), naming[0])
