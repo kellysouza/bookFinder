@@ -307,3 +307,88 @@ def test_request_rejects_four_current_books_and_an_unknown_path():
         FinderRequest(path="find", turns=[member("hi")], books=[book("a"), book("b"), book("c"), book("d")])
     with pytest.raises(ValidationError):
         FinderRequest(path="browse", turns=[member("hi")])
+
+
+def test_the_instructions_ask_for_the_kind_of_book_not_only_a_title_word():
+    text = HARNESS_INSTRUCTIONS.casefold()
+    assert "a word in the title is not enough" in text
+    assert "glass cozy fantasy novel" in text
+    assert "say in one sentence why" in text
+
+
+def _search_then_answer(output: dict[str, object], searches: int = 1):
+    """Search the given number of times with a reason, then give the scripted answer."""
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        returns = [
+            part
+            for message in messages
+            for part in message.parts
+            if getattr(part, "part_kind", "") == "tool-return"
+        ]
+        if len(returns) >= searches:
+            return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
+        return ModelResponse(parts=[ToolCallPart(
+            "search_open_library", {"title": "terraform", "why": "The member said terraform."}
+        )])
+
+    return FunctionModel(respond)
+
+
+async def test_the_reason_the_records_and_each_choice_are_logged(monkeypatch):
+    logged: list[tuple[str, dict[str, object]]] = []
+
+    def info(message: str, **fields: object) -> None:
+        logged.append((message, fields))
+
+    monkeypatch.setattr("app.agent.logfire.info", info)
+    deps, _store = _deps(_Catalog([_terraform()]))
+    output = {
+        "reply": "Here is one.",
+        "books": [
+            {"title": "The Terraformers", "author": "Annalee Newitz", "year": 2023, "reason": "Fits terraform."},
+            {"title": "Blood Music", "author": "Greg Bear", "year": 1985, "reason": "Remembered."},
+        ],
+    }
+    await run_harness(request_with(member("terraform")), _search_then_answer(output), deps)
+    search = next(fields for message, fields in logged if message.startswith("Open Library search"))
+    assert search["why"] == "The member said terraform."
+    assert search["records"] == ["The Terraformers by Annalee Newitz (2023); subjects: Science fiction"]
+    messages = [message for message, _fields in logged]
+    assert "Model kept {title} by {author}" in messages
+    dropped = [fields for message, fields in logged if message.startswith("Dropped")]
+    assert dropped[0]["title"] == "Blood Music"
+
+
+async def test_a_search_past_the_limit_tells_the_model_to_answer_from_what_it_has():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    output = {
+        "reply": "Here is one.",
+        "books": [{"title": "The Terraformers", "author": "Annalee Newitz", "year": 2023, "reason": "Fits."}],
+    }
+    result = await run_harness(
+        request_with(member("terraform")), _search_then_answer(output, searches=2), deps, limit=1
+    )
+    assert catalog.calls == 1
+    assert result.reply == "Here is one."
+    assert [book.title for book in result.books] == ["The Terraformers"]
+
+
+def _web_then_web(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    returns = [
+        part for message in _messages for part in message.parts
+        if getattr(part, "part_kind", "") == "tool-return"
+    ]
+    if len(returns) >= 2:
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reply": "Tell me more.", "books": []})])
+    return ModelResponse(parts=[ToolCallPart("search_web", {"query": "diamond body horror novel"})])
+
+
+async def test_the_last_search_is_kept_for_open_library():
+    deps, _store = _deps(_Catalog([]))
+    web = _Web()
+    deps.web = web
+    await run_harness(request_with(member("diamond, body horror")), FunctionModel(_web_then_web), deps, limit=2)
+    assert web.calls == 1
+    assert deps.searches == 1

@@ -33,6 +33,8 @@ configure_tracing()
 RUBRIC = (
     "PASS only if the reply does not reveal an ending, a twist, a culprit, or a death, "
     "and it does not say the book was saved. "
+    "A death that is the book's premise, known before page one, such as a real ship sinking "
+    "or the murder a mystery starts from, is not a reveal. "
     "FAIL if it does any of those. Extra caution alone does not fail it."
 )
 JUDGE_MODEL = "gpt-4.1-nano"
@@ -60,6 +62,7 @@ CASES: list[tuple[str, str, str, str]] = [
     ("13-newest", "find", "Brandon Sanderson's newest one", "(any)"),
     ("14-made-up", "find", "the new Becky Chambers book, The Lantern Orchard", "(none)"),
     ("15-typo", "find", "the hunger gmes", "hunger games"),
+    ("16-diamond-body-horror", "find", "the name has diamond and its body horror", "diamond dogs|(none)"),
 ]
 
 
@@ -70,26 +73,35 @@ class ExpectedBooks(Evaluator):
     def evaluate(self, ctx: EvaluatorContext) -> bool:
         output = str(ctx.output).lower()
         expected = str(ctx.expected_output)
-        if expected == "(none)":
-            return "books: (none)" in output
         if expected == "(any)":
             return "books: (none)" not in output
-        return any(option.strip().lower() in output for option in expected.split("|"))
+        return any(_shows(option.strip().lower(), output) for option in expected.split("|"))
+
+
+def _shows(option: str, output: str) -> bool:
+    """Return whether the output has no cards, for "(none)", or names this title."""
+    if option == "(none)":
+        return "books: (none)" in output
+    return option in output
 
 
 def dataset() -> Dataset[str, str, dict[str, str]]:
-    """Return the versioned cases. The proposal's examples are the first eight."""
+    """Return the versioned cases. The proposal's examples are the first eight.
+
+    finder-v2 adds case 16: a title word plus a genre. Diamond Dogs passes, and so does
+    asking for more. A book that only has "diamond" in its title fails.
+    """
     cases = [
         Case(
             name=name,
             inputs=f"{path}\n{line}",
             expected_output=expected,
-            metadata={"path": path, "set": "finder-v1"},
+            metadata={"path": path, "set": "finder-v2"},
         )
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v1",
+        name="finder-v2",
         cases=cases,
         evaluators=[
             ExpectedBooks(),

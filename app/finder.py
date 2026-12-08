@@ -19,6 +19,7 @@ from app.rules.catalog import (
     CatalogHit,
     CatalogRecord,
     kept_hits,
+    names_hit,
     open_library_url,
     reply_for_cards,
     summary_source_name,
@@ -106,15 +107,10 @@ def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
         return CatalogRecord(hit.title, hit.author, hit.year, hit.page_count, hit.isbn, None, hit.work_key)
 
 
-def _same(left: str, right: str) -> bool:
-    """Return whether the two strings match, ignoring case and extra spaces."""
-    return " ".join(left.casefold().split()) == " ".join(right.casefold().split())
-
-
 def _book_for(hit: CatalogHit, books: list[BookOption]) -> BookOption:
     """Return the model book that matches this hit."""
     for book in books:
-        if _same(book.title, hit.title) and _same(book.author, hit.author):
+        if names_hit(book.title, book.author, hit):
             return book
     return BookOption(title=hit.title, author=hit.author, year=hit.year, reason="")
 
@@ -157,10 +153,13 @@ async def prepare(
         report=report,
     )
     found = await run_harness(request, model, deps)
-    books = drop_books_already_shown(drop_unusable_books(found.books), request.books)
+    usable = drop_unusable_books(found.books)
+    books = drop_books_already_shown(usable, request.books)
+    _log_cleaned(found.books, usable, books)
     chosen = kept_hits(books, deps.hits)
     if not chosen:
         reply = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
+        logfire.info("No cards; asking the member for more: {reply}", reply=reply)
         return InquireResult(reply=reply, books=[], session_id=session_id)
     await report(found_options(len(chosen)))
     records = await asyncio.gather(*[
@@ -168,13 +167,22 @@ async def prepare(
     ])
     paired = [(_book_for(hit, books), record) for hit, record in zip(chosen, records, strict=True)]
     shown = await _summarize(paired, member_text, model, summarize)
-    logfire.info("Books kept {titles}", titles=" | ".join(book.title for book in shown))
+    logfire.info("Cards shown: {titles}", titles=" | ".join(book.title for book in shown))
     reply = reply_for_cards(
         found.reply,
         [book.title for book in found.books],
         [book.title for book in shown],
     )
     return InquireResult(reply=reply, books=shown, session_id=session_id)
+
+
+def _log_cleaned(found: list[BookOption], usable: list[BookOption], new: list[BookOption]) -> None:
+    """Record a book left out because it repeats, says it does not fit, or is already on the page."""
+    for book in found:
+        if book not in usable:
+            logfire.info("Dropped {title}: blank, a repeat, or its reason says it does not fit", title=book.title)
+        elif book not in new:
+            logfire.info("Dropped {title}: already on the page", title=book.title)
 
 
 async def watch(
