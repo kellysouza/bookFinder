@@ -18,7 +18,7 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
-from app.rules.catalog import CatalogHit, kept_hits, reply_for_cards
+from app.rules.catalog import CatalogHit, kept_hits, names_hit, reply_for_cards
 from app.rules.conversation import (
     MAX_BOOKS,
     MAX_FINDER_REPLY_CHARS,
@@ -197,6 +197,10 @@ class SearchDeps:
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
+LAST_SEARCH_IS_FOR_THE_CATALOG = (
+    "One search is left, and it is kept for Open Library. "
+    "Look up the book you mean to name, or answer from the records you already have."
+)
 EXTRA_CALLS_BEFORE_STOP = 2
 
 harness_agent: Agent[SearchDeps, FinderAnswer] = Agent(
@@ -329,6 +333,9 @@ async def search_web(
     words = query.strip()
     if not words:
         return []
+    if deps.limit > 1 and deps.searches == deps.limit - 1:
+        logfire.info("Web search refused, the last search is kept for Open Library: {words}", words=words)
+        return {"error": LAST_SEARCH_IS_FOR_THE_CATALOG}
     if not _spend_search(deps, words):
         return {"error": NO_SEARCHES_LEFT}
     await deps.report(searching_for(words))
@@ -380,9 +387,7 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
         for book in books:
             if book in kept:
                 continue
-            same_title = " ".join(book.title.casefold().split()) == " ".join(hit.title.casefold().split())
-            same_author = " ".join(book.author.casefold().split()) == " ".join(hit.author.casefold().split())
-            if same_title and same_author:
+            if names_hit(book.title, book.author, hit):
                 kept.append(book)
                 break
     return kept

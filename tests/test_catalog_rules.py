@@ -93,3 +93,11 @@ def test_a_reply_that_already_names_only_the_card_is_kept():
 
 def test_a_reply_that_counts_more_books_than_cards_names_only_the_card():
     assert reply_for_cards("Here are two books.", ["Dead Wake"], ["Dead Wake"]) == "Here is Dead Wake."
+
+
+def test_a_title_with_the_subtitle_added_keeps_the_record():
+    hits = [CatalogHit("Dead Wake", "Erik Larson", 2015, (), None, None, None)]
+    books = [BookOption(
+        title="Dead Wake: The Last Crossing of the Lusitania", author="Erik Larson", year=2015, reason="Fits."
+    )]
+    assert [hit.title for hit in kept_hits(books, hits)] == ["Dead Wake"]

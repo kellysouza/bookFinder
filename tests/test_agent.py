@@ -373,3 +373,22 @@ async def test_a_search_past_the_limit_tells_the_model_to_answer_from_what_it_ha
     assert catalog.calls == 1
     assert result.reply == "Here is one."
     assert [book.title for book in result.books] == ["The Terraformers"]
+
+
+def _web_then_web(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    returns = [
+        part for message in _messages for part in message.parts
+        if getattr(part, "part_kind", "") == "tool-return"
+    ]
+    if len(returns) >= 2:
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reply": "Tell me more.", "books": []})])
+    return ModelResponse(parts=[ToolCallPart("search_web", {"query": "diamond body horror novel"})])
+
+
+async def test_the_last_search_is_kept_for_open_library():
+    deps, _store = _deps(_Catalog([]))
+    web = _Web()
+    deps.web = web
+    await run_harness(request_with(member("diamond, body horror")), FunctionModel(_web_then_web), deps, limit=2)
+    assert web.calls == 1
+    assert deps.searches == 1

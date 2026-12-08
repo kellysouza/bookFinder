@@ -19,6 +19,7 @@ from app.rules.catalog import (
     CatalogHit,
     CatalogRecord,
     kept_hits,
+    names_hit,
     reply_for_cards,
     summary_source_name,
 )
@@ -104,15 +105,10 @@ def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
         return CatalogRecord(hit.title, hit.author, hit.year, hit.page_count, hit.isbn, None)
 
 
-def _same(left: str, right: str) -> bool:
-    """Return whether the two strings match, ignoring case and extra spaces."""
-    return " ".join(left.casefold().split()) == " ".join(right.casefold().split())
-
-
 def _book_for(hit: CatalogHit, books: list[BookOption]) -> BookOption:
     """Return the model book that matches this hit."""
     for book in books:
-        if _same(book.title, hit.title) and _same(book.author, hit.author):
+        if names_hit(book.title, book.author, hit):
             return book
     return BookOption(title=hit.title, author=hit.author, year=hit.year, reason="")
 

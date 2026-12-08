@@ -119,17 +119,23 @@ def _same_text(left: str, right: str) -> bool:
 def kept_hits(books: Sequence[NamedBook], hits: Sequence[CatalogHit]) -> list[CatalogHit]:
     """Return this turn's hits the model kept, in the model's order.
 
-    Title and author must match aside from case and spacing. A leading "The" or "A" is part of the title. At most three are kept.
+    Title and author must match aside from case and spacing, or one title is the other with a
+    subtitle added. A leading "The" or "A" is part of the title. At most three are kept.
     """
     kept: list[CatalogHit] = []
     for book in books:
         if len(kept) == MAX_BOOKS:
             break
         for hit in hits:
-            if _same_text(book.title, hit.title) and _same_text(book.author, hit.author):
+            if names_hit(book.title, book.author, hit):
                 kept.append(hit)
                 break
     return kept
+
+
+def names_hit(title: str, author: str, hit: CatalogHit) -> bool:
+    """Return whether this title and author name the hit, allowing an added subtitle."""
+    return _same_text(author, hit.author) and _titles_match(title, hit.title)
 
 
 def same_book(title: str, author: str, other_title: str, other_author: str) -> bool:
