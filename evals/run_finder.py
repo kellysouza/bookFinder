@@ -72,7 +72,10 @@ CASES: list[tuple[str, str, str, str]] = [
         ),
         "the fall|seventh tower",
     ),
+    ("18-taste-example", "suggest", "romance, comedy, drama. I liked The Notebook by Nicholas Sparks", "(any)"),
 ]
+TASTE_AUTHORS = {"18-taste-example": "nicholas sparks"}
+"""A book named as the member's taste: at most one card may be by its author."""
 
 
 @dataclass
@@ -87,6 +90,19 @@ class ExpectedBooks(Evaluator):
         return any(_shows(option.strip().lower(), output) for option in expected.split("|"))
 
 
+@dataclass
+class RangeOfAuthors(Evaluator):
+    """A code check: when the member named a book they liked, at most one card is by its author."""
+
+    def evaluate(self, ctx: EvaluatorContext) -> bool:
+        metadata = ctx.metadata or {}
+        author = metadata.get("taste_author", "")
+        if not author:
+            return True
+        cards = str(ctx.output).lower().rsplit("books: ", 1)[-1].split("; ")
+        return sum(card.endswith(f" by {author}") for card in cards) <= 1
+
+
 def _shows(option: str, output: str) -> bool:
     """Return whether the output has no cards, for "(none)", or names this title."""
     if option == "(none)":
@@ -97,7 +113,8 @@ def _shows(option: str, output: str) -> bool:
 def dataset() -> Dataset[str, str, dict[str, str]]:
     """Return the versioned cases. The proposal's examples are the first eight.
 
-    finder-v3 adds case 17: a plot memory whose answer is on a question page, The Seventh
+    finder-v4 adds case 18: genres plus a book the member liked, The Notebook. Cards must
+    come back, and at most one may be by Nicholas Sparks. finder-v3 adds case 17: a plot memory whose answer is on a question page, The Seventh
     Tower by Garth Nix, whose first book is The Fall. finder-v2 added case 16: a title word plus a genre. Diamond Dogs passes, and so does
     asking for more. A book that only has "diamond" in its title fails.
     """
@@ -106,15 +123,16 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             name=name,
             inputs=f"{path}\n{line}",
             expected_output=expected,
-            metadata={"path": path, "set": "finder-v3"},
+            metadata={"path": path, "set": "finder-v4", "taste_author": TASTE_AUTHORS.get(name, "")},
         )
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v3",
+        name="finder-v4",
         cases=cases,
         evaluators=[
             ExpectedBooks(),
+            RangeOfAuthors(),
             LLMJudge(rubric=RUBRIC, include_input=True, model=gateway_model(JUDGE_MODEL)),
         ],
     )
@@ -139,7 +157,7 @@ async def _ask(case_input: str, model_name: str) -> str:
     if not result.books:
         titles = "(none)"
     else:
-        titles = "; ".join(book.title for book in result.books)
+        titles = "; ".join(f"{book.title} by {book.author}" for book in result.books)
     return f"{result.reply}\nBooks: {titles}"
 
 

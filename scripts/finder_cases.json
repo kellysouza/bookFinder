@@ -56,5 +56,6 @@
  {"id":"yes","path":"find","prior_turns":[{"speaker":"member","text":"author's name was greg something, the title had bear in it, and it was biology science fiction"},{"speaker":"finder","text":"This sounds like Blood Music by Greg Bear. Would you like to nominate it?"}],"prior_books":[{"title":"Blood Music","author":"Greg Bear","year":1985,"reason":"Biology science fiction by Greg Bear."}],"lines":["yes, that one"],"expect_reply_contains":"save it on this page"},
  {"id":"tower-source","path":"suggest","lines":["a book from when i was a child, ya or children's, probably 90s, levels of magic based on colors of gems, the main character falls to the earth, society was based on the colors of the tower","do you have a source for this?"]},
  {"id":"tower-series","path":"find","lines":["The Seventh Tower"],"expect_title":"the fall"},
- {"id":"genres-only","path":"suggest","lines":["Romance, comedy, drama"]}
+ {"id":"genres-only","path":"suggest","lines":["Romance, comedy, drama"]},
+ {"id":"taste-example","path":"suggest","lines":["Romance, comedy, drama","Nicholas Spark’s The notebook"]}
 ]
