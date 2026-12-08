@@ -14,7 +14,7 @@ My part was catching the mistake, tracing the source, and pushing for citations.
 
 ## What I learned
 
-The next app I want to build with a coding agent is [ASK: what app would you build next?]. From this project I would reuse a few habits. Ask the app for its source, and check a confident answer against the page it came from. Log the model's reason for each search and what came back, so I can see why it went wrong and not just that it did. Turn each real failure into an evaluation case, so it stays fixed. Write each decision into the spec, so the agent and I build the same thing.
+Next I want to use a coding agent to tie this finder into my real book club app, so a nominated book goes straight into the club's actual vote. From this project I would reuse a few habits there. Ask the app for its source, and check a confident answer against the page it came from. Log the model's reason for each search and what came back, so I can see why it went wrong and not just that it did. Turn each real failure into an evaluation case, so it stays fixed. Write each decision into the spec, so the agent and I build the same thing.
 
 I feel ready to handle the testing myself: trying the app with real, messy input, noticing when an answer is wrong, tracing a claim back to its source, as when I googled the quoted line to find its page, and deciding what the fix should be. I also feel ready to review the agent's pull requests and settle a merge conflict.
 
