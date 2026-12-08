@@ -15,7 +15,6 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
-from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
@@ -155,18 +154,26 @@ HARNESS_INSTRUCTIONS = (
     "You have two tools: search Open Library by title, author, subject, or any mix, "
     "and search the web by a phrase. "
     "You choose which tool to call, and you may call either one again. "
+    "With each search, say in one sentence why: which of the member's clues it uses and what you hope to learn. "
     "The web search is for a thin clue: a word from the title, a subject, or a description, "
     "and not yet a full title and author. Put the title word in the phrase. "
+    "When the member also says what kind of book it is, such as a genre, a theme, or a setting, "
+    "put that in the same phrase too, for example: diamond body horror science fiction novel. "
     "Use the pages to learn the real title and author. "
     "Open Library is the lookup once you know a title, an author, or both. "
     "Send a subject only with a title or an author. "
+    "A title word alone is not a title: do not search Open Library by the bare title word and name what comes back. "
     "Do not name a book whose title lacks a word the member said is in the name. "
+    "A word in the title is not enough. When the member said what kind of book it is, "
+    "name a book only when its subjects or the web pages show it is that kind of book. "
     "Use whichever fields the member gave. Search again when a result gives you a better title or author. "
     "Leave out a returned book the member's own clue rules out. More than one kept book is fine. "
+    "When no record fits every clue, name no book and ask for another detail. "
     "Look a title up in Open Library before you name it, including one you only saw on the web. "
     "The books shown now are already on the page. Find different ones. "
     "Name at most three books. Use at most the number of searches you are given. "
-    "When the searches run out, answer from the records you already have. "
+    "When a search says none are left, answer from the records you already have. "
+    "In each book's reason, say which of the member's clues it fits. "
     "Name only a book that will be on a card. Do not mention a book you left out. "
     "Do not invent a subject the member did not give. Do not name a book a tool did not return. "
     "Never reveal endings, twists, culprits, or deaths."
@@ -184,14 +191,11 @@ class SearchDeps:
     hits: list[CatalogHit]
     report: Progress
     limit: int = 5
+    searches: int = 0
 
 
-def _within_budget(ctx: RunContext[SearchDeps], tool_def: ToolDefinition) -> ToolDefinition | None:
-    """Hide the search tools once this turn has used its searches, so the model can answer."""
-    if ctx.usage.tool_calls >= ctx.deps.limit:
-        return None
-    return tool_def
-
+NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
+EXTRA_CALLS_BEFORE_STOP = 2
 
 harness_agent: Agent[SearchDeps, FinderAnswer] = Agent(
     deps_type=SearchDeps,
@@ -227,21 +231,44 @@ def _remember(deps: SearchDeps, words: str, outcome: str) -> None:
     deps.store.remember_search(deps.session_id, words, outcome)
 
 
-@harness_agent.tool(prepare=_within_budget)
+def _spend_search(deps: SearchDeps, words: str) -> bool:
+    """Count one search. Return False, and log it, when this turn has none left."""
+    if deps.searches >= deps.limit:
+        logfire.info(
+            "Search refused, {used} of {limit} already used: {words}",
+            used=deps.searches,
+            limit=deps.limit,
+            words=words,
+        )
+        return False
+    deps.searches += 1
+    return True
+
+
+@harness_agent.tool
 async def search_open_library(
     ctx: RunContext[SearchDeps],
     title: str | None = None,
     author: str | None = None,
     subject: str | None = None,
+    why: str = "",
 ) -> list[dict[str, object]] | dict[str, str]:
     """Look up a book once you know its title, its author, or both.
 
     Send a subject only together with a title or an author. A returned record can become a card.
+
+    Args:
+        title: The title, or most of it.
+        author: The author's name.
+        subject: A subject, only with a title or an author.
+        why: One sentence: which of the member's clues this uses, and what you hope to find.
     """
     deps = ctx.deps
     words = _given(title, author, subject)
     if not words:
         return []
+    if not _spend_search(deps, words):
+        return {"error": NO_SEARCHES_LEFT}
     await deps.report(searching_for(words))
     try:
         hits = await asyncio.to_thread(
@@ -249,49 +276,83 @@ async def search_open_library(
         )
     except CatalogUnavailable as error:
         _remember(deps, words, error.outcome)
-        _log_catalog(title, author, subject, "")
+        _log_catalog(title, author, subject, why, [], error.outcome)
         return {"error": error.outcome}
     deps.hits.extend(hits)
     outcome = "books came back" if hits else "nothing matched"
     _remember(deps, words, outcome)
-    _log_catalog(title, author, subject, " | ".join(hit.title for hit in hits))
+    _log_catalog(title, author, subject, why, hits, outcome)
     return _hit_rows(hits)
 
 
-def _log_catalog(title: str | None, author: str | None, subject: str | None, titles: str) -> None:
-    """Record the catalog fields and the titles that came back."""
+def _log_catalog(
+    title: str | None,
+    author: str | None,
+    subject: str | None,
+    why: str,
+    hits: list[CatalogHit],
+    outcome: str,
+) -> None:
+    """Record the catalog fields, the model's reason, and every record that came back."""
     logfire.info(
-        "Catalog search title={title} author={author} subject={subject} titles={titles}",
+        "Open Library search title={title} author={author} subject={subject}: {count} records",
         title=title or "",
         author=author or "",
         subject=subject or "",
-        titles=titles,
+        why=why,
+        count=len(hits),
+        outcome=outcome,
+        titles=" | ".join(hit.title for hit in hits),
+        records=[
+            f"{hit.title} by {hit.author} ({hit.year}); subjects: {', '.join(hit.subjects[:8]) or 'none'}"
+            for hit in hits
+        ],
     )
 
 
-@harness_agent.tool(prepare=_within_budget)
-async def search_web(ctx: RunContext[SearchDeps], query: str) -> list[dict[str, str]] | dict[str, str]:
+@harness_agent.tool
+async def search_web(
+    ctx: RunContext[SearchDeps], query: str, why: str = ""
+) -> list[dict[str, str]] | dict[str, str]:
     """Search the web for a thin clue: a word from the title, a subject, or a description.
 
     Include the title word in the phrase. Use the pages to learn the real title and author,
     then look that book up in Open Library. A page is not a card.
+
+    Args:
+        query: The phrase to search, with the title word and the kind of book.
+        why: One sentence: which of the member's clues this uses, and what you hope to find.
     """
     deps = ctx.deps
     words = query.strip()
     if not words:
         return []
+    if not _spend_search(deps, words):
+        return {"error": NO_SEARCHES_LEFT}
     await deps.report(searching_for(words))
     try:
         hits = await asyncio.to_thread(deps.web.search, words)
     except SearchUnavailable as error:
         _remember(deps, words, error.outcome)
-        logfire.info("Web search phrase {query} titles={titles}", query=words, titles="")
+        _log_web(words, why, [], error.outcome)
         return {"error": error.outcome}
     outcome = "books came back" if hits else "nothing matched"
     _remember(deps, words, outcome)
-    titles = " | ".join(hit.title for hit in hits)
-    logfire.info("Web search phrase {query} titles={titles}", query=words, titles=titles)
+    _log_web(words, why, hits, outcome)
     return [{"title": hit.title, "snippet": hit.snippet} for hit in hits]
+
+
+def _log_web(query: str, why: str, hits: list[SearchHit], outcome: str) -> None:
+    """Record the phrase, the model's reason, and every page that came back."""
+    logfire.info(
+        "Web search phrase {query}: {count} pages",
+        query=query,
+        why=why,
+        count=len(hits),
+        outcome=outcome,
+        titles=" | ".join(hit.title for hit in hits),
+        pages=[f"{hit.title} <{hit.url}>" for hit in hits],
+    )
 
 
 def _books_from_hits(hits: list[CatalogHit]) -> list[BookOption]:
@@ -325,6 +386,20 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
     return kept
 
 
+def _log_choices(named: list[BookOption], kept: list[BookOption]) -> None:
+    """Record each book the model named, its reason, and whether it became a card."""
+    for book in named:
+        if book in kept:
+            logfire.info("Model kept {title} by {author}", title=book.title, author=book.author, reason=book.reason)
+        else:
+            logfire.info(
+                "Dropped {title} by {author}: Open Library did not return it this turn",
+                title=book.title,
+                author=book.author,
+                reason=book.reason,
+            )
+
+
 async def run_harness(
     request: FinderRequest,
     model: Model,
@@ -333,21 +408,33 @@ async def run_harness(
     limit: int | None = None,
 ) -> FinderAnswer:
     """Run the search tools, then keep only books Open Library returned this turn."""
-    logfire.info("Member line {line}", line=request.turns[-1].text)
+    line = request.turns[-1].text
     cap = search_step_limit() if limit is None else limit
     deps.limit = cap
-    try:
-        result = await harness_agent.run(
-            prompt_for(request) + f"\nUse at most {cap} searches.",
-            model=model,
-            deps=deps,
-            usage_limits=UsageLimits(tool_calls_limit=cap),
+    with logfire.span("Finder turn ({path}): {line}", path=request.path, line=line, limit=cap):
+        logfire.info("Member line {line}", line=line)
+        try:
+            result = await harness_agent.run(
+                prompt_for(request) + f"\nUse at most {cap} searches.",
+                model=model,
+                deps=deps,
+                usage_limits=UsageLimits(tool_calls_limit=cap + EXTRA_CALLS_BEFORE_STOP),
+            )
+        except UsageLimitExceeded:
+            books = _books_from_hits(deps.hits)
+            titles = [book.title for book in books]
+            logfire.warn(
+                "Model kept searching past the limit; showing the first records found: {titles}",
+                titles=" | ".join(titles),
+            )
+            return FinderAnswer(reply=reply_for_cards("", titles, titles), books=books)
+        named = result.output.books
+        kept = _kept_books(named, deps.hits)
+        logfire.info(
+            "Model answered after {searches} searches: {reply}",
+            searches=deps.searches,
+            reply=result.output.reply,
         )
-    except UsageLimitExceeded:
-        books = _books_from_hits(deps.hits)
-        titles = [book.title for book in books]
-        return FinderAnswer(reply=reply_for_cards("", titles, titles), books=books)
-    named = result.output.books
-    kept = _kept_books(named, deps.hits)
-    reply = reply_for_cards(result.output.reply, [book.title for book in named], [book.title for book in kept])
-    return FinderAnswer(reply=reply, books=kept)
+        _log_choices(named, kept)
+        reply = reply_for_cards(result.output.reply, [book.title for book in named], [book.title for book in kept])
+        return FinderAnswer(reply=reply, books=kept)
