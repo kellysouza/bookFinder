@@ -18,5 +18,15 @@ def configure_tracing() -> None:
 
 
 def instrument_app(app: FastAPI) -> None:
-    """Record one span for each HTTP request."""
+    """Record one span for each HTTP request, and send what is buffered when the app stops.
+
+    Cloud Run stops an old instance during a deploy. Without the flush, the last turns it
+    handled can be lost from Logfire.
+    """
     logfire.instrument_fastapi(app)
+    app.router.on_shutdown.append(flush_traces)
+
+
+def flush_traces() -> None:
+    """Send every buffered span and log to Logfire now."""
+    logfire.force_flush()

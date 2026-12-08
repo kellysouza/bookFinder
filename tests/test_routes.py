@@ -12,6 +12,7 @@ from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 
+from app import telemetry
 from app.library import MemoryLibrary
 from app.main import (
     Settings,
@@ -876,3 +877,13 @@ def test_the_form_starts_empty_with_the_summary_for_reference():
     assert 'id="nomination-reference"' in page
     assert "in your own words" in page
     assert 'querySelector("#nomination-summary").value = "";' in page
+
+
+def test_traces_are_flushed_when_the_app_stops(monkeypatch):
+    flushed: list[bool] = []
+    monkeypatch.setattr(telemetry.logfire, "force_flush", lambda: flushed.append(True))
+    stopping = FastAPI()
+    telemetry.instrument_app(stopping)
+    with TestClient(stopping):
+        pass
+    assert flushed == [True]
