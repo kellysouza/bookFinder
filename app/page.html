@@ -595,7 +595,9 @@
           addBubble(answer.reply, "finder model");
           state.turns.push({ speaker: "finder", text: answer.reply });
           state.sessionId = answer.session_id;
-          showBooks(answer.books);
+          if (answer.books.length > 0) {
+            showBooks(answer.books);
+          }
         } catch {
           if (search !== state.search) {
             return;
