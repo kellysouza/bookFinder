@@ -43,6 +43,7 @@ app = FastAPI(openapi_url=Settings().openapi_url or None)
 instrument_app(app)
 PAGE = Path(__file__).parent / "page.html"
 SAVED_PAGE = Path(__file__).parent / "saved.html"
+ICON = Path(__file__).parent / "favicon.svg"
 
 
 class SaveRequest(BaseModel):
@@ -121,6 +122,12 @@ def health_postgres(
 def favicon() -> Response:
     """Answer the browser's icon request so a missing file is not a 404 trace."""
     return Response(status_code=204)
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon_svg() -> Response:
+    """Return the book icon shown in the browser tab."""
+    return Response(ICON.read_text(encoding="utf-8"), media_type="image/svg+xml")
 
 
 @app.get("/")

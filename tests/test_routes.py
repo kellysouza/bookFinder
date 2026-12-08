@@ -261,6 +261,15 @@ def test_page_has_the_nomination_form():
     assert "Search by meaning" not in page
 
 
+def test_every_page_shows_the_book_icon_in_the_tab():
+    icon = client.get("/favicon.svg")
+    assert icon.status_code == 200
+    assert icon.headers["content-type"].startswith("image/svg+xml")
+    assert icon.text.startswith("<svg")
+    for path in ("/", "/saved"):
+        assert '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />' in client.get(path).text
+
+
 def test_the_nominations_list_is_its_own_screen():
     page = client.get("/saved").text
     assert client.get("/saved").status_code == 200
