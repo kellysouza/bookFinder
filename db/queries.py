@@ -260,3 +260,51 @@ def similar_passages(
         (Vector(embedding), Vector(embedding), threshold, Vector(embedding), limit),
     ).fetchall()
     return [(str(body), str(source), None if title is None else str(title), float(score)) for body, source, title, score in rows]
+
+
+def similar_nominations(
+    connection: Connection, embedding: list[float], threshold: float, limit: int
+) -> list[tuple[int, str, str, int | None, str, float]]:
+    """Return nominations whose closest passage meets the threshold, nearest first.
+
+    A nomination's passages are the Open Library description and the saved
+    descriptions of its book, and the lines typed in the session that saved it.
+    Each nomination is scored by its closest passage, so one appears once.
+    """
+    rows = connection.execute(
+        """
+        WITH scored AS (
+            SELECT nominations.id,
+                   max(1 - (passages.embedding <=> %s)) AS score
+            FROM nominations
+            JOIN passages
+              ON (passages.work_id = nominations.work_id
+                  AND passages.source IN ('member_saved', 'open_library'))
+              OR (passages.session_id = nominations.session_id
+                  AND passages.source = 'member_typed')
+            GROUP BY nominations.id
+        )
+        SELECT nominations.id,
+               works.title,
+               string_agg(authors.name, ', ' ORDER BY authors.name),
+               works.page_count,
+               nominations.member_description,
+               scored.score
+        FROM scored
+        JOIN nominations ON nominations.id = scored.id
+        JOIN works ON works.id = nominations.work_id
+        JOIN authorships ON authorships.work_id = works.id
+        JOIN authors ON authors.id = authorships.author_id
+        WHERE scored.score >= %s
+        GROUP BY nominations.id, works.title, works.page_count,
+                 nominations.member_description, scored.score
+        ORDER BY scored.score DESC, nominations.id
+        LIMIT %s
+        """,
+        (Vector(embedding), threshold, limit),
+    ).fetchall()
+    found: list[tuple[int, str, str, int | None, str, float]] = []
+    for nomination_id, title, author, pages, description, score in rows:
+        page_count = pages if isinstance(pages, int) else None
+        found.append((int(nomination_id), str(title), str(author), page_count, str(description), float(score)))
+    return found

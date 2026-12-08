@@ -135,3 +135,22 @@ def test_pgvector_returns_a_related_description_and_hides_an_unrelated_one(
     hits = store.search("a book about a controlled society")
     assert any(hit.body == related and hit.title == "Brave New World" for hit in hits)
     assert store.search("a recipe for banana bread with walnuts") == []
+
+
+def test_pgvector_finds_a_nomination_once_by_what_the_member_typed(
+    connection: Connection,
+):
+    register_vector(connection)
+    store = PostgresLibrary(connection, FakeEmbedder())
+    description = "A controlled society assigns people to castes and bans old books."
+    session_id = store.begin_session("a book about a controlled society")
+    save_book(
+        store,
+        session_id,
+        CatalogRecord("Brave New World", "Aldous Huxley", 1932, 311, None, description),
+        description,
+    )
+    found = store.search_nominations("a book about a controlled society")
+    saved = [book for book in store.nominations() if book.member_description == description]
+    assert found.count(SavedBook(saved[0].id, "Brave New World", "Aldous Huxley", 311, description)) == 1
+    assert store.search_nominations("a recipe for banana bread with walnuts") == []

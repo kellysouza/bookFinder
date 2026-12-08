@@ -307,6 +307,8 @@ def test_deleting_a_nomination_removes_it_from_the_list_and_from_search(library)
     deleted = client.delete(f"/nominations/{dead_wake['id']}")
     assert deleted.status_code == 200
     assert [book["title"] for book in client.get("/nominations").json()] == ["Blood Music"]
+    found = client.post("/nominations/search", json={"query": "The club should read how that ship went down."})
+    assert "Dead Wake" not in [book["title"] for book in found.json()]
     assert not any(
         hit.source == "member_saved"
         for hit in library.search("The club should read how that ship went down.")
@@ -858,6 +860,55 @@ def test_meaning_search_returns_a_stored_description(library):
     assert response.status_code == 200
     bodies = [hit["body"] for hit in response.json()]
     assert any("controlled society" in body for body in bodies)
+
+
+def test_nomination_search_finds_a_book_by_what_the_member_typed(library):
+    for _ in range(5):
+        session_id = library.begin_session("space romance")
+        client.post("/nominations", json={
+            "session_id": session_id,
+            "title": "The Stars Are Legion",
+            "author": "Kameron Hurley",
+            "member_description": "Looks like a good story.",
+        })
+    response = client.post("/nominations/search", json={"query": "space romance"})
+    assert response.status_code == 200
+    books = response.json()
+    assert len(books) == 5
+    assert books[0] == {
+        "id": 1,
+        "title": "The Stars Are Legion",
+        "author": "Kameron Hurley",
+        "page_count": None,
+        "member_description": "Looks like a good story.",
+    }
+
+
+def test_nomination_search_lists_a_book_once_with_the_saved_description(library):
+    description = "A controlled society assigns people to castes and bans old books."
+    client.post("/nominations", json={
+        "title": "Brave New World",
+        "author": "Aldous Huxley",
+        "page_count": 311,
+        "open_library_description": description,
+        "member_description": description,
+    })
+    client.post("/nominations", json={
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "member_description": "A ship sinks off the coast of Ireland.",
+    })
+    response = client.post("/nominations/search", json={"query": "a book about a controlled society"})
+    assert response.status_code == 200
+    assert response.json() == [{
+        "id": 1,
+        "title": "Brave New World",
+        "author": "Aldous Huxley",
+        "page_count": 311,
+        "member_description": description,
+    }]
+    unrelated = client.post("/nominations/search", json={"query": "a recipe for banana bread with walnuts"})
+    assert unrelated.json() == []
 
 
 def test_inquire_rejects_a_request_ending_with_the_finder(use_model):
