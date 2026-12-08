@@ -1,7 +1,9 @@
 import asyncio
+import json
 import time
 from collections.abc import Iterator
 
+import httpx2
 import pytest
 from pydantic import ValidationError
 from pydantic_ai.exceptions import UnexpectedModelBehavior
@@ -10,6 +12,7 @@ from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
 
 from app.agent import (
     HARNESS_INSTRUCTIONS,
@@ -625,3 +628,45 @@ def test_the_instructions_keep_series_order_to_a_page_and_take_corrections():
     assert "only when a web page from this turn says so" in text
     assert "your memory of a series is not a source" in text
     assert "believe them over your memory" in text
+
+
+def _anthropic_reply(request: httpx2.Request) -> httpx2.Response:
+    """Answer one Messages request in-process with a final_result tool call. Nothing leaves the test."""
+    _sent.append(json.loads(request.content))
+    return httpx2.Response(200, json={
+        "id": "msg_test",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-haiku-5.5",
+        "content": [{
+            "type": "tool_use",
+            "id": "toolu_test",
+            "name": "final_result",
+            "input": {"reply": "Which book do you mean?", "books": []},
+        }],
+        "stop_reason": "tool_use",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 10, "output_tokens": 5},
+    })
+
+
+_sent: list[dict[str, object]] = []
+
+
+async def test_the_claude_route_builds_a_cached_request():
+    """The real AnthropicModel maps the finder's messages and marks the cache points.
+
+    The request goes to an in-process fake, so a mapping bug in the Anthropic SDK fails here.
+    """
+    _sent.clear()
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(_anthropic_reply))
+    model = AnthropicModel(
+        "claude-haiku-5.5",
+        provider=AnthropicProvider(base_url="http://gateway.test", api_key="test-token", http_client=client),
+    )
+    with override_allow_model_requests(True):
+        answer = await run_harness(request_with(member("hi")), model, _deps(_Catalog([]))[0])
+    assert answer.reply == "Which book do you mean?"
+    body = _sent[0]
+    assert body["cache_control"]["type"] == "ephemeral"
+    assert body["system"][-1]["cache_control"]["type"] == "ephemeral"
