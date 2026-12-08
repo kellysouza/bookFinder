@@ -158,7 +158,7 @@ HARNESS_INSTRUCTIONS = (
     "The web search is for a thin clue: a word from the title, a subject, or a description, "
     "and not yet a full title and author. Put the title word in the phrase. "
     "When the member also says what kind of book it is, such as a genre, a theme, or a setting, "
-    "put that in the same phrase too, for example: diamond body horror science fiction novel. "
+    "put that in the same phrase too, for example: glass cozy fantasy novel. "
     "Use the pages to learn the real title and author. "
     "Open Library is the lookup once you know a title, an author, or both. "
     "Send a subject only with a title or an author. "

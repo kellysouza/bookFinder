@@ -312,7 +312,7 @@ def test_request_rejects_four_current_books_and_an_unknown_path():
 def test_the_instructions_ask_for_the_kind_of_book_not_only_a_title_word():
     text = HARNESS_INSTRUCTIONS.casefold()
     assert "a word in the title is not enough" in text
-    assert "diamond body horror science fiction novel" in text
+    assert "glass cozy fantasy novel" in text
     assert "say in one sentence why" in text
 
 
