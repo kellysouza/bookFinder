@@ -164,6 +164,18 @@
         color: #3d4a3a;
         margin-top: 4px;
       }
+      .reference {
+        background: #f6f7f9;
+        border-radius: 8px;
+        font-size: 13px;
+        line-height: 1.4;
+        padding: 8px 10px;
+      }
+      .reference-label {
+        color: #5b6470;
+        font-size: 12px;
+        margin: 0 0 4px;
+      }
       .use {
         background: #fff;
         border: 1px solid #2f6fde;
@@ -284,7 +296,13 @@
         <form id="nomination" class="form">
           <label>Title <input id="nomination-title" name="title" readonly /></label>
           <label>Author <input id="nomination-author" name="author" readonly /></label>
-          <label>Summary <textarea id="nomination-summary" name="member_description"></textarea></label>
+          <div id="nomination-reference-block" class="reference" hidden>
+            <p class="reference-label">About this book (for reference, not saved as your description)</p>
+            <p id="nomination-reference"></p>
+          </div>
+          <label>Why you're nominating it, in your own words
+            <textarea id="nomination-summary" name="member_description" required
+              placeholder="A sentence or two for the club: why this book, and why now?"></textarea></label>
           <p id="nomination-error" class="error" role="alert"></p>
           <button id="save" type="submit">Save</button>
         </form>
@@ -467,7 +485,9 @@
         form.scrollIntoView({ behavior: "smooth", block: "start" });
         document.querySelector("#nomination-title").value = book.title;
         document.querySelector("#nomination-author").value = book.author;
-        document.querySelector("#nomination-summary").value = book.summary || "";
+        document.querySelector("#nomination-summary").value = "";
+        document.querySelector("#nomination-reference").textContent = book.summary || "";
+        document.querySelector("#nomination-reference-block").hidden = !book.summary;
         document.querySelector("#nomination-error").textContent = "";
         resetSave();
       }

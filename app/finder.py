@@ -165,7 +165,7 @@ async def prepare(
     if not chosen:
         ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
         reply = reply_without_cards(found.reply, [book.title for book in books], ask)
-        logfire.info("No new cards; reply: {reply}", reply=reply, model_reply=found.reply)
+        logfire.info("Reply shown, no new cards: {reply}", reply=reply, model_reply=found.reply)
         return InquireResult(reply=reply, books=[], session_id=session_id)
     await report(found_options(len(chosen)))
     records = await asyncio.gather(*[
@@ -179,6 +179,7 @@ async def prepare(
         [book.title for book in found.books],
         [book.title for book in shown],
     )
+    logfire.info("Reply shown: {reply}", reply=reply, model_reply=found.reply)
     return InquireResult(reply=reply, books=shown, session_id=session_id)
 
 

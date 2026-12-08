@@ -1,5 +1,6 @@
 from app.rules.nomination import (
     CLOSED_MEETING,
+    MISSING_DESCRIPTION,
     MISSING_RECORD,
     rejection_message,
     save_is_rejected,
@@ -27,15 +28,15 @@ def test_save_is_allowed_when_the_meeting_is_accepting_nominations():
 
 
 def test_a_blank_title_is_rejected_and_names_the_missing_record():
-    assert rejection_message(True, "  ", "Erik Larson") == MISSING_RECORD
+    assert rejection_message(True, "  ", "Erik Larson", "Read it.") == MISSING_RECORD
 
 
 def test_a_closed_meeting_is_rejected_with_the_meeting_message():
-    assert rejection_message(False, "Dead Wake", "Erik Larson") == CLOSED_MEETING
+    assert rejection_message(False, "Dead Wake", "Erik Larson", "Read it.") == CLOSED_MEETING
 
 
 def test_an_open_meeting_with_a_title_and_author_may_be_saved():
-    assert rejection_message(True, "Dead Wake", "Erik Larson") is None
+    assert rejection_message(True, "Dead Wake", "Erik Larson", "Read it.") is None
 
 
 def test_a_page_excerpt_drops_menu_lines_and_keeps_the_answers():
@@ -45,3 +46,7 @@ def test_a_page_excerpt_drops_menu_lines_and_keeps_the_answers():
     assert "Sign up" not in excerpt
     assert "The Seventh Tower" in excerpt
     assert len(page_excerpt("a long line of page prose here, more than forty.\n" * 200)) == MAX_PAGE_TEXT_CHARS
+
+
+def test_a_blank_description_is_rejected():
+    assert rejection_message(True, "Dead Wake", "Erik Larson", "   ") == MISSING_DESCRIPTION
