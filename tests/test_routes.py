@@ -289,6 +289,12 @@ def test_the_nominations_list_is_its_own_screen():
     assert "Your message" not in page
 
 
+def test_the_shelf_search_can_be_cleared_to_see_every_book():
+    page = client.get("/saved").text
+    assert 'id="nomination-see-all"' in page
+    assert "Clear and see all" in page
+
+
 def test_the_nominations_list_asks_before_deleting():
     page = client.get("/saved").text
     assert "Delete this book from the shelf?" in page

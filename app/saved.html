@@ -26,6 +26,7 @@
       h1 { font-size: 17px; margin: 0 0 12px; }
       h2 { font-size: 13px; letter-spacing: 0.04em; margin: 22px 0 8px; text-transform: uppercase; }
       #nomination-search { margin: 0 0 16px; }
+      #nomination-see-all { margin-left: 6px; }
       label { display: block; font-size: 13px; margin: 0 0 8px; }
       input { display: block; font: inherit; margin-top: 4px; width: 100%; }
       button {
@@ -93,6 +94,7 @@
           <input id="nomination-search-query" name="query" aria-label="Search the shelf" />
         </label>
         <button id="nomination-search-button" type="submit">Search</button>
+        <button id="nomination-see-all" class="quiet" type="button" hidden>Clear and see all</button>
       </form>
       <div id="saved-list" class="status" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading the shelf</div>
     </div>
@@ -226,11 +228,22 @@
       }
 
       const searchButton = document.querySelector("#nomination-search-button");
+      const seeAllButton = document.querySelector("#nomination-see-all");
       let searching = false;
+
+      seeAllButton.addEventListener("click", () => {
+        if (searching) {
+          return;
+        }
+        document.querySelector("#nomination-search-query").value = "";
+        seeAllButton.hidden = true;
+        loadNominations();
+      });
 
       function setSearchBusy(busy) {
         const query = document.querySelector("#nomination-search-query");
         searchButton.disabled = busy;
+        seeAllButton.disabled = busy;
         query.disabled = busy;
         searchButton.replaceChildren();
         if (!busy) {
@@ -251,10 +264,12 @@
         const list = document.querySelector("#saved-list");
         const query = document.querySelector("#nomination-search-query").value.trim();
         if (query === "") {
+          seeAllButton.hidden = true;
           loadNominations();
           return;
         }
         searching = true;
+        seeAllButton.hidden = false;
         setSearchBusy(true);
         try {
           const response = await fetch("/nominations/search", {
