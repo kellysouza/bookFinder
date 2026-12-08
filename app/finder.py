@@ -20,6 +20,7 @@ from app.rules.catalog import (
     CatalogRecord,
     kept_hits,
     names_hit,
+    open_library_url,
     reply_for_cards,
     summary_source_name,
 )
@@ -52,6 +53,7 @@ class ShownBook(BaseModel):
     summary: str
     summary_source: SummarySource
     source_label: str
+    open_library_url: str | None
 
 
 class InquireResult(BaseModel):
@@ -102,7 +104,7 @@ def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
     try:
         return catalog.describe(hit)
     except CatalogUnavailable:
-        return CatalogRecord(hit.title, hit.author, hit.year, hit.page_count, hit.isbn, None)
+        return CatalogRecord(hit.title, hit.author, hit.year, hit.page_count, hit.isbn, None, hit.work_key)
 
 
 def _book_for(hit: CatalogHit, books: list[BookOption]) -> BookOption:
@@ -242,4 +244,5 @@ def _shown(book: BookOption, record: CatalogRecord, summary: str, source: Summar
         summary=summary,
         summary_source=source,
         source_label=summary_source_name(source),
+        open_library_url=open_library_url(record.work_key),
     )
