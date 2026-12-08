@@ -26,7 +26,7 @@ I spotted the tower bug by reading the reply, not the logs. The logs, which reco
 
 A judge is only as good as its rubric. When I read the replies it passed, the deaths were premises my own spec allows, so the fix was the rubric, not the judge. Counting whether the expected title showed up does not need a judge. Deciding when a judge is wrong still needs a person to read the replies.
 
-Writing each decision into docs/proposal.md kept the coding agent and me building the same thing. [ASK: did working from the spec feel that way to you?]
+Writing each decision into docs/proposal.md kept the coding agent and me building the same thing.
 
 ## What I would build next
 
