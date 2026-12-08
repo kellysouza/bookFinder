@@ -513,3 +513,9 @@ def test_an_invented_page_is_not_linked():
     page = "https://example.com/made-up"
     assert with_read_page(_the_fall(page), _tower_pages()[:1]).found_via is None
 
+
+
+def test_the_instructions_say_what_to_do_with_genres_alone():
+    text = HARNESS_INSTRUCTIONS.casefold()
+    assert "on the suggest path the member wants ideas" in text
+    assert "search the web for well-loved books" in text
