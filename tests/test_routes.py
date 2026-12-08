@@ -203,13 +203,13 @@ def test_postgres_health_reports_an_answer():
 
 
 @pytest.mark.parametrize("copy", [
-    "Hi, I'm here to help you nominate a book. Do you have one in mind, or would you like help coming up with one?",
+    "Hi, I'm here to help you find a book for the shelf. Do you have one in mind, or would you like help coming up with one?",
     "I have one in mind", "I need help coming up with one",
     "Great, I'd love to help you find it. Tell me any details you can recall.",
     "Great, I'll make suggestions. Tell me what kinds of books you like.",
     "Sorry, I couldn't reach the book finder just now. Please try again.",
     "This chat is getting long. Tap New search to start fresh.",
-    "Likely books", "New search", "Nominations",
+    "Likely books", "New search", "Shelf", "Add to shelf",
 ])
 def test_page_contains_the_fixed_copy(copy):
     assert copy in html.unescape(client.get("/").text)
@@ -246,7 +246,7 @@ def test_page_has_the_nomination_form():
     assert 'id="nomination-error"' in page
     assert 'id="nomination-pages"' not in page
     assert 'id="save"' in page
-    assert "Saving" in page
+    assert "Adding" in page
     assert "Thinking" in page
     source_line = page[page.index("function makeSource(book)"):page.index("function selectBook(book)")]
     assert "Open Library" not in page.replace(source_line, "")
@@ -273,20 +273,20 @@ def test_every_page_shows_the_book_icon_in_the_tab():
 def test_the_nominations_list_is_its_own_screen():
     page = client.get("/saved").text
     assert client.get("/saved").status_code == 200
-    assert "Nominations" in page
-    assert "Search nominations" in page
+    assert "<h1>Shelf</h1>" in page
+    assert "Search the shelf" in page
     assert "Search by meaning" not in page
     assert 'id="saved-list"' in page
     assert 'id="nomination-search-query"' in page
     assert "Searching" in page
-    assert "Loading nominations" in page
+    assert "Loading the shelf" in page
     assert "pages" in page
     assert "Your message" not in page
 
 
 def test_the_nominations_list_asks_before_deleting():
     page = client.get("/saved").text
-    assert "Delete this nomination?" in page
+    assert "Delete this book from the shelf?" in page
     assert "Yes, delete" in page
     assert "Cancel" in page
     assert 'method: "DELETE"' in page
@@ -322,7 +322,7 @@ def test_deleting_a_nomination_removes_it_from_the_list_and_from_search(library)
 def test_deleting_a_nomination_that_is_not_stored_is_a_404(library):
     response = client.delete("/nominations/99")
     assert response.status_code == 404
-    assert response.json()["detail"] == "That nomination is not on the list."
+    assert response.json()["detail"] == "That book is not on the shelf."
 
 
 def test_terraform_keeps_both_when_the_model_keeps_both(use_model):

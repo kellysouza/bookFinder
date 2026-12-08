@@ -11,9 +11,9 @@ def save_is_rejected(meeting_is_accepting_nominations: bool) -> bool:
 
 
 MISSING_RECORD = "The title and author from Open Library are missing, so the book was not added."
-CLOSED_MEETING = "This meeting is not accepting nominations. The book was not added."
-MISSING_DESCRIPTION = "Write a sentence or two in your own words about why you're nominating it."
-ALREADY_SAVED = "This search already has a nomination. The saved description was left unchanged."
+CLOSED_MEETING = "The shelf is not accepting books right now. The book was not added."
+MISSING_DESCRIPTION = "Write a sentence or two in your own words about why you want to read it."
+ALREADY_SAVED = "This search already added a book to the shelf. The saved description was left unchanged."
 
 
 def rejection_message(
