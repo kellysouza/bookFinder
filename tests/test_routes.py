@@ -224,6 +224,11 @@ def test_page_shows_the_source_line_on_each_card():
     assert "card.append(makeSource(book), use)" in page
 
 
+def test_a_turn_with_no_new_books_keeps_the_cards_on_the_page():
+    page = client.get("/").text
+    assert "if (answer.books.length > 0) {\n            showBooks(answer.books);" in page
+
+
 def test_a_card_with_no_work_key_has_no_open_library_link(use_model):
     app.dependency_overrides[get_search] = lambda: Pages("Blood Music by Greg Bear")
     blood = CatalogRecord("Blood Music", "Greg Bear", 1985, 262, None, USABLE)
