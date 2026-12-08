@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nominations</title>
+    <title>Shelf</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <style>
       * { box-sizing: border-box; }
@@ -87,14 +87,14 @@
   <body>
     <div class="phone">
       <p><a href="/">Back to the chat</a></p>
-      <h1>Nominations</h1>
+      <h1>Shelf</h1>
       <form id="nomination-search">
-        <label>Search nominations
-          <input id="nomination-search-query" name="query" aria-label="Search nominations" />
+        <label>Search the shelf
+          <input id="nomination-search-query" name="query" aria-label="Search the shelf" />
         </label>
         <button id="nomination-search-button" type="submit">Search</button>
       </form>
-      <div id="saved-list" class="status" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading nominations</div>
+      <div id="saved-list" class="status" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading the shelf</div>
     </div>
     <script>
       function showStatus(text) {
@@ -140,7 +140,7 @@
 
       function askToDelete(actions, book) {
         const question = document.createElement("span");
-        question.textContent = "Delete this nomination?";
+        question.textContent = "Delete this book from the shelf?";
         actions.replaceChildren(
           question,
           actionButton("Yes, delete", "danger", () => deleteNomination(actions, book)),
@@ -159,7 +159,7 @@
             const list = card.parentElement;
             card.remove();
             if (list.querySelector(".card") === null) {
-              list.textContent = "No books have been saved yet.";
+              list.textContent = "No books are on the shelf yet.";
             }
             return;
           }
@@ -169,7 +169,7 @@
         showDeleteButton(actions, book);
         const note = document.createElement("span");
         note.className = "card-note";
-        note.textContent = "The nomination could not be deleted. Try again.";
+        note.textContent = "The book could not be deleted. Try again.";
         actions.append(note);
       }
 
@@ -190,18 +190,18 @@
 
       async function loadNominations() {
         const list = document.querySelector("#saved-list");
-        showStatus("Loading nominations");
+        showStatus("Loading the shelf");
         try {
           const response = await fetch("/nominations");
           clearStatus(list);
           if (!response.ok) {
-            list.textContent = "The nominations list is unavailable right now.";
+            list.textContent = "The shelf is unavailable right now.";
             return;
           }
           const saved = await response.json();
           list.replaceChildren();
           if (saved.length === 0) {
-            list.textContent = "No books have been saved yet.";
+            list.textContent = "No books are on the shelf yet.";
             return;
           }
           for (const book of saved) {
@@ -209,7 +209,7 @@
           }
         } catch {
           clearStatus(list);
-          list.textContent = "The nominations list is unavailable right now.";
+          list.textContent = "The shelf is unavailable right now.";
         }
       }
       function showBooks(books) {
@@ -217,7 +217,7 @@
         clearStatus(list);
         list.replaceChildren();
         if (books.length === 0) {
-          list.textContent = "No nomination matched that.";
+          list.textContent = "No book on the shelf matched that.";
           return;
         }
         for (const book of books) {

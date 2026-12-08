@@ -2,7 +2,7 @@
 
 ## Project goal
 
-A book finder that helps a book club member nominate a book they have in mind, or a book of a type they like.
+A book finder that helps a book club member find a book they have in mind, or a book of a type they like, and add it to the shelf: a list of books members want.
 
 ## Intended user and problem
 
@@ -33,7 +33,7 @@ Find and suggest use the same search. The model chooses which tool to call. The 
 
 ## Expected result and value
 
-The member sees up to three books, selects one, and gets title, author, and summary on the nomination form. While the search runs, the page says what it is doing, in plain words: thinking about the question, searching for the phrase it wrote, then how many options it found while it looks up the details. It does not name the web search, the catalog, or the model. They can edit the summary. Page count comes from Open Library when it has one, and the form does not ask for it. Save adds the book to the list the club votes on.
+The member sees up to three books, selects one, and gets title, author, and summary on the Add to shelf form. While the search runs, the page says what it is doing, in plain words: thinking about the question, searching for the phrase it wrote, then how many options it found while it looks up the details. It does not name the web search, the catalog, or the model. They can edit the summary. Page count comes from Open Library when it has one, and the form does not ask for it. Add to shelf puts the book on the shelf.
 
 The check against today’s work: the Greg Bear scrap that Add a Book misses ends as *Blood Music* on that list, and a voter can use the summary without rewriting it.
 
@@ -41,19 +41,19 @@ The check against today’s work: the Greg Bear scrap that Add a Book misses end
 
 The paper photos are not numbered. These are the screen areas. `?` marks an open question.
 
-1. A chat. The member chooses find or suggest, then sends clues one line at a time. The conversation and the message box stay together. The book cards come next, and the nomination form comes after the cards. The model replies to each line and keeps up to three likely books, updating them as clues arrive.
+1. A chat. The member chooses find or suggest, then sends clues one line at a time. The conversation and the message box stay together. The book cards come next, and the Add to shelf form comes after the cards. The model replies to each line and keeps up to three likely books, updating them as clues arrive.
 2. Up to three books selection returned to the user, or a request for more input. Each shows title, author, and  brief summary.
 3. The member selects one book, or chooses Other, supplies more info and returns to the chat.
 4. The agent writes the summary and presents it to the user for approval or iteration.
 5. The description box starts with the card's summary, and the member keeps it or writes their own. A blank description is not saved. Title and author come from Open Library and are shown on the form. Page count is stored from Open Library when present and is not a field the member fills. The model does not invent it. `?` Where the plot comes from when Open Library’s description is unusable.
-6. Agent writes the selected book info and agreed upon summary to the nomination form. Choosing Use this book scrolls that form into view.
-7. User clicks save, then the book is on the nomination list. That list is its own screen, linked from the chat. It is not shown beside the conversation.
+6. Agent writes the selected book info and agreed upon summary to the Add to shelf form. Choosing Use this book scrolls that form into view.
+7. User clicks Add to shelf, then the book is on the shelf. That list is its own screen, linked from the chat. It is not shown beside the conversation.
 
 ![Areas 1–2: one box, then up to three books or a request for more](sketches/02-finder-screen.jpg)
 
 ![Areas 3–4: select a book or Other, then edit or accept the summary](sketches/03-after-suggestion.jpg)
 
-![Area 5: the nomination form, then save](sketches/04-accept-and-save.jpg)
+![Area 5: the Add to shelf form, then save](sketches/04-accept-and-save.jpg)
 
 The next photo is a note of the goal, not a screen: find one book, or suggest one. The member chooses which before typing. The last photo is the existing nomination form. Today the member fills it by hand. Version one fills it from the finder. 
 
@@ -63,7 +63,7 @@ The next photo is a note of the goal, not a screen: find one book, or suggest on
 
 ## Workflow or component sketch
 
-![Path from typed input to the nomination list](sketches/06-workflow.png)
+![Path from typed input to the shelf](sketches/06-workflow.png)
 
 ## Data source and access
 
@@ -73,7 +73,7 @@ The first is Open Library, a public API with no key required. The finder searche
 
 The web search is Tavily's basic search, using `TAVILY_API_KEY` from the environment. The model chooses which tool to call. The web search is for a thin clue and is how it learns a real title and author. Open Library is the lookup once a title, an author, or both are known. It may call either tool more than once, up to the search step limit. Pages are not shown. A card is an Open Library record from this turn that the model kept. The model may name it with a subtitle Open Library left off, such as *Dead Wake: The Last Crossing of the Lusitania* for *Dead Wake*. The summary does not use this search. An author's newest book uses the same tools. Open Library does not replace the model's choice with a different record chosen only by year.
 
-There is also a local database for this finder. It is Neon Postgres. The application reads its connection string from `DATABASE_URL` in the environment. Cloud Run connects as `bookfinder_app`. That login can read and insert, and it can update a session when the member adds a line. It cannot update any other table. It can delete only a nomination and that nomination's saved description, when the member deletes it from the nominations list. Voting, accounts, and the club's older nominations stay in the voting app. This database is the search part only. 
+There is also a local database for this finder. It is Neon Postgres. The application reads its connection string from `DATABASE_URL` in the environment. Cloud Run connects as `bookfinder_app`. That login can read and insert, and it can update a session when the member adds a line. It cannot update any other table. It can delete only a nomination and that nomination's saved description, when the member deletes it from the shelf. Voting, accounts, and the club's older nominations stay in the voting app. This database is the search part only. 
 
 Neither source is sensitive. 
 
@@ -81,7 +81,7 @@ Neither source is sensitive.
 
 1. An agent chat. The model searches Open Library and the web, in any order, and keeps the records from this turn that fit. The page shows at most three. Otherwise the reply asks for more information.
 2. Book summary generation. 
-3. The member selects a book, keeps the summary as the description or writes their own, and saves it onto the nomination list the vote already reads. Title, author, page count, and ISBN come from Open Library. The form shows title and author. Page count and ISBN are saved with the book and are not fields the member fills. The nominations list shows the page count with the summary when Open Library had one.
+3. The member selects a book, keeps the summary as the description or writes their own, and adds it to the shelf. Title, author, page count, and ISBN come from Open Library. The form shows title and author. Page count and ISBN are saved with the book and are not fields the member fills. The shelf shows the page count with the summary when Open Library had one.
 
 ## LLM role
 
@@ -103,33 +103,33 @@ This finder’s database keeps the search, not the vote. An idea the model names
 - **Author:** one person, one row for one Open Library spelling. Greg Bear on two books is one author. An author stays even if every book of theirs is deleted.
 - **Authorship:** one author of one book. A book has one of these for each author. An author has one for each book. Deleting the book or the author deletes that connection. The other books and the author stay.
 - **Offering:** one session showed one book, and the member picked it or rejected it. It always belongs to a session and a book. Deleting either one deletes the offering. Deleting a session does not delete the book.
-- **Nomination:** created only on save. It points at one book, and at the session when that session still exists. It stores the description the member wrote and whether the post to the voting app succeeded. It does not copy the title, author, page count, or ISBN. Another nomination of the same book has its own description. Deleting the book deletes the nomination. Deleting the session leaves the nomination and clears the session, so the nomination still says which book was nominated. The member can delete a nomination from the nominations list after confirming. That removes the nomination and its saved description from search by meaning. The book, its Open Library description, and the session stay.
+- **Nomination:** created only on save. It points at one book, and at the session when that session still exists. It stores the description the member wrote and whether the post to the voting app succeeded. It does not copy the title, author, page count, or ISBN. Another nomination of the same book has its own description. Deleting the book deletes the nomination. Deleting the session leaves the nomination and clears the session, so the nomination still says which book was nominated. On screen a nomination is a book on the shelf. The member can delete it from the shelf after confirming. That removes the nomination and its saved description from search by meaning. The book, its Open Library description, and the session stay.
 
 The voting app’s nomination gains a page-count field. That row is written only by the existing add-book save, and only while the meeting is accepting nominations. Other creates no nomination. A failed post stays on this finder’s nomination.
 
 ## Searchable text
 
-The description the member saved, the Open Library description, and what the member typed. Those embeddings are written when the member saves, after the cards are shown. A search for a kind of book is a search by meaning over those descriptions, stored as embeddings with pgvector in this same database. It is not a match on an Open Library subject. On the nominations screen the member searches the saved nominations. The box is labeled Search nominations. It is not in the chat. A passage is stored once for one embedding model, with a hash of the model name, the text, and the place it came from. The search shows the matching nomination: its title, its page count when Open Library had one, and the description the member saved. A cosine similarity below 0.35 means nothing matched. That cutoff sits between a controlled-society description and an unrelated line, measured with the project's fake embedder. The same cutoff is used for the gateway embeddings until it is measured again on those vectors.
+The description the member saved, the Open Library description, and what the member typed. Those embeddings are written when the member saves, after the cards are shown. A search for a kind of book is a search by meaning over those descriptions, stored as embeddings with pgvector in this same database. It is not a match on an Open Library subject. On the shelf screen the member searches the books on the shelf. The box is labeled Search the shelf. It is not in the chat. A passage is stored once for one embedding model, with a hash of the model name, the text, and the place it came from. The search shows the matching book: its title, its page count when Open Library had one, and the description the member saved. A cosine similarity below 0.35 means nothing matched. That cutoff sits between a controlled-society description and an unrelated line, measured with the project's fake embedder. The same cutoff is used for the gateway embeddings until it is measured again on those vectors.
 
 ## Human review
 
-Save is the confirmation. Until then the member can edit the description, which starts as the card's summary; the member keeps it or rewrites it. When the card has no summary, the box starts empty. A blank description is rejected with "Write a sentence or two in your own words about why you're nominating it." and nothing is saved. After it is saved, the form leaves the chat and is not edited there again. Title and author stay as Open Library gave them. Page count and ISBN stay as Open Library gave them and are not shown for the member to type. Other, and a request for more, do not write a nomination. Title and author on the card are the confirmed record, so the member can check that the summary matches that book. Each card ends with a source line: "Title and author from the Open Library record", linked to the Open Library work page in a new tab, then where the summary came from. A record without a work key has the same line with no link. The link is built only from an Open Library work key, such as `/works/OL27448W`. A web page is linked only as the "Found via" page described under the agent.
+Add to shelf is the confirmation. Until then the member can edit the description, which starts as the card's summary; the member keeps it or rewrites it. When the card has no summary, the box starts empty. A blank description is rejected with "Write a sentence or two in your own words about why you want to read it." and nothing is saved. After it is saved, the form leaves the chat and is not edited there again. Title and author stay as Open Library gave them. Page count and ISBN stay as Open Library gave them and are not shown for the member to type. Other, and a request for more, do not add a book to the shelf. Title and author on the card are the confirmed record, so the member can check that the summary matches that book. Each card ends with a source line: "Title and author from the Open Library record", linked to the Open Library work page in a new tab, then where the summary came from. A record without a work key has the same line with no link. The link is built only from an Open Library work key, such as `/works/OL27448W`. A web page is linked only as the "Found via" page described under the agent.
 
 ## One failure case
 
-The form is filled in. The write fails becausxe the title or author is missing, or the meeting is not accepting nominations. The member sees the error. The book is not added. The selection stays for another save, without a new search. Books already on the meeting stay unchanged.
+The form is filled in. The write fails becausxe the title or author is missing, or the meeting is not accepting nominations, shown as "The shelf is not accepting books right now." The member sees the error. The book is not added. The selection stays for another save, without a new search. Books already on the meeting stay unchanged.
 
 ## Three acceptance criteria
 
-1. Given “a ship sinks, the author is erik larson” during a meeting that is accepting nominations, when the member selects *Dead Wake* and saves, then the vote list gains *Dead Wake* by Erik Larson with the summary that was on the form. Checked by `test_saving_dead_wake_adds_it_to_the_nomination_list` in `tests/test_routes.py`.
+1. Given “a ship sinks, the author is erik larson” during a meeting that is accepting nominations, when the member selects *Dead Wake* and saves, then the shelf gains *Dead Wake* by Erik Larson with the summary that was on the form. Checked by `test_saving_dead_wake_adds_it_to_the_nomination_list` in `tests/test_routes.py`.
 2. Given the Greg Bear example, when the reply is shown, then *Blood Music* by Greg Bear is offered only if Open Library returned it. If not, the reply asks for more and does not offer a different book that only has “bear” in the title. Books already on the meeting stay unchanged. Checked by `test_blood_music_is_offered_only_when_open_library_returns_it` and `test_a_miss_asks_for_more_and_offers_no_book` in `tests/test_routes.py`.
 3. Given a selected book and a meeting that is not accepting nominations, when the member saves, then the write fails, the selection stays, the book is not added, and books already on the meeting stay unchanged. Checked by `test_a_closed_meeting_keeps_the_saved_list_and_reports_the_error` in `tests/test_routes.py`.
 
 ## Outside version one
 
-Version one does not rebuild voting, accounts, or results. It is not a phone app. It does not write back to Open Library, scan a barcode, track reading, or run a discussion. It does not save a book the member did not select. A book Open Library does not return is not shown, even when web pages name it, because Open Library can miss newer or niche books. Showing such a book as unconfirmed, linked to the page that named it, is left for a later version. Find and suggest both let the model search Open Library and the web. The summary does not. The nomination list in this finder is the list the member reopens after a restart. The app is packaged with Docker and deployed on Cloud Run, with its database password, model token, and web search key in Secret Manager. The image sets `OPENAPI_URL` empty, so `/docs`, `/redoc`, and `/openapi.json` are hidden there. A commit message containing `[ci skip]` or `[skip ci]` skips the GitHub Actions workflows and the Cloud Build trigger.
+Version one does not rebuild voting, accounts, or results. It is not a phone app. It does not write back to Open Library, scan a barcode, track reading, or run a discussion. It does not save a book the member did not select. A book Open Library does not return is not shown, even when web pages name it, because Open Library can miss newer or niche books. Showing such a book as unconfirmed, linked to the page that named it, is left for a later version. Find and suggest both let the model search Open Library and the web. The summary does not. The shelf in this finder is the list the member reopens after a restart. There are no accounts, so the shelf is one list that every visitor shares, and its wording says "the shelf," not "my shelf." The app is packaged with Docker and deployed on Cloud Run, with its database password, model token, and web search key in Secret Manager. The image sets `OPENAPI_URL` empty, so `/docs`, `/redoc`, and `/openapi.json` are hidden there. A commit message containing `[ci skip]` or `[skip ci]` skips the GitHub Actions workflows and the Cloud Build trigger.
 
-Later: look up a book the club already nominated, to nominate it again or only to read it, and look up the previous winning book. That reads the voting app. Names, emails, and vote counts stay out of the prompt. Also later: tabs for several searches at once.
+Later: tie the shelf into the club's vote, so a book on the shelf can be nominated for a meeting. Also look up a book the club already nominated, to nominate it again or only to read it, and look up the previous winning book. That reads the voting app. Names, emails, and vote counts stay out of the prompt. Also later: tabs for several searches at once.
 
 ## Summary source
 

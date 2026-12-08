@@ -255,7 +255,7 @@
     <div class="phone">
       <header class="titlebar">
         <h1>Book finder</h1>
-        <a class="newsearch" href="/saved">Nominations</a>
+        <a class="newsearch" href="/saved">Shelf</a>
         <button id="new-search" class="newsearch" type="button"><b>+</b> New search</button>
       </header>
 
@@ -280,22 +280,22 @@
       </section>
 
       <section id="form-section" class="likely" hidden>
-        <h2>Nomination</h2>
+        <h2>Add to shelf</h2>
         <form id="nomination" class="form">
           <label>Title <input id="nomination-title" name="title" readonly /></label>
           <label>Author <input id="nomination-author" name="author" readonly /></label>
           <label>Description (keep this summary or write your own)
             <textarea id="nomination-summary" name="member_description" required rows="6"
-              placeholder="A sentence or two for the club: why this book, and why now?"></textarea></label>
+              placeholder="A sentence or two: why do you want to read this book?"></textarea></label>
           <p id="nomination-error" class="error" role="alert"></p>
-          <button id="save" type="submit">Save</button>
+          <button id="save" type="submit">Add to shelf</button>
         </form>
-        <p id="nomination-saved" hidden>Saved. <a href="/saved">Open the nominations list.</a></p>
+        <p id="nomination-saved" hidden>Added to the shelf. <a href="/saved">Open the shelf.</a></p>
       </section>
     </div>
 
     <template id="opening">
-      <div class="bubble finder">Hi, I'm here to help you nominate a book. Do you have one in mind, or would you like help coming up with one?</div>
+      <div class="bubble finder">Hi, I'm here to help you find a book for the shelf. Do you have one in mind, or would you like help coming up with one?</div>
       <div class="choices">
         <button class="choice" type="button" data-path="find">I have one in mind</button>
         <button class="choice" type="button" data-path="suggest">I need help coming up with one</button>
@@ -624,7 +624,7 @@
         saving = false;
         document.querySelector("#nomination-summary").disabled = false;
         document.querySelector("#nomination-saved").hidden = true;
-        setButtonBusy(saveButton, false, "Saving", "Save");
+        setButtonBusy(saveButton, false, "Adding", "Add to shelf");
       }
 
       document.querySelector("#nomination").addEventListener("submit", async (event) => {
@@ -640,7 +640,7 @@
         }
         saving = true;
         document.querySelector("#nomination-summary").disabled = true;
-        setButtonBusy(saveButton, true, "Saving", "Save");
+        setButtonBusy(saveButton, true, "Adding", "Add to shelf");
         try {
           const response = await fetch("/nominations", {
             method: "POST",

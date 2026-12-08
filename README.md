@@ -1,6 +1,6 @@
 # Book finder
 
-A book club member describes a book they have in mind, or a kind of book they want, and the finder names up to three books that Open Library confirms. They edit the summary and save a nomination they can reopen later. On the nominations screen, Search nominations finds a saved book from a description of it.
+A book club member describes a book they have in mind, or a kind of book they want, and the finder names up to three books that Open Library confirms. They edit the summary and add the book to the shelf, a list of books members want, which they can reopen later. On the shelf screen, Search the shelf finds a saved book from a description of it.
 
 The public app is https://bookfinder-69962332758.us-central1.run.app/. The three-minute demo goes here after it is recorded.
 
@@ -15,7 +15,7 @@ flowchart LR
   cloudRun --> gateway[Course model gateway]
 ```
 
-The browser posts the conversation to FastAPI. The agent names likely books. Open Library has to return the same book before a card is shown, and the card shows that record. A summary is drafted from the Open Library description when that description is usable. Save writes the session, the book, and the nomination in Postgres. Search nominations embeds the stored descriptions and orders them with pgvector.
+The browser posts the conversation to FastAPI. The agent names likely books. Open Library has to return the same book before a card is shown, and the card shows that record. A summary is drafted from the Open Library description when that description is usable. Save writes the session, the book, and the nomination in Postgres. Search the shelf embeds the stored descriptions and orders them with pgvector.
 
 ## Run it locally
 

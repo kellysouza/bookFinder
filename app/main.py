@@ -210,7 +210,7 @@ def delete_nomination(
 ) -> dict[str, bool]:
     """Delete one nomination, or 404 when no nomination has this id."""
     if not store.delete_nomination(nomination_id):
-        raise HTTPException(status_code=404, detail="That nomination is not on the list.")
+        raise HTTPException(status_code=404, detail="That book is not on the shelf.")
     return {"ok": True}
 
 
