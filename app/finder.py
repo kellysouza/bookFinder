@@ -22,7 +22,10 @@ from app.rules.catalog import (
     names_hit,
     open_library_url,
     reply_for_cards,
+    reply_without_cards,
     summary_source_name,
+    web_page_site,
+    web_page_url,
 )
 from app.rules.conversation import MAX_BOOKS
 from app.rules.progress import found_options
@@ -54,6 +57,8 @@ class ShownBook(BaseModel):
     summary_source: SummarySource
     source_label: str
     open_library_url: str | None
+    found_via_url: str | None = None
+    found_via_site: str | None = None
 
 
 class InquireResult(BaseModel):
@@ -158,8 +163,9 @@ async def prepare(
     _log_cleaned(found.books, usable, books)
     chosen = kept_hits(books, deps.hits)
     if not chosen:
-        reply = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
-        logfire.info("No cards; asking the member for more: {reply}", reply=reply)
+        ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
+        reply = reply_without_cards(found.reply, [book.title for book in books], ask)
+        logfire.info("No new cards; reply: {reply}", reply=reply, model_reply=found.reply)
         return InquireResult(reply=reply, books=[], session_id=session_id)
     await report(found_options(len(chosen)))
     records = await asyncio.gather(*[
@@ -245,4 +251,6 @@ def _shown(book: BookOption, record: CatalogRecord, summary: str, source: Summar
         summary_source=source,
         source_label=summary_source_name(source),
         open_library_url=open_library_url(record.work_key),
+        found_via_url=web_page_url(book.found_via),
+        found_via_site=web_page_site(book.found_via),
     )

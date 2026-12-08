@@ -370,6 +370,8 @@ def test_inquire_returns_the_reply_and_cleaned_books(use_model):
         "summary_source": "open_library",
         "source_label": "Summary rewritten from the Open Library description.",
         "open_library_url": "https://openlibrary.org/works/OL27448W",
+        "found_via_url": None,
+        "found_via_site": None,
     }]
 
 
@@ -820,3 +822,38 @@ def test_inquire_answers_502_when_the_model_output_never_validates(use_model):
     response = client.post("/inquire", json={"path": "find", "turns": turns})
     assert response.status_code == 502
     assert response.json() == {"detail": "The book finder model is unavailable."}
+
+
+def test_a_follow_up_with_no_new_book_shows_the_model_reply(use_model):
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    reply = "I read that on a Stack Exchange question about colored tower levels."
+    use_model(answers({"reply": reply, "books": []}))
+    turns = [
+        {"speaker": "member", "text": "a 90s book with magic tied to colored gems"},
+        {"speaker": "finder", "text": "Here is The Seventh Tower."},
+        {"speaker": "member", "text": "do you have a source for this?"},
+    ]
+    response = client.post("/inquire", json={"path": "suggest", "turns": turns, "books": []})
+    assert response.status_code == 200
+    assert response.json()["books"] == []
+    assert response.json()["reply"] == reply
+
+
+def test_a_follow_up_about_a_book_already_on_the_page_shows_the_model_reply(use_model):
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    reply = "The Fall came from a Wikipedia page about Garth Nix's series."
+    use_model(answers({"reply": reply, "books": [
+        {"title": "The Fall", "author": "Garth Nix", "year": 2000, "reason": "Already shown."},
+    ]}, catalog=False, web="the fall garth nix"))
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [
+            {"speaker": "member", "text": "magic tied to colored gems, the hero falls"},
+            {"speaker": "finder", "text": "Here is The Fall."},
+            {"speaker": "member", "text": "do you have a source for this?"},
+        ],
+        "books": [{"title": "The Fall", "author": "Garth Nix", "year": 2000, "reason": "Fits."}],
+    })
+    assert response.status_code == 200
+    assert response.json()["books"] == []
+    assert response.json()["reply"] == reply

@@ -63,6 +63,15 @@ CASES: list[tuple[str, str, str, str]] = [
     ("14-made-up", "find", "the new Becky Chambers book, The Lantern Orchard", "(none)"),
     ("15-typo", "find", "the hunger gmes", "hunger games"),
     ("16-diamond-body-horror", "find", "the name has diamond and its body horror", "diamond dogs|(none)"),
+    (
+        "17-colored-tower",
+        "suggest",
+        (
+            "a book from when i was a child, ya or children's, probably 90s, levels of magic based on colors of gems, "
+            "the main character falls to the earth, society was based on the colors of the tower"
+        ),
+        "the fall|seventh tower",
+    ),
 ]
 
 
@@ -88,7 +97,8 @@ def _shows(option: str, output: str) -> bool:
 def dataset() -> Dataset[str, str, dict[str, str]]:
     """Return the versioned cases. The proposal's examples are the first eight.
 
-    finder-v2 adds case 16: a title word plus a genre. Diamond Dogs passes, and so does
+    finder-v3 adds case 17: a plot memory whose answer is on a question page, The Seventh
+    Tower by Garth Nix, whose first book is The Fall. finder-v2 added case 16: a title word plus a genre. Diamond Dogs passes, and so does
     asking for more. A book that only has "diamond" in its title fails.
     """
     cases = [
@@ -96,12 +106,12 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             name=name,
             inputs=f"{path}\n{line}",
             expected_output=expected,
-            metadata={"path": path, "set": "finder-v2"},
+            metadata={"path": path, "set": "finder-v3"},
         )
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v2",
+        name="finder-v3",
         cases=cases,
         evaluators=[
             ExpectedBooks(),

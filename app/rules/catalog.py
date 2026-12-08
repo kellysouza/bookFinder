@@ -3,6 +3,7 @@
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from app.rules.books import NamedBook, same_named_book
 from app.rules.conversation import MAX_BOOKS, MAX_FINDER_REPLY_CHARS
@@ -149,6 +150,18 @@ def same_book(title: str, author: str, other_title: str, other_author: str) -> b
     return _titles_match(title, other_title) and _authors_match(author, other_author)
 
 
+def reply_without_cards(reply: str, named_titles: list[str], ask_for_more: str) -> str:
+    """Return the reply for a turn with no card.
+
+    When the model named no book, its own reply answers the member, such as a question about
+    an earlier card. When it named a book that was dropped, or wrote nothing, the ask-for-more
+    line is shown instead, so the reply never offers a book that is not on the page.
+    """
+    if named_titles or not reply.strip():
+        return ask_for_more
+    return reply
+
+
 def reply_for_cards(reply: str, named_titles: list[str], kept_titles: list[str]) -> str:
     """Return a reply that names only the cards that will be shown.
 
@@ -195,11 +208,21 @@ def _names_only(titles: list[str]) -> str:
 _COUNT_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
 
 
+_OFFERING = r"(?:here are|here is|i found|found|these|i have|try)"
+_OFFERED = r"(?:books?|options?|suggestions?|matches|picks?|titles?|novels?)\s+(?:that|for|you|which|to|like)"
+
+
 def stated_counts(reply: str) -> set[int]:
-    """Return the counts from one through eight that the reply states."""
+    """Return the counts from one through eight that the reply offers as cards.
+
+    A count counts only where it offers books, as in "here are two books" or "three books that fit".
+    A fact about a book, such as "the series has six books", is not a count of cards.
+    """
     found: set[int] = set()
     for number, word in _COUNT_WORDS.items():
-        if re.search(rf"\b({word}|{number})\b", reply, re.IGNORECASE):
+        amount = rf"(?:{word}|{number})"
+        offered = rf"\b{_OFFERING}\s+(?:the\s+|these\s+)?{amount}\b|\b{amount}\s+{_OFFERED}\b"
+        if re.search(offered, reply, re.IGNORECASE):
             found.add(number)
     return found
 
@@ -221,6 +244,25 @@ def open_library_url(work_key: str | None) -> str | None:
     if work_key is None or re.fullmatch(r"/works/OL\d+W", work_key) is None:
         return None
     return OPEN_LIBRARY_SITE + work_key
+
+
+def web_page_url(url: str | None) -> str | None:
+    """Return a web page address the card may link to: http or https with a host, or None."""
+    if url is None:
+        return None
+    parts = urlsplit(url.strip())
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    return url.strip()
+
+
+def web_page_site(url: str | None) -> str | None:
+    """Return the site name shown for a web page, such as scifi.stackexchange.com."""
+    checked = web_page_url(url)
+    if checked is None:
+        return None
+    host = urlsplit(checked).hostname or ""
+    return host.removeprefix("www.")
 
 
 class _Named:

@@ -445,6 +445,14 @@
         if (book.summary) {
           source.append(book.source_label);
         }
+        if (book.found_via_url) {
+          const page = document.createElement("a");
+          page.href = book.found_via_url;
+          page.target = "_blank";
+          page.rel = "noopener noreferrer";
+          page.textContent = book.found_via_site;
+          source.append(" Found via ", page, ".");
+        }
         return source;
       }
 

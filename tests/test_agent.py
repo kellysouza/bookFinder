@@ -20,9 +20,11 @@ from app.agent import (
     run_harness,
     search_open_library,
     search_web,
+    with_read_page,
 )
 from app.openlibrary import CatalogUnavailable
 from app.rules.catalog import CatalogHit
+from app.rules.conversation import MAX_HARNESS_REPLY_CHARS, MAX_REASON_CHARS
 from app.websearch import SearchHit
 
 pytestmark = pytest.mark.anyio
@@ -228,6 +230,70 @@ async def test_a_blank_reply_is_not_kept():
         )
 
 
+def _answers(*outputs: dict[str, object]) -> tuple[FunctionModel, list[int]]:
+    """Return one Open Library search, then each scripted answer in turn, and count the answers."""
+    asked = [0]
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        searched = any(
+            getattr(part, "part_kind", "") == "tool-return" for message in messages for part in message.parts
+        )
+        if not searched:
+            return ModelResponse(parts=[ToolCallPart("search_open_library", {"title": "terraform"})])
+        output = outputs[min(asked[0], len(outputs) - 1)]
+        asked[0] += 1
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
+
+    return FunctionModel(respond), asked
+
+
+def _terraformers(reason: str = "A city is built on a moon.") -> dict[str, object]:
+    return {"title": "The Terraformers", "author": "Annalee Newitz", "year": 2023, "reason": reason}
+
+
+async def test_a_long_reply_is_sent_back_once_to_be_shortened():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    model, asked = _answers(
+        {"reply": "x" * (MAX_HARNESS_REPLY_CHARS + 1), "books": [_terraformers()]},
+        {"reply": "That's The Terraformers.", "books": [_terraformers()]},
+    )
+    result = await run_harness(request_with(member("terraform")), model, deps)
+    assert asked[0] == 2
+    assert result.reply == "That's The Terraformers."
+
+
+async def test_a_long_reason_is_sent_back_once_to_be_shortened():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    model, asked = _answers(
+        {"reply": "That's The Terraformers.", "books": [_terraformers("y" * (MAX_REASON_CHARS + 1))]},
+        {"reply": "That's The Terraformers.", "books": [_terraformers()]},
+    )
+    result = await run_harness(request_with(member("terraform")), model, deps)
+    assert asked[0] == 2
+    assert result.books[0].reason == "A city is built on a moon."
+
+
+async def test_a_reply_still_long_after_the_rewrite_is_shown():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    long_reply = "x" * (MAX_HARNESS_REPLY_CHARS + 1)
+    model, asked = _answers({"reply": long_reply, "books": []})
+    result = await run_harness(request_with(member("terraform")), model, deps)
+    assert asked[0] == 2
+    assert result.reply == long_reply
+
+
+def test_the_harness_instructions_ask_for_a_short_reply_to_the_member():
+    text = HARNESS_INSTRUCTIONS.casefold()
+    assert "speak to the member as you" in text
+    assert "do not describe your searches" in text
+    assert "a book the member turned down" in text
+    reason = BookOption.model_fields["reason"].description or ""
+    assert "why this book fits" in reason.casefold()
+
+
 async def test_a_catalog_search_leaves_the_event_loop_free():
     catalog = _Catalog([_terraform()], pause=0.2)
     deps, _store = _deps(catalog)
@@ -392,3 +458,10 @@ async def test_the_last_search_is_kept_for_open_library():
     await run_harness(request_with(member("diamond, body horror")), FunctionModel(_web_then_web), deps, limit=2)
     assert web.calls == 1
     assert deps.searches == 1
+
+
+def test_a_page_the_search_returned_is_kept_and_an_invented_one_is_dropped():
+    page = "https://scifi.stackexchange.com/questions/263843"
+    book = BookOption(title="The Seventh Tower", author="Garth Nix", year=2000, reason="r", found_via=page)
+    assert with_read_page(book, [page]).found_via == page
+    assert with_read_page(book, ["https://example.com/other"]).found_via is None

@@ -7,9 +7,12 @@ from app.rules.catalog import (
     kept_hits,
     open_library_url,
     reply_for_cards,
+    reply_without_cards,
     same_book,
     shown_summary,
     summary_source_name,
+    web_page_site,
+    web_page_url,
 )
 
 
@@ -115,3 +118,24 @@ def test_anything_but_a_work_key_has_no_link(key):
 def test_the_summary_label_says_where_the_summary_came_from():
     assert summary_source_name("open_library") == "Summary rewritten from the Open Library description."
     assert summary_source_name("model") == "Summary written by AI, with no source to check it against."
+
+
+def test_a_turn_with_no_card_keeps_the_reply_only_when_no_book_was_named():
+    assert reply_without_cards("It came from a forum post.", [], "Ask.") == "It came from a forum post."
+    assert reply_without_cards("Try Wolf Tower.", ["Wolf Tower"], "Ask.") == "Ask."
+    assert reply_without_cards("  ", [], "Ask.") == "Ask."
+
+
+def test_a_web_page_link_needs_http_or_https_and_a_host():
+    page = "https://scifi.stackexchange.com/questions/263843/tiered-magic"
+    assert web_page_url(page) == page
+    assert web_page_site("https://www.goodreads.com/book/show/1") == "goodreads.com"
+    assert web_page_url("javascript:alert(1)") is None
+    assert web_page_url("/relative/path") is None
+    assert web_page_url(None) is None
+
+
+def test_a_fact_about_a_series_is_not_a_count_of_cards():
+    reply = "That sounds like The Fall by Garth Nix. The series has six books, and Tal falls from the tower."
+    assert reply_for_cards(reply, ["The Fall"], ["The Fall"]) == reply
+    assert reply_for_cards("I found three books that fit.", ["The Fall"], ["The Fall"]) == "Here is The Fall."

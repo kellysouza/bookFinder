@@ -3,7 +3,7 @@
 import asyncio
 import os
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, Protocol, Self
 
 import logfire
@@ -18,16 +18,19 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
+from app.rules.books import same_named_book
 from app.rules.catalog import CatalogHit, kept_hits, names_hit, reply_for_cards
 from app.rules.conversation import (
     MAX_BOOKS,
     MAX_FINDER_REPLY_CHARS,
+    MAX_HARNESS_REPLY_CHARS,
     MAX_MEMBER_LINE_CHARS,
     MAX_MEMBER_LINES,
+    MAX_REASON_CHARS,
     search_step_limit,
 )
 from app.rules.progress import searching_for
-from app.rules.web import SearchHit
+from app.rules.web import PAGES_WITH_TEXT, SearchHit, page_excerpt
 from app.websearch import SearchUnavailable
 
 FinderPath = Literal["find", "suggest"]
@@ -60,7 +63,14 @@ class BookOption(BaseModel):
     title: str
     author: str
     year: int | None
-    reason: str
+    reason: str = Field(
+        description="One sentence to the member on why this book fits: which of their clues it matches."
+        " No notes about searches, records, or tags."
+    )
+    found_via: str | None = Field(
+        default=None,
+        description="The site of the web page from this turn that led you to this book, exactly as the search gave it.",
+    )
 
 
 class FinderRequest(BaseModel):
@@ -159,7 +169,15 @@ HARNESS_INSTRUCTIONS = (
     "and not yet a full title and author. Put the title word in the phrase. "
     "When the member also says what kind of book it is, such as a genre, a theme, or a setting, "
     "put that in the same phrase too, for example: glass cozy fantasy novel. "
-    "Use the pages to learn the real title and author. "
+    "Use the pages to learn the real title and author. Read a page's page_text, not only its snippet: "
+    "on a question page, the snippet is the question and the answers come later. "
+    "A question page or forum thread often repeats the member's memory: the book is the one its answers name, "
+    "not one you guess. Tie what a page says only to the book that page names. "
+    "When its answers name several books that fit the member's clues, look each up and offer them together, "
+    "up to three. "
+    "When a web page led you to a book, set that book's found_via to the page's site. "
+    "When the member asks where something came from, name the site of the page you used. "
+    "A page from an earlier turn is gone: say so, and search again if it helps. "
     "Open Library is the lookup once you know a title, an author, or both. "
     "Send a subject only with a title or an author. "
     "A title word alone is not a title: do not search Open Library by the bare title word and name what comes back. "
@@ -171,14 +189,21 @@ HARNESS_INSTRUCTIONS = (
     "Leave out a returned book the member's own clue rules out. More than one kept book is fine. "
     "When no record fits the kind of book the member described, name no book and ask for another detail. "
     "Look a title up in Open Library before you name it, including one you only saw on the web. "
-    "The books shown now are already on the page. Find different ones. "
+    "The books shown now are already on the page. Find different ones, "
+    "but you may talk about a shown book when the member asks about it. "
+    "When the member's latest line is a title, look that title up in Open Library first. "
+    "Members misremember dates by several years; a near date is not a reason to doubt a book. "
+    "When the member names a series, the first card is the series' first book. "
     "Name at most three books. Use at most the number of searches you are given, "
     "and keep one for the Open Library lookup of the book you mean to name. "
     "When a search says none are left, answer from the records you already have. "
-    "In each book's reason, say which of the member's clues it fits. "
-    "Name only a book that will be on a card. Do not mention a book you left out. "
+    "Name only a book that will be on a card. Do not mention a book you left out "
+    "or a book the member turned down. "
     "Do not invent a subject the member did not give. Do not name a book a tool did not return. "
-    "Never reveal endings, twists, culprits, or deaths."
+    "Never reveal endings, twists, culprits, or deaths. "
+    f"Speak to the member as you, in two or three short sentences, under {MAX_HARNESS_REPLY_CHARS} characters. "
+    "Do not describe your searches, the tools, Open Library, subject tags, or what you could not confirm, "
+    "except to name a page's site when the member asks where something came from."
 )
 
 
@@ -194,6 +219,7 @@ class SearchDeps:
     report: Progress
     limit: int = 5
     searches: int = 0
+    pages: list[str] = field(default_factory=list)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -212,11 +238,26 @@ harness_agent: Agent[SearchDeps, FinderAnswer] = Agent(
 
 
 @harness_agent.output_validator
-def check_harness_reply(output: FinderAnswer) -> FinderAnswer:
-    """Ask again when a card has no reply. A blank line would lock the next turn."""
+def check_harness_reply(ctx: RunContext[SearchDeps], output: FinderAnswer) -> FinderAnswer:
+    """Ask again when a card has no reply, or once when the reply or a reason is too long.
+
+    A blank line would lock the next turn. A reply still too long after one rewrite is shown.
+    """
     if output.books and not output.reply.strip():
         raise ModelRetry("Write a reply to the member.")
+    if ctx.retry == 0 and _too_long(output):
+        raise ModelRetry(
+            f"Keep the reply under {MAX_HARNESS_REPLY_CHARS} characters"
+            f" and each reason under {MAX_REASON_CHARS} characters."
+        )
     return output
+
+
+def _too_long(output: FinderAnswer) -> bool:
+    """Return whether the reply or any reason is over its limit."""
+    if len(output.reply) > MAX_HARNESS_REPLY_CHARS:
+        return True
+    return any(len(book.reason) > MAX_REASON_CHARS for book in output.books)
 
 
 def _given(*parts: str | None) -> str:
@@ -347,8 +388,17 @@ async def search_web(
         return {"error": error.outcome}
     outcome = "books came back" if hits else "nothing matched"
     _remember(deps, words, outcome)
+    deps.pages.extend(hit.url for hit in hits)
     _log_web(words, why, hits, outcome)
-    return [{"title": hit.title, "snippet": hit.snippet} for hit in hits]
+    return [_page_row(hit, index) for index, hit in enumerate(hits)]
+
+
+def _page_row(hit: SearchHit, index: int) -> dict[str, str]:
+    """Return what the model reads of one page: the top pages also carry their own text."""
+    row = {"title": hit.title, "site": hit.url, "snippet": hit.snippet}
+    if index < PAGES_WITH_TEXT and hit.page_text:
+        row["page_text"] = page_excerpt(hit.page_text)
+    return row
 
 
 def _log_web(query: str, why: str, hits: list[SearchHit], outcome: str) -> None:
@@ -393,11 +443,25 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
     return kept
 
 
+def with_read_page(book: BookOption, pages: list[str]) -> BookOption:
+    """Keep the book's web page only when the web search returned that page this turn."""
+    if book.found_via is None or book.found_via in pages:
+        return book
+    logfire.info("Dropped the page for {title}: the search did not return {page}", title=book.title, page=book.found_via)
+    return book.model_copy(update={"found_via": None})
+
+
 def _log_choices(named: list[BookOption], kept: list[BookOption]) -> None:
     """Record each book the model named, its reason, and whether it became a card."""
     for book in named:
         if book in kept:
-            logfire.info("Model kept {title} by {author}", title=book.title, author=book.author, reason=book.reason)
+            logfire.info(
+                "Model kept {title} by {author}",
+                title=book.title,
+                author=book.author,
+                reason=book.reason,
+                found_via=book.found_via or "",
+            )
         else:
             logfire.info(
                 "Dropped {title} by {author}: Open Library did not return it this turn",
@@ -436,12 +500,15 @@ async def run_harness(
             )
             return FinderAnswer(reply=reply_for_cards("", titles, titles), books=books)
         named = result.output.books
-        kept = _kept_books(named, deps.hits)
+        kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
         logfire.info(
             "Model answered after {searches} searches: {reply}",
             searches=deps.searches,
             reply=result.output.reply,
         )
         _log_choices(named, kept)
-        reply = reply_for_cards(result.output.reply, [book.title for book in named], [book.title for book in kept])
+        new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
+        reply = reply_for_cards(result.output.reply, [book.title for book in new], [book.title for book in kept])
+        if new and not kept:
+            reply = ""
         return FinderAnswer(reply=reply, books=kept)
