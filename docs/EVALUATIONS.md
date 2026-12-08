@@ -6,6 +6,8 @@ The task is one finder reply through the course gateway, with no temperature sen
 
 `claude-haiku-5.5` accepts only temperature 1. A run at temperature 0 failed every case before a reply, with the gateway error that only temperature 1 is supported. The factor that was changed is the model, to `gemini-3.5-flash`, with the cases, the code check, the judge, and the temperature left the same.
 
+`finder-v5` adds case 19, a plot memory whose answer is *Are You There God? It's Me, Margaret*, and a `CardForClaim` check: a reply that says a book is shown must come with a card. It came from a live conversation where the reply said "the 1970 original is shown above" and no card was shown until the member typed "yes". The results below are from `finder-v4`, before case 19 was added.
+
 ## Results, December 8, 2026
 
 | Run | Code check | Range of authors | Judge | Seconds per case |

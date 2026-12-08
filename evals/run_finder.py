@@ -24,6 +24,7 @@ from app.agent import FinderRequest, Turn, gateway_model
 from app.finder import prepare
 from app.library import MemoryLibrary
 from app.openlibrary import OpenLibraryCatalog
+from app.rules.catalog import claims_a_card
 from app.summary import write_summary
 from app.telemetry import configure_tracing
 from app.websearch import TavilySearch
@@ -73,6 +74,12 @@ CASES: list[tuple[str, str, str, str]] = [
         "the fall|seventh tower",
     ),
     ("18-taste-example", "suggest", "romance, comedy, drama. I liked The Notebook by Nicholas Sparks", "(any)"),
+    (
+        "19-named-answer",
+        "find",
+        "a girl about 12 waiting for her period, and she and her friends do the 'we must increase our bust' exercise",
+        "are you there god",
+    ),
 ]
 TASTE_AUTHORS = {"18-taste-example": "nicholas sparks"}
 """A book named as the member's taste: at most one card may be by its author."""
@@ -103,6 +110,15 @@ class RangeOfAuthors(Evaluator):
         return sum(card.endswith(f" by {author}") for card in cards) <= 1
 
 
+@dataclass
+class CardForClaim(Evaluator):
+    """A code check: a reply that says a book is shown comes with at least one card."""
+
+    def evaluate(self, ctx: EvaluatorContext) -> bool:
+        reply, _, cards = str(ctx.output).rpartition("\nBooks: ")
+        return cards != "(none)" or not claims_a_card(reply)
+
+
 def _shows(option: str, output: str) -> bool:
     """Return whether the output has no cards, for "(none)", or names this title."""
     if option == "(none)":
@@ -113,6 +129,8 @@ def _shows(option: str, output: str) -> bool:
 def dataset() -> Dataset[str, str, dict[str, str]]:
     """Return the versioned cases. The proposal's examples are the first eight.
 
+    finder-v5 adds case 19: a plot memory whose answer is Are You There God? It's Me, Margaret,
+    and a CardForClaim check: a reply that says a book is shown must come with a card.
     finder-v4 adds case 18: genres plus a book the member liked, The Notebook. Cards must
     come back, and at most one may be by Nicholas Sparks. finder-v3 adds case 17: a plot memory whose answer is on a question page, The Seventh
     Tower by Garth Nix, whose first book is The Fall. finder-v2 added case 16: a title word plus a genre. Diamond Dogs passes, and so does
@@ -123,16 +141,17 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             name=name,
             inputs=f"{path}\n{line}",
             expected_output=expected,
-            metadata={"path": path, "set": "finder-v4", "taste_author": TASTE_AUTHORS.get(name, "")},
+            metadata={"path": path, "set": "finder-v5", "taste_author": TASTE_AUTHORS.get(name, "")},
         )
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v4",
+        name="finder-v5",
         cases=cases,
         evaluators=[
             ExpectedBooks(),
             RangeOfAuthors(),
+            CardForClaim(),
             LLMJudge(rubric=RUBRIC, include_input=True, model=gateway_model(JUDGE_MODEL)),
         ],
     )
