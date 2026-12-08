@@ -44,9 +44,9 @@ The write-up is `docs/EVALUATIONS.md`.
 
 ## Deploy
 
-A push to `main` runs `.github/workflows/deploy.yml`, which deploys this image to Cloud Run in `us-east1` with a maximum of 2 instances. The workflow reads `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` from GitHub secrets, and the service reads `DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, and `TAVILY_API_KEY` from Secret Manager. A Cloud Build trigger on `main` can deploy the same `Dockerfile`.
+A push to `main` runs a Cloud Build trigger in `us-central1`, which builds this `Dockerfile` and deploys it to the `bookfinder` Cloud Run service. The service has a maximum of 2 instances and reads `DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, and `TAVILY_API_KEY` from Secret Manager. Those settings live on the service, so each new revision keeps them. GitHub Actions runs the checks only.
 
-A commit message that contains `[ci skip]` or `[skip ci]` skips those GitHub Actions workflows and the Cloud Build trigger. The app routes still deploy when the message does not contain either phrase.
+A commit message that contains `[ci skip]` or `[skip ci]` skips the GitHub Actions checks and the Cloud Build trigger. The app routes still deploy when the message does not contain either phrase.
 
 The image sets `OPENAPI_URL` empty, so the deployed app does not serve `/docs`, `/redoc`, or `/openapi.json`. Leave `OPENAPI_URL` unset in `.env` to keep `/docs` on your machine.
 

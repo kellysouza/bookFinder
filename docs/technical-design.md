@@ -76,7 +76,7 @@ These match the Module 12 app requirements that can be checked in the repository
 - Pydantic Evals set `finder-v1`, 15 cases, a code check, and a judge (`gpt-4.1-nano`). Baseline `claude-haiku-5.5` and a second run that changes the model to `gemini-3.5-flash`. Both scored 15 of 15 on the code check and the judge. Results are in `evals/results/` and `docs/EVALUATIONS.md`, with `docs/evaluations-chart.svg`.
 - The proposal's three acceptance criteria name their tests, including the closed-meeting failure.
 - Ruff, mypy, and pytest run in GitHub Actions. Tests use `TestModel` and do not call a real model.
-- Dockerfile, `uv.lock`, a Cloud Run workflow on push to `main` (`bookfinder`, `us-east1`, `--max-instances=2`), and a README diagram of the browser, Cloud Run, the agent, Open Library, Neon, and the gateway.
+- Dockerfile, `uv.lock`, a Cloud Build trigger on push to `main` that deploys the `bookfinder` Cloud Run service in `us-central1` (maximum 2 instances), and a README diagram of the browser, Cloud Run, the agent, Open Library, Neon, and the gateway.
 - `db/app_role.sql` is the restricted login. It has not been applied.
 - Logfire is configured in `app/telemetry.py`. It traces each HTTP request, each agent run, HTTP calls, and database queries. `LOGFIRE_TOKEN` is set, and a test span was accepted by the `book-finder` project.
 
@@ -84,9 +84,7 @@ These match the Module 12 app requirements that can be checked in the repository
 
 - The screen changes listed at the top are uncommitted.
 - No public Cloud Run URL. The README still has placeholders for the URL and the three-minute demo. The app has not been checked from another machine.
-- GitHub secrets `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` are not set, so the deploy workflow cannot succeed. Secret Manager is not holding `DATABASE_URL`, `LLM_API_TOKEN`, and `LLM_API_GATEWAY` for that service.
 - The database role in `db/app_role.sql` has not been created, and Cloud Run is not connecting as that role.
-- No spending limit on the model key. The instance cap is in the workflow only.
 - The Logfire write token is in `.env`. The dev server has to be started after that save, or it keeps the empty token it loaded at startup.
 - The student read the baseline replies in `docs/EVALUATIONS.md` and passed all 15. The gemini replies are not read yet.
 - The latest required green Actions run is on `main`. This work is on `final-project-requirements`.
