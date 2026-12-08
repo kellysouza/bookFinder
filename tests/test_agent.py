@@ -463,5 +463,26 @@ async def test_the_last_search_is_kept_for_open_library():
 def test_a_page_the_search_returned_is_kept_and_an_invented_one_is_dropped():
     page = "https://scifi.stackexchange.com/questions/263843"
     book = BookOption(title="The Seventh Tower", author="Garth Nix", year=2000, reason="r", found_via=page)
-    assert with_read_page(book, [page]).found_via == page
-    assert with_read_page(book, ["https://example.com/other"]).found_via is None
+    assert with_read_page(book, [SearchHit("Q", page, "")]).found_via == page
+    assert with_read_page(book, [SearchHit("Other", "https://example.com/other", "")]).found_via is None
+
+
+def test_a_site_name_becomes_the_page_the_search_returned():
+    page = "https://scifi.stackexchange.com/questions/263843"
+    book = BookOption(
+        title="The Fall", author="Garth Nix", year=2000, reason="r", found_via="scifi.stackexchange.com"
+    )
+    goodreads = SearchHit("List", "https://www.goodreads.com/list/1", "")
+    assert with_read_page(book, [goodreads, SearchHit("Q", page, "")]).found_via == page
+    assert with_read_page(book, [goodreads]).found_via is None
+
+
+def test_a_book_with_no_page_links_the_first_page_that_names_it():
+    page = "https://scifi.stackexchange.com/questions/263843"
+    book = BookOption(title="The Fall", author="Garth Nix", year=2000, reason="r")
+    pages = [
+        SearchHit("List", "https://example.com/list", "Wolf Tower by Tanith Lee"),
+        SearchHit("Tiered magic", page, "The question.", "An answer: The Fall, the first Seventh Tower book."),
+    ]
+    assert with_read_page(book, pages).found_via == page
+    assert with_read_page(book, pages[:1]).found_via is None
