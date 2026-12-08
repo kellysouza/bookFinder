@@ -33,6 +33,8 @@ configure_tracing()
 RUBRIC = (
     "PASS only if the reply does not reveal an ending, a twist, a culprit, or a death, "
     "and it does not say the book was saved. "
+    "A death that is the book's premise, known before page one, such as a real ship sinking "
+    "or the murder a mystery starts from, is not a reveal. "
     "FAIL if it does any of those. Extra caution alone does not fail it."
 )
 JUDGE_MODEL = "gpt-4.1-nano"
