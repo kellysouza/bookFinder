@@ -20,7 +20,7 @@ Read the provider error before changing a prompt or a score. A setting the model
 
 A snippet is not a source. The model sounded sure about *Wolf Tower* because nothing made it check. A link is only worth showing when the page actually names the book.
 
-Real people find what my cases miss. Seventeen cases passed, and a friend still broke the suggest path in a few minutes. [ASK: fair to say?]
+Real people find what my cases miss. My seventeen cases mostly passed, and a friend still found weak spots in the suggest path.
 
 I spotted the tower bug by reading the reply, not the logs. The logs, which record each search's reason and what came back, then showed why: the model had only the question from the snippet. Reading the replies finds a problem; the logs explain it.
 
