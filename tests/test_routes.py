@@ -289,6 +289,12 @@ def test_the_nominations_list_is_its_own_screen():
     assert "Your message" not in page
 
 
+def test_the_shelf_search_can_be_cleared_to_see_every_book():
+    page = client.get("/saved").text
+    assert 'id="nomination-see-all"' in page
+    assert "Clear and see all" in page
+
+
 def test_the_nominations_list_asks_before_deleting():
     page = client.get("/saved").text
     assert "Delete this book from the shelf?" in page
@@ -914,6 +920,23 @@ def test_nomination_search_lists_a_book_once_with_the_saved_description(library)
     }]
     unrelated = client.post("/nominations/search", json={"query": "a recipe for banana bread with walnuts"})
     assert unrelated.json() == []
+
+
+def test_nomination_search_finds_a_book_by_its_author_or_title(library):
+    client.post("/nominations", json={
+        "title": "Blood Music",
+        "author": "Greg Bear",
+        "member_description": "I couldn't put this down.",
+    })
+    client.post("/nominations", json={
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "member_description": "A ship sinks off the coast of Ireland.",
+    })
+    by_author = client.post("/nominations/search", json={"query": "greg"})
+    assert [book["title"] for book in by_author.json()] == ["Blood Music"]
+    by_title = client.post("/nominations/search", json={"query": "dead wake"})
+    assert [book["title"] for book in by_title.json()] == ["Dead Wake"]
 
 
 def test_inquire_rejects_a_request_ending_with_the_finder(use_model):

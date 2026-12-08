@@ -8,7 +8,14 @@ from psycopg import Connection
 from app.embeddings import Embedder, FakeEmbedder, content_hash
 from app.rules.catalog import CatalogRecord, same_book
 from app.rules.nomination import ALREADY_SAVED, rejection_message
-from app.rules.search import SIMILARITY_THRESHOLD, cosine_similarity, passes_threshold
+from app.rules.search import (
+    SIMILARITY_THRESHOLD,
+    close_to_best,
+    cosine_similarity,
+    matches_name,
+    name_matches_first,
+    passes_threshold,
+)
 from db import queries
 
 
@@ -74,7 +81,7 @@ class FinderStore(Protocol):
         """Return stored descriptions close in meaning to the query."""
 
     def search_nominations(self, query: str) -> list[SavedBook]:
-        """Return the saved nominations close in meaning to the query, nearest first."""
+        """Return the nominations whose title or author has the query, then those close in meaning."""
 
 
 def save_book(store: FinderStore, session_id: int | None, record: CatalogRecord, member_description: str) -> None:
@@ -98,6 +105,11 @@ def _belongs_to(
     if source == "member_typed":
         return session_id is not None and session_id == nominated_session
     return work_id == nominated_work
+
+
+def _by_name(shelf: list[SavedBook], query: str) -> list[SavedBook]:
+    """Return the books on the shelf whose title or author has the query, oldest first."""
+    return [book for book in shelf if matches_name(query, book.title, book.author)]
 
 
 class MemoryLibrary:
@@ -185,6 +197,9 @@ class MemoryLibrary:
     def search_nominations(self, query: str) -> list[SavedBook]:
         if not query.strip():
             return []
+        return name_matches_first(_by_name(self.nominations(), query), self._by_meaning(query))
+
+    def _by_meaning(self, query: str) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
         scored: list[tuple[float, SavedBook]] = []
         for (_id, session_id, work_id, _description), book in zip(self._nominations, self.nominations(), strict=True):
@@ -193,10 +208,9 @@ class MemoryLibrary:
                 for stored, _body, source, _title, work, session in self._passages
                 if _belongs_to(source, work, session, work_id, session_id)
             ]
-            if scores and passes_threshold(max(scores)):
+            if scores:
                 scored.append((max(scores), book))
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        return [book for _score, book in scored[:5]]
+        return close_to_best(scored)[:5]
 
     def _work_id(self, record: CatalogRecord) -> int:
         for index, stored in enumerate(self.works, start=1):
@@ -278,12 +292,28 @@ class PostgresLibrary:
     def search_nominations(self, query: str) -> list[SavedBook]:
         if not query.strip():
             return []
+        return name_matches_first(_by_name(self.nominations(), query), self._by_meaning(query))
+
+    def _by_meaning(self, query: str) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
         rows = queries.similar_nominations(self._connection, vector, SIMILARITY_THRESHOLD, 5)
-        return [
-            SavedBook(nomination_id, title, author, pages, description)
-            for nomination_id, title, author, pages, description, _score in rows
-        ]
+        return close_to_best([
+            (score, SavedBook(nomination_id, title, author, pages, description))
+            for nomination_id, title, author, pages, description, score in rows
+        ])
+
+    def embed_missing_descriptions(self) -> list[str]:
+        """Store the descriptions of shelf books that have none stored, and return their titles.
+
+        Rows added straight to the database, such as the seed rows, have no embeddings,
+        so search by meaning cannot find them until this runs.
+        """
+        missing = queries.nominations_without_passages(self._connection)
+        for work_id, session_id, title, member_description, open_library_description in missing:
+            self._add_passage(work_id, session_id, "member_saved", member_description)
+            if open_library_description:
+                self._add_passage(work_id, session_id, "open_library", open_library_description)
+        return [title for _work, _session, title, _member, _open_library in missing]
 
     def _work_id(self, record: CatalogRecord) -> int:
         found = queries.find_work_id(self._connection, record.title, record.author)

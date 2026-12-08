@@ -46,7 +46,7 @@ flowchart LR
 | Summary | `app/summary.py` | One call per kept book. A usable Open Library description is rewritten. Otherwise the model may use what it already knows. The card shows that one summary and does not name Open Library. An empty summary stays empty. A death that is the premise may stay. A summary that gives away the ending is left empty, and that does not fail the request. |
 | Save rules | `app/rules/nomination.py` | Reject a blank title or author, a closed meeting, or a second nomination in the same session. A rejection writes nothing. |
 | Store | `app/library.py`, `db/queries.py` | Sessions, searches, works, authors, offerings, nominations, and passages. Postgres is the production store. Tests use a memory store. |
-| Meaning search | `app/embeddings.py`, `app/rules/search.py` | `text-embedding-3-small`, 1536 dimensions. A passage is stored once, when the member saves. The hash covers the model, the text, and where it came from. Cosine similarity below 0.35 is not shown. |
+| Meaning search | `app/embeddings.py`, `app/rules/search.py` | `text-embedding-3-small`, 1536 dimensions. A passage is stored once, when the member saves. The hash covers the model, the text, and where it came from. Cosine similarity below 0.38 is not shown, nor a book more than 0.25 below the best match. |
 | Pages | `app/page.html`, `app/saved.html` | The chat and the nominations screen. |
 
 A book the model names is not stored until Open Library confirms it and the member sees it. Save is the only way a nomination is created. The nominations screen is the list the member reopens. The club's voting app is not in this repository. `post_succeeded` is true when the local save succeeds.
