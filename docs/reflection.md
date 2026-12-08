@@ -34,4 +34,4 @@ Connect the voting app so a member can look up a book the club already nominated
 
 ## Where I still want help
 
-[ASK: where do you want help? My guesses:] How to evaluate open-ended suggestions, since "themes like Brave New World" has many right answers and my expected list was too narrow. How to tell when an LLM judge can be trusted without reading every reply. How to weigh cost and speed between models: Haiku answered in about 6 seconds and Gemini in about 15.
+I would still like help with three things. The first is evaluating open-ended suggestions: "themes like Brave New World" has many right answers, and my expected list was too narrow. The second is knowing when an LLM judge can be trusted without reading every reply. The third is weighing cost and speed between models, since Haiku answered in about 6 seconds and Gemini in about 15.
