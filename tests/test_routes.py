@@ -916,6 +916,23 @@ def test_nomination_search_lists_a_book_once_with_the_saved_description(library)
     assert unrelated.json() == []
 
 
+def test_nomination_search_finds_a_book_by_its_author_or_title(library):
+    client.post("/nominations", json={
+        "title": "Blood Music",
+        "author": "Greg Bear",
+        "member_description": "I couldn't put this down.",
+    })
+    client.post("/nominations", json={
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "member_description": "A ship sinks off the coast of Ireland.",
+    })
+    by_author = client.post("/nominations/search", json={"query": "greg"})
+    assert [book["title"] for book in by_author.json()] == ["Blood Music"]
+    by_title = client.post("/nominations/search", json={"query": "dead wake"})
+    assert [book["title"] for book in by_title.json()] == ["Dead Wake"]
+
+
 def test_inquire_rejects_a_request_ending_with_the_finder(use_model):
     turns = [{"speaker": "finder", "text": "Which book?"}]
     response = client.post("/inquire", json={"path": "find", "turns": turns})

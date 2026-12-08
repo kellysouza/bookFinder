@@ -8,7 +8,13 @@ from psycopg import Connection
 from app.embeddings import Embedder, FakeEmbedder, content_hash
 from app.rules.catalog import CatalogRecord, same_book
 from app.rules.nomination import ALREADY_SAVED, rejection_message
-from app.rules.search import SIMILARITY_THRESHOLD, cosine_similarity, passes_threshold
+from app.rules.search import (
+    SIMILARITY_THRESHOLD,
+    cosine_similarity,
+    matches_name,
+    name_matches_first,
+    passes_threshold,
+)
 from db import queries
 
 
@@ -74,7 +80,7 @@ class FinderStore(Protocol):
         """Return stored descriptions close in meaning to the query."""
 
     def search_nominations(self, query: str) -> list[SavedBook]:
-        """Return the saved nominations close in meaning to the query, nearest first."""
+        """Return the nominations whose title or author has the query, then those close in meaning."""
 
 
 def save_book(store: FinderStore, session_id: int | None, record: CatalogRecord, member_description: str) -> None:
@@ -98,6 +104,11 @@ def _belongs_to(
     if source == "member_typed":
         return session_id is not None and session_id == nominated_session
     return work_id == nominated_work
+
+
+def _by_name(shelf: list[SavedBook], query: str) -> list[SavedBook]:
+    """Return the books on the shelf whose title or author has the query, oldest first."""
+    return [book for book in shelf if matches_name(query, book.title, book.author)]
 
 
 class MemoryLibrary:
@@ -185,6 +196,9 @@ class MemoryLibrary:
     def search_nominations(self, query: str) -> list[SavedBook]:
         if not query.strip():
             return []
+        return name_matches_first(_by_name(self.nominations(), query), self._by_meaning(query))
+
+    def _by_meaning(self, query: str) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
         scored: list[tuple[float, SavedBook]] = []
         for (_id, session_id, work_id, _description), book in zip(self._nominations, self.nominations(), strict=True):
@@ -278,6 +292,9 @@ class PostgresLibrary:
     def search_nominations(self, query: str) -> list[SavedBook]:
         if not query.strip():
             return []
+        return name_matches_first(_by_name(self.nominations(), query), self._by_meaning(query))
+
+    def _by_meaning(self, query: str) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
         rows = queries.similar_nominations(self._connection, vector, SIMILARITY_THRESHOLD, 5)
         return [
