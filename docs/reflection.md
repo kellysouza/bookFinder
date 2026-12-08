@@ -8,7 +8,7 @@ We believed it at first. My partner was really excited, and we started reading a
 
 To find out why, the coding agent replayed our conversation on my Mac, and we found the problem in the Logfire logs. The finder gave the model only the short snippet a search engine shows for each web page. On that page the snippet was the question, and the answer naming *The Seventh Tower* was about 4,000 characters further down. The model had read a description of the book and attached it to a guess.
 
-The coding agent made the fixes. The model now reads the text of the top three pages, not only the snippets, and may search again. It is told that on a question page the book is the one the answers name. It also turned his memory into evaluation case 17.
+To fix it, the coding agent changed the finder so the model reads the text of the top three pages, not only the snippets, and may search again. It is told that on a question page the book is the one the answers name. It also turned his memory into evaluation case 17.
 
 My part was catching the mistake, tracing the source, and pushing for citations. The finder shows each suggested book as a card with its title, author, and summary. I asked that a card link the web page that led to it, and that one page with several good answers could give several cards. Then I tested the live site again. *The Fall*, the first book of *The Seventh Tower*, came back on my first message. But the card had no "Found via" link. The check only kept a link when the model copied the exact address, so the agent fixed that. Then the card linked a Collider ranking of 1990s books that never mentions it, and I caught that too. Now a page is linked only when it names the book, by the author's full name or by the title with the author's surname.
 
