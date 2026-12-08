@@ -881,11 +881,11 @@ def test_a_blank_description_is_not_saved(use_model, library):
     assert library.nominations() == []
 
 
-def test_the_form_starts_empty_with_the_summary_for_reference():
+def test_the_description_box_starts_with_the_summary_to_keep_or_rewrite():
     page = client.get("/").text
-    assert 'id="nomination-reference"' in page
-    assert "in your own words" in page
-    assert 'querySelector("#nomination-summary").value = "";' in page
+    assert 'id="nomination-reference"' not in page
+    assert "keep this summary or write your own" in page
+    assert 'querySelector("#nomination-summary").value = book.summary || "";' in page
 
 
 def test_traces_are_flushed_when_the_app_stops(monkeypatch):
