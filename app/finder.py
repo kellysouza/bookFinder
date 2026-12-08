@@ -22,6 +22,7 @@ from app.rules.catalog import (
     names_hit,
     open_library_url,
     reply_for_cards,
+    reply_without_cards,
     summary_source_name,
 )
 from app.rules.conversation import MAX_BOOKS
@@ -158,8 +159,9 @@ async def prepare(
     _log_cleaned(found.books, usable, books)
     chosen = kept_hits(books, deps.hits)
     if not chosen:
-        reply = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
-        logfire.info("No cards; asking the member for more: {reply}", reply=reply)
+        ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
+        reply = reply_without_cards(found.reply, [book.title for book in found.books], ask)
+        logfire.info("No new cards; reply: {reply}", reply=reply, model_reply=found.reply)
         return InquireResult(reply=reply, books=[], session_id=session_id)
     await report(found_options(len(chosen)))
     records = await asyncio.gather(*[

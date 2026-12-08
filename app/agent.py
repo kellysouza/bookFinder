@@ -160,6 +160,10 @@ HARNESS_INSTRUCTIONS = (
     "When the member also says what kind of book it is, such as a genre, a theme, or a setting, "
     "put that in the same phrase too, for example: glass cozy fantasy novel. "
     "Use the pages to learn the real title and author. "
+    "A question page or forum thread often repeats the member's memory: the book is the one its answers name, "
+    "not one you guess. Tie what a page says only to the book that page names. "
+    "When the member asks where something came from, name the site of the page you used. "
+    "A page from an earlier turn is gone: say so, and search again if it helps. "
     "Open Library is the lookup once you know a title, an author, or both. "
     "Send a subject only with a title or an author. "
     "A title word alone is not a title: do not search Open Library by the bare title word and name what comes back. "
@@ -172,6 +176,7 @@ HARNESS_INSTRUCTIONS = (
     "When no record fits the kind of book the member described, name no book and ask for another detail. "
     "Look a title up in Open Library before you name it, including one you only saw on the web. "
     "The books shown now are already on the page. Find different ones. "
+    "When the member names a series, the first card is the series' first book. "
     "Name at most three books. Use at most the number of searches you are given, "
     "and keep one for the Open Library lookup of the book you mean to name. "
     "When a search says none are left, answer from the records you already have. "
@@ -348,7 +353,7 @@ async def search_web(
     outcome = "books came back" if hits else "nothing matched"
     _remember(deps, words, outcome)
     _log_web(words, why, hits, outcome)
-    return [{"title": hit.title, "snippet": hit.snippet} for hit in hits]
+    return [{"title": hit.title, "site": hit.url, "snippet": hit.snippet} for hit in hits]
 
 
 def _log_web(query: str, why: str, hits: list[SearchHit], outcome: str) -> None:
@@ -444,4 +449,6 @@ async def run_harness(
         )
         _log_choices(named, kept)
         reply = reply_for_cards(result.output.reply, [book.title for book in named], [book.title for book in kept])
+        if named and not kept:
+            reply = ""
         return FinderAnswer(reply=reply, books=kept)

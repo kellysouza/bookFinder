@@ -149,6 +149,18 @@ def same_book(title: str, author: str, other_title: str, other_author: str) -> b
     return _titles_match(title, other_title) and _authors_match(author, other_author)
 
 
+def reply_without_cards(reply: str, named_titles: list[str], ask_for_more: str) -> str:
+    """Return the reply for a turn with no card.
+
+    When the model named no book, its own reply answers the member, such as a question about
+    an earlier card. When it named a book that was dropped, or wrote nothing, the ask-for-more
+    line is shown instead, so the reply never offers a book that is not on the page.
+    """
+    if named_titles or not reply.strip():
+        return ask_for_more
+    return reply
+
+
 def reply_for_cards(reply: str, named_titles: list[str], kept_titles: list[str]) -> str:
     """Return a reply that names only the cards that will be shown.
 

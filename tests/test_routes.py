@@ -820,3 +820,18 @@ def test_inquire_answers_502_when_the_model_output_never_validates(use_model):
     response = client.post("/inquire", json={"path": "find", "turns": turns})
     assert response.status_code == 502
     assert response.json() == {"detail": "The book finder model is unavailable."}
+
+
+def test_a_follow_up_with_no_new_book_shows_the_model_reply(use_model):
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    reply = "I read that on a Stack Exchange question about colored tower levels."
+    use_model(answers({"reply": reply, "books": []}))
+    turns = [
+        {"speaker": "member", "text": "a 90s book with magic tied to colored gems"},
+        {"speaker": "finder", "text": "Here is The Seventh Tower."},
+        {"speaker": "member", "text": "do you have a source for this?"},
+    ]
+    response = client.post("/inquire", json={"path": "suggest", "turns": turns, "books": []})
+    assert response.status_code == 200
+    assert response.json()["books"] == []
+    assert response.json()["reply"] == reply
