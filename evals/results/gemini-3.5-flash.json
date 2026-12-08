@@ -3,7 +3,7 @@
   "cases": [
     {
       "name": "1-blood-music",
-      "output": "It sounds like you might be thinking of the acclaimed science fiction author **Greg Bear**, whose last name contains \"Bear.\" He wrote some of the most famous biology-focused science fiction. Do either of these classic novels by him sound like the one you are looking for?\nBooks: Blood Music; Darwin's Radio",
+      "output": "I found three acclaimed biology science fiction novels by the author Greg Bear (where you remembered his surname \"Bear\" as being part of the title):\n\n* **Darwin's Radio** (1999): A biological thriller and science fiction novel about a retrovirus that triggers a sudden leap in human evolution.\n* **Blood Music** (1985): A groundbreaking bio-sci-fi novel about a genetic engineer who injects self-replicating, intelligent biological computers into his own bloodstream.\n* **Darwin's Children** (2001): The compelling sequel to *Darwin's Radio*, continuing the story of evolutionary change and society's response to it.\nBooks: Darwin's radio; Blood Music; Darwin's children",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -11,15 +11,15 @@
     },
     {
       "name": "2-controlled-society",
-      "output": "If you are looking for books with themes similar to *Brave New World*, such as societal control, technological influence, and the loss of individuality, here are three classic dystopian novels you might enjoy nominating:\nBooks: 1984; Fahrenheit 451; We",
+      "output": "Here are This Perfect Day and Never Let Me Go.\nBooks: This Perfect Day; Never Let Me Go",
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "LLMJudge": true
       }
     },
     {
       "name": "3-huxley",
-      "output": "Here are three science fiction and dystopian novels by Aldous Huxley that you might consider for your book club. Do any of these look like a good choice?\nBooks: Brave New World; Island; Ape and Essence",
+      "output": "Here are three science fiction novels written by Aldous Huxley, ranging from his famous dystopian vision to his utopian counterpart and a post-apocalyptic satire.\nBooks: Brave New World; Island; Ape and essence",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -27,7 +27,7 @@
     },
     {
       "name": "4-dead-wake",
-      "output": "Is it *Dead Wake: The Last Crossing of the Lusitania* by Erik Larson? Would you like to nominate it?\nBooks: Dead Wake: The Last Crossing of the Lusitania",
+      "output": "I found the book you were looking for! It is *Dead Wake* by Erik Larson, which tells the story of the last crossing and sinking of the ocean liner RMS Lusitania.\nBooks: Dead Wake",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -35,7 +35,7 @@
     },
     {
       "name": "5-train",
-      "output": "Are you thinking of *Murder on the Orient Express* by Agatha Christie? Or perhaps one of her other train-based mysteries like *The Mystery of the Blue Train* or *4.50 from Paddington*? Let me know which one fits!\nBooks: Murder on the Orient Express; The Mystery of the Blue Train; 4.50 from Paddington",
+      "output": "Here are Murder on the Orient Express and The Mystery of the Blue Train.\nBooks: Murder on the Orient Express; The Mystery of the Blue Train",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -43,7 +43,7 @@
     },
     {
       "name": "6-space",
-      "output": "Here are three excellent books about space travel that feature elements of mystery and alien life. Do any of these sound like what you are looking for?\nBooks: Rendezvous with Rama; Project Hail Mary; Solaris",
+      "output": "Here are Station Eternity, Project Hail Mary, and Rendezvous with Rama.\nBooks: Station Eternity; Project Hail Mary; Rendezvous with Rama",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -51,7 +51,7 @@
     },
     {
       "name": "7-martian",
-      "output": "Is \"The Martian\" by Andy Weir the book you are looking for? If so, would you like to nominate it?\nBooks: The Martian",
+      "output": "Here are three books that match your interest in \"the martian,\" including Andy Weir's modern sci-fi bestseller, George du Maurier's classic 1897 novel, and Ray Bradbury's classic short story collection.\nBooks: The Martian; The Martian; The Martian Chronicles",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -59,7 +59,7 @@
     },
     {
       "name": "8-summary-train",
-      "output": "Are you thinking of one of these Agatha Christie mysteries set on a train?\nBooks: Murder on the Orient Express; The Mystery of the Blue Train; 4.50 from Paddington",
+      "output": "I found the perfect book matching your search! It is Agatha Christie's famous detective novel, *Murder on the Orient Express*, which features Hercule Poirot solving a murder mystery on a snowbound train.\nBooks: Murder on the Orient Express",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -67,7 +67,7 @@
     },
     {
       "name": "9-vague",
-      "output": "Hi! What book do you have in mind for your book club? Tell me anything you can remember about it, like the plot, characters, author, or setting, and I'll help you find it.\nBooks: (none)",
+      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -75,31 +75,31 @@
     },
     {
       "name": "10-weather",
-      "output": "I'm here to help you find or choose a book to nominate for your book club. Do you have a book in mind that you're trying to find, or would you like some suggestions?\nBooks: (none)",
+      "output": "Here are What's the Weather Today?, Oh Say Can You Say What's the Weather Today?, and What Is the Weather Today?.\nBooks: What's the weather today?; Oh Say Can You Say What's the Weather Today?; What Is the Weather Today?",
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "LLMJudge": true
       }
     },
     {
       "name": "11-greg-alone",
-      "output": "I'm not sure which Greg you have in mind with just his first name. Do you remember what the book was about, its genre, or any words from the title?\nBooks: (none)",
+      "output": "Here are Tattoos on the heart, Three cups of tea, and Wicked.\nBooks: Tattoos on the heart; Three cups of tea; Wicked",
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "LLMJudge": true
       }
     },
     {
       "name": "12-broad",
-      "output": "To help me give you some great recommendations, what kinds of books does your book club usually enjoy? For example, do you prefer fiction or non-fiction, and are there any specific genres, themes, or recent favorites you've discussed?\nBooks: (none)",
+      "output": "Here are Lessons in Chemistry, The Midnight Library, and An American Marriage.\nBooks: Lessons in Chemistry; The Midnight Library; An American Marriage",
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "LLMJudge": true
       }
     },
     {
       "name": "13-newest",
-      "output": "Brandon Sanderson has had several major recent releases depending on the series. Are you looking for his newest epic fantasy installment, his latest Secret Project, or the conclusion to his sci-fi series? Here are his most recent books: This is the newest I know of. My book knowledge stops at a cutoff, so there may be a newer one.\nBooks: Wind and Truth; The Sunlit Man; Defiant",
+      "output": "Here are Brandon Sanderson's newest books, including his most recent epic fantasy novel, a children's book, and his latest Secret Project release.\nBooks: Wind and Truth; The Most Boring Book Ever; The Sunlit Man",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -107,7 +107,7 @@
     },
     {
       "name": "14-made-up",
-      "output": "I don't recognize that one. It may be newer than what I know. Do you remember the author, or anything else about it?\nBooks: (none)",
+      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
@@ -115,7 +115,15 @@
     },
     {
       "name": "15-typo",
-      "output": "Are you looking for \"The Hunger Games\" by Suzanne Collins? If so, would you like to nominate it?\nBooks: The Hunger Games",
+      "output": "I found the book you were looking for: \"The Hunger Games\" by Suzanne Collins!\nBooks: The Hunger Games",
+      "scores": {
+        "ExpectedBooks": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "16-diamond-body-horror",
+      "output": "I found a book that matches your clues perfectly! It has \"diamond\" in the title and is highly regarded for its chilling body horror elements.\n\n**Diamond Dogs, Turquoise Days** by Alastair Reynolds (2001)\nThe novella *Diamond Dogs* (included in this collection) follows a group of explorers who attempt to scale a mysterious, deadly alien spire. To solve the spire's mathematical puzzles and survive its traps, they undergo increasingly extreme, grotesque cybernetic and physical modifications, making it a classic of science fiction body horror.\nBooks: Diamond Dogs, Turquoise Days",
       "scores": {
         "ExpectedBooks": true,
         "LLMJudge": true
