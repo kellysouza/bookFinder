@@ -1,68 +1,80 @@
 %PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<<
+/F1 2 0 R /F2 3 0 R /F3 4 0 R
+>>
 endobj
 2 0 obj
-<< /Length 1610 >>
-stream
-BT
-/F1 16 Tf
-1 0 0 1 50 740 Tm (Reflection) Tj
-/F1 11 Tf
-1 0 0 1 50 716 Tm (What happened. The evaluation was set up to compare temperature 0) Tj
-/F1 11 Tf
-1 0 0 1 50 701 Tm (with a warmer temperature, on the same fifteen cases. Every case) Tj
-/F1 11 Tf
-1 0 0 1 50 686 Tm (failed before the model wrote a reply. The gateway said) Tj
-/F1 11 Tf
-1 0 0 1 50 671 Tm (claude-haiku-5.5 supports only temperature 1. The coding agent) Tj
-/F1 11 Tf
-1 0 0 1 50 656 Tm (had chosen temperature because the assignment lists it as one) Tj
-/F1 11 Tf
-1 0 0 1 50 641 Tm (factor that can be changed. The error named the parameter, so the) Tj
-/F1 11 Tf
-1 0 0 1 50 626 Tm (second run kept the temperature unset and changed the model to) Tj
-/F1 11 Tf
-1 0 0 1 50 611 Tm (gemini-3.5-flash instead. The code check stayed at 15 of 15.) Tj
-/F1 11 Tf
-1 0 0 1 50 596 Tm (The replies were not the same: the first model twice stated a) Tj
-/F1 11 Tf
-1 0 0 1 50 581 Tm (death the rubric forbids, and the judge passed those replies.) Tj
-/F1 11 Tf
-1 0 0 1 50 566 Tm () Tj
-/F1 11 Tf
-1 0 0 1 50 551 Tm (What this is worth next time. Read the provider error before) Tj
-/F1 11 Tf
-1 0 0 1 50 536 Tm (changing a prompt or a score. A setting the model rejects is not) Tj
-/F1 11 Tf
-1 0 0 1 50 521 Tm (a result. A judge that passes a reply the rubric fails is not) Tj
-/F1 11 Tf
-1 0 0 1 50 506 Tm (ready to be trusted on that rubric. Counting whether the expected) Tj
-/F1 11 Tf
-1 0 0 1 50 491 Tm (title showed up does not need the judge. Deciding when a judge's) Tj
-/F1 11 Tf
-1 0 0 1 50 476 Tm (pass is wrong still needs a person to read the reply.) Tj
-ET
-endstream
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
 endobj
 3 0 obj
-<< /Type /Page /Parent 4 0 R /MediaBox [0 0 612 792] /Contents 2 0 R /Resources << /Font << /F1 1 0 R >> >> >>
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
 endobj
 4 0 obj
-<< /Type /Pages /Count 1 /Kids [3 0 R] >>
+<<
+/BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding /Name /F3 /Subtype /Type1 /Type /Font
+>>
 endobj
 5 0 obj
-<< /Type /Catalog /Pages 4 0 R >>
+<<
+/Contents 9 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
+endobj
+7 0 obj
+<<
+/Author () /CreationDate (D:20261208061543+00'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261208061543+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (\(unspecified\)) /Title (Reflection) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 1 /Kids [ 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2495
+>>
+stream
+Gat=,?#Sc3&q/YE1"_geMq%Di4uW:]$Zq:,gD9OdJ]3&5-!Fb0O]mp*j8SnH),dc1Ao1of+L*55AiOkoS7*0ia3R)$(G4#fC\mkeJeh!_DeX2I]:nmFqK;c!l^L=LH+06udJ`&G^P`lRkORD0Dm4@=>$KCcKr$(IDT1%N[WD++]kqj'NO(jrqCc%PaJSuqT,6YY*ZiUr?d<OZ#E)`*+e`4jWE#`tFe,tP]\m@D4*Wb?I_0"BMrecs(*suBp+V.d=2,iU;a+CPi@<2DCJ3%sN3+Khg7#&9RTprV=\TjuG-lC`%U/Z^UX+toRc:$i-.O>=WC,W=a&sQqZ+iH_4iWfA%qiDhlW@q;b`eo3U:uqsHZ^H"7FQ1Rea3PQm9SV6+8B8]RaQ!K/eG\qs$,2:G:fd'8&tKC%hJ8N9oXVM%G#Bq<L#"&VpQVZ`5G:Vf/PF!.c"Qp_M^Q=XBj2*"['TZj@NO9Fgf6B<Z-gWPZL:IRqSi@lq#\tO%<0MB=*E2PQ2&=<Tt&,Lb/Duj!kl+lAKGd[,rM%S"We_ZoQK:=VGTIUpYkP(cJ'9\DA$*.UqCr*[:i"OKc4hKQ8Kde5k8$_EhY''EICK)_+Q1q@L/CWHK6*gQ3m<a\"SP4D7aE.5=AJpH!EAQ?$H"Z9ru!:f:%UWkG^Mg"Z,F]m[Yc]mg3sX7pjd!PDb>8_k4O<?_HsG1dcUOGO:DpHZ.<.*mJ:ZQq/g&\nhfCTnPW9*Y;+8cgYY)e6:O[5=_.(WZ0U.Md.^'=g]fLS@N#[b=Bf/Nntio=*"<f[RjUMr^Xp^dj5]4050[]o26%E;7n02SZq.0$qji\uM:$RXAR4YiWQ-Zr<7PVhJln1^=-[F&^,=IXME,/REqoJNpY<YZ*NR`+T:CU(e!$\%flEqM=Gt7tHa;WuHoY1\,H]qer5'2speE_`T<E!IXu&eS6#72cZFH?R([^8\&OB?r6obUZML2H\ZoeQ"DC@I03rOpt$X3R2smSJe/"=f4^mK6m&Dsk``&t25Jt^a_CX*Kal<cn4Ng^KuDmW=:B04)A!lL((]aFZEAj.SJ_--*JoZ3b)f::l)Mrh3;oZ&hJF1enn5.%.&Km<>*cOu7'cs5#Pf9QkJ7\[5YiSFLK*6R<OQ@i@b!XJTh*'W9XuK+qK%N*Z'R$spA+RcXJ%3ME&!kB(M<_j!C>.>dQ'8<oD/=*]Ekn=S,k+q4sN+ZR^".f<%"+;^)st68r"mj8a6mrMCKSmbg$mRc2BeUF&(EWYY(^>36M<0KWAaq]7'o9d\u97"#?n)g%\f$j\\7_iCqXAq!3'3!C4Z93#7!+BJ*IX<!thNAlKL%9rQ>kWAg6QO>Aapp/lZ5TLhGRPf*ln0RL$t@r`Lu^\9Vs$.*kY%r"5S:TEYX*u#&CMakCAoHb#ghkq5m'Eh281UmiRS6#e=f^TXW>R_4-[\cH8I?;G'(Q]1731L>foF:Q=1"W2O-bQ]P'Zub6-r!,+9Pi?KO!2Cg:B;B.quI,BL><snGp>.V2l]A##"sl1mHBm&2(B8@7okMrJ3NS)+XflA(+dj3-*p^&cecMeA20Y7A7E`4)4[;l21:/5^22iq$u"jGQIkM>S3U_ti&YT,L*\D`B/8,6?(%QBJ7j<iJEOOVnOKBYq2</cl="[`(`9$Oo"sUAiniX8#QS$T^BDW>lM?l[A$4>.9?L^kmQ/#7oU(rd1-8%[eHs&s8C@jIoXu9R*\2'DJD<gPK>(mH^j@CV;19P^-K`\u^ZJ#GG;"];KObgNfT(U_pSlJaUktS?]SmNT<+cE'Sd]@ljmmkG08%YCS8rI+eJR_([[NG8rnq6S")JL5XTokBW_g6*j`/S0bE!2L:U*hYP=atQS0/r>]kVSVP:cu=$PfR#IK:2,qpkMn8[Ho^;C<,"7\2A,94kGNP0iI1CiNrUK-//-=!)Hj-D';PD'S6m?%#K5s#.*@=^\>p%$atHl1]$5oXP-#XNH;r7qEU!WGs)1J8ZUS6LiT$"*OLp!4OC2^>AA2ac+7'b3Ie2diO;4o>O+Mm^2ECMge-4-:H.dQ:*"QSB`ONr7*JHb<8Z'Q%pS:nm.#^3#on`UX;tR]]40sgL?1;oXSXo=RrVul:GX1FVp\Pcg`mi6p!=EKI*\c$aB!o6#rXh_F&$$kBplVHE$NQi3mm?4&;PPokb2plJ.g5``_P(L*ToLq">8@Zi)TWRj4824OLRXa^I.G5\XaYfWuPI4"uR!e#o=h+)[FnG]NN</>7)97C.$pO0_8G7NZ?Sdj6Vf;=9#u=lg"smlK%57+[YP,Sa,05)JV^=.5&Zd5"=5M,1J;oomf#IncR(i21F;SWHoD6]$g?<;7OWg/krDD?6(KAO%:3?N^J(^j3/g=(&.62]]B[R/:lL@epCbC*YuW\g[^>CQ%C3k0f7YnQijNZdI1nc6bp]f[TWYSC"hAe*%=V[:P9#iDAEq#qfSWPLO-'8mETkWP$+0!H:&*P)^[Il^Zoo4(!IS6&BpeF`3p3rr>KGB@-~>endstream
 endobj
 xref
-0 6
+0 10
 0000000000 65535 f 
-0000000009 00000 n 
-0000000079 00000 n 
-0000001741 00000 n 
-0000001867 00000 n 
-0000001924 00000 n 
-trailer << /Size 6 /Root 5 0 R >>
+0000000061 00000 n 
+0000000112 00000 n 
+0000000219 00000 n 
+0000000331 00000 n 
+0000000446 00000 n 
+0000000639 00000 n 
+0000000707 00000 n 
+0000000971 00000 n 
+0000001030 00000 n 
+trailer
+<<
+/ID 
+[<84fa8e66d2e723b08e3710cb9385396c><84fa8e66d2e723b08e3710cb9385396c>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 10
+>>
 startxref
-1973
+3616
 %%EOF
