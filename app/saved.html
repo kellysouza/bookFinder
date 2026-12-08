@@ -71,6 +71,17 @@
         margin: 0 0 8px;
         padding: 7px 11px;
       }
+      .card-actions {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .card-actions button { font-size: 12px; padding: 4px 11px; }
+      button.quiet { background: #fff; border: 1px solid #c9ccd4; color: #333; }
+      button.danger { background: #c62828; }
+      .card-note { color: #b00020; font-size: 13px; }
     </style>
   </head>
   <body>
@@ -116,6 +127,70 @@
         return `${head} ${book.member_description}`.trim();
       }
 
+      function actionButton(text, className, onClick) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = className;
+        button.textContent = text;
+        button.addEventListener("click", onClick);
+        return button;
+      }
+
+      function showDeleteButton(actions, book) {
+        actions.replaceChildren(actionButton("Delete", "quiet", () => askToDelete(actions, book)));
+      }
+
+      function askToDelete(actions, book) {
+        const question = document.createElement("span");
+        question.textContent = "Delete this nomination?";
+        actions.replaceChildren(
+          question,
+          actionButton("Yes, delete", "danger", () => deleteNomination(actions, book)),
+          actionButton("Cancel", "quiet", () => showDeleteButton(actions, book)),
+        );
+      }
+
+      async function deleteNomination(actions, book) {
+        for (const button of actions.querySelectorAll("button")) {
+          button.disabled = true;
+        }
+        try {
+          const response = await fetch(`/nominations/${book.id}`, { method: "DELETE" });
+          if (response.ok || response.status === 404) {
+            savedBooks = savedBooks.filter((saved) => saved.id !== book.id);
+            const card = actions.closest(".card");
+            const list = card.parentElement;
+            card.remove();
+            if (list.querySelector(".card") === null) {
+              list.textContent = "No books have been saved yet.";
+            }
+            return;
+          }
+        } catch {
+          // Fall through to the message below.
+        }
+        showDeleteButton(actions, book);
+        const note = document.createElement("span");
+        note.className = "card-note";
+        note.textContent = "The nomination could not be deleted. Try again.";
+        actions.append(note);
+      }
+
+      function nominationCard(book) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const line = document.createElement("div");
+        line.textContent = nominationLine(book);
+        card.append(line);
+        if (book.id != null) {
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+          showDeleteButton(actions, book);
+          card.append(actions);
+        }
+        return card;
+      }
+
       async function loadNominations() {
         const list = document.querySelector("#saved-list");
         showStatus("Loading nominations");
@@ -134,10 +209,7 @@
             return;
           }
           for (const book of saved) {
-            const card = document.createElement("div");
-            card.className = "card";
-            card.textContent = nominationLine(book);
-            list.append(card);
+            list.append(nominationCard(book));
           }
         } catch {
           clearStatus(list);
@@ -153,10 +225,7 @@
           return;
         }
         for (const book of books) {
-          const card = document.createElement("div");
-          card.className = "card";
-          card.textContent = nominationLine(book);
-          list.append(card);
+          list.append(nominationCard(book));
         }
       }
 
@@ -206,7 +275,11 @@
           const nominations = hits.filter((hit) => hit.source === "member_saved" && hit.title);
           showBooks(nominations.map((hit) => {
             const known = savedBooks.find((book) => book.title === hit.title) || {};
+            const exact = savedBooks.find(
+              (book) => book.title === hit.title && book.member_description === hit.body,
+            );
             return {
+              id: exact ? exact.id : null,
               title: hit.title,
               author: known.author || "",
               page_count: known.page_count == null ? null : known.page_count,

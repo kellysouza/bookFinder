@@ -22,8 +22,9 @@ class SaveRejected(Exception):
 
 @dataclass(frozen=True)
 class SavedBook:
-    """One nomination the member can reopen."""
+    """One nomination the member can reopen, or delete by its id."""
 
+    id: int
     title: str
     author: str
     page_count: int | None
@@ -66,6 +67,9 @@ class FinderStore(Protocol):
     def nominations(self) -> list[SavedBook]:
         """Return the saved nominations, oldest first."""
 
+    def delete_nomination(self, nomination_id: int) -> bool:
+        """Delete one nomination and its saved description. Return False when it is not stored."""
+
     def search(self, query: str) -> list[PassageHit]:
         """Return stored descriptions close in meaning to the query."""
 
@@ -90,7 +94,8 @@ class MemoryLibrary:
         self.sessions: list[str] = []
         self.searches: list[tuple[int, str, str]] = []
         self.works: list[CatalogRecord] = []
-        self._nominations: list[tuple[int | None, int, str]] = []
+        self._nominations: list[tuple[int, int | None, int, str]] = []
+        self._next_nomination = 1
         self._passages: list[tuple[list[float], str, str, str | None]] = []
         self._hashes: set[str] = set()
 
@@ -117,10 +122,11 @@ class MemoryLibrary:
     def save_nomination(
         self, session_id: int | None, record: CatalogRecord, member_description: str
     ) -> None:
-        if session_id is not None and any(saved == session_id for saved, _, _ in self._nominations):
+        if session_id is not None and any(saved == session_id for _, saved, _, _ in self._nominations):
             raise SaveRejected(ALREADY_SAVED)
         work_id = self._work_id(record)
-        self._nominations.append((session_id, work_id, member_description))
+        self._nominations.append((self._next_nomination, session_id, work_id, member_description))
+        self._next_nomination += 1
         self._add_passage(work_id, session_id, "member_saved", member_description, record.title)
         if record.description:
             self._add_passage(work_id, session_id, "open_library", record.description, record.title)
@@ -129,12 +135,25 @@ class MemoryLibrary:
 
     def nominations(self) -> list[SavedBook]:
         saved: list[SavedBook] = []
-        for _session, work_id, description in self._nominations:
+        for nomination_id, _session, work_id, description in self._nominations:
             record = self.works[work_id - 1]
             saved.append(
-                SavedBook(record.title, record.author, record.page_count, description)
+                SavedBook(nomination_id, record.title, record.author, record.page_count, description)
             )
         return saved
+
+    def delete_nomination(self, nomination_id: int) -> bool:
+        for stored in self._nominations:
+            if stored[0] == nomination_id:
+                self._nominations.remove(stored)
+                title = self.works[stored[2] - 1].title
+                self._passages = [
+                    passage
+                    for passage in self._passages
+                    if not (passage[2] == "member_saved" and passage[1] == stored[3] and passage[3] == title)
+                ]
+                return True
+        return False
 
     def search(self, query: str) -> list[PassageHit]:
         if not query.strip():
@@ -211,9 +230,12 @@ class PostgresLibrary:
 
     def nominations(self) -> list[SavedBook]:
         return [
-            SavedBook(title, author, pages, description)
-            for title, author, pages, description in queries.list_nominations(self._connection)
+            SavedBook(nomination_id, title, author, pages, description)
+            for nomination_id, title, author, pages, description in queries.list_nominations(self._connection)
         ]
+
+    def delete_nomination(self, nomination_id: int) -> bool:
+        return queries.delete_nomination(self._connection, nomination_id)
 
     def search(self, query: str) -> list[PassageHit]:
         if not query.strip():

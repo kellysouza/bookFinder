@@ -87,7 +87,7 @@ def test_a_saved_nomination_is_listed_and_a_closed_meeting_does_not_add_another(
     session_id = store.begin_session("a ship sinks, the author is erik larson")
     store.save_nomination(session_id, record, description)
     saved = [book for book in store.nominations() if book.member_description == description]
-    assert saved == [SavedBook("Dead Wake", "Erik Larson", 448, description)]
+    assert saved == [SavedBook(saved[0].id, "Dead Wake", "Erik Larson", 448, description)]
     connection.execute("UPDATE meeting SET accepting_nominations = false WHERE id = 1")
     before = store.nominations()
     with pytest.raises(SaveRejected, match=CLOSED_MEETING):
@@ -98,6 +98,27 @@ def test_a_saved_nomination_is_listed_and_a_closed_meeting_does_not_add_another(
             "A different book.",
         )
     assert store.nominations() == before
+
+
+def test_deleting_a_nomination_removes_its_saved_description_and_keeps_the_book(
+    connection: Connection,
+):
+    register_vector(connection)
+    store = PostgresLibrary(connection, FakeEmbedder())
+    description = "Query test description to delete, not the seed row."
+    record = CatalogRecord("Dead Wake", "Erik Larson", 2015, 448, None, None)
+    session_id = store.begin_session("delete test session")
+    store.save_nomination(session_id, record, description)
+    saved = [book for book in store.nominations() if book.member_description == description]
+    assert store.delete_nomination(saved[0].id)
+    assert not any(book.member_description == description for book in store.nominations())
+    assert connection.execute(
+        "SELECT count(*) FROM passages WHERE source = 'member_saved' AND body = %s", (description,)
+    ).fetchone() == (0,)
+    assert connection.execute(
+        "SELECT count(*) FROM works WHERE title = 'Dead Wake'"
+    ).fetchone() != (0,)
+    assert not store.delete_nomination(saved[0].id)
 
 
 def test_pgvector_returns_a_related_description_and_hides_an_unrelated_one(

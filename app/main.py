@@ -204,6 +204,16 @@ def create_nomination(
     return {"ok": True}
 
 
+@app.delete("/nominations/{nomination_id}")
+def delete_nomination(
+    nomination_id: int, store: Annotated[PostgresLibrary, Depends(get_store)]
+) -> dict[str, bool]:
+    """Delete one nomination, or 404 when no nomination has this id."""
+    if not store.delete_nomination(nomination_id):
+        raise HTTPException(status_code=404, detail="That nomination is not on the list.")
+    return {"ok": True}
+
+
 @app.post("/similar")
 def similar(
     body: SearchRequest, store: Annotated[PostgresLibrary, Depends(get_store)]

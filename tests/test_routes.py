@@ -284,6 +284,45 @@ def test_the_nominations_list_is_its_own_screen():
     assert "Your message" not in page
 
 
+def test_the_nominations_list_asks_before_deleting():
+    page = client.get("/saved").text
+    assert "Delete this nomination?" in page
+    assert "Yes, delete" in page
+    assert "Cancel" in page
+    assert 'method: "DELETE"' in page
+
+
+def test_deleting_a_nomination_removes_it_from_the_list_and_from_search(library):
+    for title, description in (
+        ("Dead Wake", "The club should read how that ship went down."),
+        ("Blood Music", "Cells that think for themselves remake a scientist."),
+    ):
+        client.post("/nominations", json={
+            "title": title,
+            "author": "Erik Larson" if title == "Dead Wake" else "Greg Bear",
+            "member_description": description,
+        })
+    listed = client.get("/nominations").json()
+    dead_wake = next(book for book in listed if book["title"] == "Dead Wake")
+    deleted = client.delete(f"/nominations/{dead_wake['id']}")
+    assert deleted.status_code == 200
+    assert [book["title"] for book in client.get("/nominations").json()] == ["Blood Music"]
+    assert not any(
+        hit.source == "member_saved"
+        for hit in library.search("The club should read how that ship went down.")
+    )
+    assert any(
+        hit.source == "member_saved"
+        for hit in library.search("Cells that think for themselves remake a scientist.")
+    )
+
+
+def test_deleting_a_nomination_that_is_not_stored_is_a_404(library):
+    response = client.delete("/nominations/99")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "That nomination is not on the list."
+
+
 def test_terraform_keeps_both_when_the_model_keeps_both(use_model):
     fiction = CatalogHit(
         "The Terraformers", "Annalee Newitz", 2023, ("Science fiction",), 338, None, "/works/OL1W"
@@ -437,6 +476,7 @@ def test_saving_dead_wake_adds_it_to_the_nomination_list(use_model):
     listed = client.get("/nominations")
     assert listed.status_code == 200
     assert listed.json() == [{
+        "id": 1,
         "title": "Dead Wake",
         "author": "Erik Larson",
         "page_count": 448,
@@ -784,6 +824,7 @@ def test_a_closed_meeting_keeps_the_saved_list_and_reports_the_error(use_model, 
     assert rejected.json()["detail"] == CLOSED_MEETING
     listed = client.get("/nominations").json()
     assert listed == [{
+        "id": 1,
         "title": "Dead Wake",
         "author": "Erik Larson",
         "page_count": 448,
