@@ -20,6 +20,7 @@ from app.agent import (
     run_harness,
     search_open_library,
     search_web,
+    with_read_page,
 )
 from app.openlibrary import CatalogUnavailable
 from app.rules.catalog import CatalogHit
@@ -392,3 +393,10 @@ async def test_the_last_search_is_kept_for_open_library():
     await run_harness(request_with(member("diamond, body horror")), FunctionModel(_web_then_web), deps, limit=2)
     assert web.calls == 1
     assert deps.searches == 1
+
+
+def test_a_page_the_search_returned_is_kept_and_an_invented_one_is_dropped():
+    page = "https://scifi.stackexchange.com/questions/263843"
+    book = BookOption(title="The Seventh Tower", author="Garth Nix", year=2000, reason="r", found_via=page)
+    assert with_read_page(book, [page]).found_via == page
+    assert with_read_page(book, ["https://example.com/other"]).found_via is None

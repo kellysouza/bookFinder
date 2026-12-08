@@ -3,7 +3,7 @@
 import asyncio
 import os
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, Protocol, Self
 
 import logfire
@@ -61,6 +61,10 @@ class BookOption(BaseModel):
     author: str
     year: int | None
     reason: str
+    found_via: str | None = Field(
+        default=None,
+        description="The site of the web page from this turn that led you to this book, exactly as the search gave it.",
+    )
 
 
 class FinderRequest(BaseModel):
@@ -162,6 +166,7 @@ HARNESS_INSTRUCTIONS = (
     "Use the pages to learn the real title and author. "
     "A question page or forum thread often repeats the member's memory: the book is the one its answers name, "
     "not one you guess. Tie what a page says only to the book that page names. "
+    "When a web page led you to a book, set that book's found_via to the page's site. "
     "When the member asks where something came from, name the site of the page you used. "
     "A page from an earlier turn is gone: say so, and search again if it helps. "
     "Open Library is the lookup once you know a title, an author, or both. "
@@ -199,6 +204,7 @@ class SearchDeps:
     report: Progress
     limit: int = 5
     searches: int = 0
+    pages: list[str] = field(default_factory=list)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -352,6 +358,7 @@ async def search_web(
         return {"error": error.outcome}
     outcome = "books came back" if hits else "nothing matched"
     _remember(deps, words, outcome)
+    deps.pages.extend(hit.url for hit in hits)
     _log_web(words, why, hits, outcome)
     return [{"title": hit.title, "site": hit.url, "snippet": hit.snippet} for hit in hits]
 
@@ -398,11 +405,25 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
     return kept
 
 
+def with_read_page(book: BookOption, pages: list[str]) -> BookOption:
+    """Keep the book's web page only when the web search returned that page this turn."""
+    if book.found_via is None or book.found_via in pages:
+        return book
+    logfire.info("Dropped the page for {title}: the search did not return {page}", title=book.title, page=book.found_via)
+    return book.model_copy(update={"found_via": None})
+
+
 def _log_choices(named: list[BookOption], kept: list[BookOption]) -> None:
     """Record each book the model named, its reason, and whether it became a card."""
     for book in named:
         if book in kept:
-            logfire.info("Model kept {title} by {author}", title=book.title, author=book.author, reason=book.reason)
+            logfire.info(
+                "Model kept {title} by {author}",
+                title=book.title,
+                author=book.author,
+                reason=book.reason,
+                found_via=book.found_via or "",
+            )
         else:
             logfire.info(
                 "Dropped {title} by {author}: Open Library did not return it this turn",
@@ -441,7 +462,7 @@ async def run_harness(
             )
             return FinderAnswer(reply=reply_for_cards("", titles, titles), books=books)
         named = result.output.books
-        kept = _kept_books(named, deps.hits)
+        kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
         logfire.info(
             "Model answered after {searches} searches: {reply}",
             searches=deps.searches,

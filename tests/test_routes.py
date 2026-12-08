@@ -370,6 +370,8 @@ def test_inquire_returns_the_reply_and_cleaned_books(use_model):
         "summary_source": "open_library",
         "source_label": "Summary rewritten from the Open Library description.",
         "open_library_url": "https://openlibrary.org/works/OL27448W",
+        "found_via_url": None,
+        "found_via_site": None,
     }]
 
 

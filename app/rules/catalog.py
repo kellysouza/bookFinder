@@ -3,6 +3,7 @@
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from app.rules.books import NamedBook, same_named_book
 from app.rules.conversation import MAX_BOOKS, MAX_FINDER_REPLY_CHARS
@@ -233,6 +234,25 @@ def open_library_url(work_key: str | None) -> str | None:
     if work_key is None or re.fullmatch(r"/works/OL\d+W", work_key) is None:
         return None
     return OPEN_LIBRARY_SITE + work_key
+
+
+def web_page_url(url: str | None) -> str | None:
+    """Return a web page address the card may link to: http or https with a host, or None."""
+    if url is None:
+        return None
+    parts = urlsplit(url.strip())
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    return url.strip()
+
+
+def web_page_site(url: str | None) -> str | None:
+    """Return the site name shown for a web page, such as scifi.stackexchange.com."""
+    checked = web_page_url(url)
+    if checked is None:
+        return None
+    host = urlsplit(checked).hostname or ""
+    return host.removeprefix("www.")
 
 
 class _Named:
