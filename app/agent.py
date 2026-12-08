@@ -471,13 +471,14 @@ def with_read_page(book: BookOption, pages: list[SearchHit]) -> BookOption:
 def _log_choices(named: list[BookOption], kept: list[BookOption]) -> None:
     """Record each book the model named, its reason, and whether it became a card."""
     for book in named:
-        if book in kept:
+        card = next((each for each in kept if (each.title, each.author) == (book.title, book.author)), None)
+        if card is not None:
             logfire.info(
                 "Model kept {title} by {author}",
                 title=book.title,
                 author=book.author,
                 reason=book.reason,
-                found_via=book.found_via or "",
+                found_via=card.found_via or "",
             )
         else:
             logfire.info(

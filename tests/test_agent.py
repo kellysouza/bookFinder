@@ -486,3 +486,23 @@ def test_a_book_with_no_page_links_the_first_page_that_names_it():
     ]
     assert with_read_page(book, pages).found_via == page
     assert with_read_page(book, pages[:1]).found_via is None
+
+
+async def test_a_kept_book_whose_page_was_replaced_is_logged_as_kept(monkeypatch):
+    logged: list[str] = []
+
+    def info(message: str, **fields: object) -> None:
+        logged.append(message)
+
+    monkeypatch.setattr("app.agent.logfire.info", info)
+    deps, _store = _deps(_Catalog([_terraform()]))
+    output = {
+        "reply": "Here is one.",
+        "books": [{
+            "title": "The Terraformers", "author": "Annalee Newitz", "year": 2023,
+            "reason": "Fits.", "found_via": "example.com",
+        }],
+    }
+    await run_harness(request_with(member("terraform")), _search_then_answer(output), deps)
+    assert "Model kept {title} by {author}" in logged
+    assert not any(message.startswith("Dropped {title} by {author}") for message in logged)
