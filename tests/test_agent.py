@@ -553,3 +553,53 @@ def test_the_instructions_say_what_to_do_with_genres_alone():
     text = HARNESS_INSTRUCTIONS.casefold()
     assert "on the suggest path the member wants ideas" in text
     assert "search the web for well-loved books" in text
+
+
+def _seven_suns() -> CatalogHit:
+    return CatalogHit("Hidden Empires", "Kevin J. Anderson", 2002, ("Science fiction",), None, None, None)
+
+
+def _hidden_empire(reason: str = "The war with the hydrogues you remembered.") -> dict[str, object]:
+    return {"title": "Hidden Empire", "author": "Kevin J. Anderson", "year": 2002, "reason": reason}
+
+
+REMEMBERED_ORDER = "Thanks for catching that. A Darkness Forged in Fire is the first book in the series."
+
+
+async def test_a_series_order_from_memory_is_sent_back_once():
+    deps, _store = _deps(_Catalog([_seven_suns()]))
+    model, asked = _answers(
+        {"reply": REMEMBERED_ORDER, "books": [_hidden_empire()]},
+        {"reply": "Thanks for catching that. Here is Hidden Empire.", "books": [_hidden_empire()]},
+    )
+    result = await run_harness(request_with(member("Darkness Forged in Fire is not part of the series")), model, deps)
+    assert asked[0] == 2
+    assert result.reply == "Thanks for catching that. Here is Hidden Empire."
+
+
+async def test_a_series_order_still_unbacked_after_the_rewrite_is_removed():
+    deps, _store = _deps(_Catalog([_seven_suns()]))
+    model, asked = _answers(
+        {"reply": REMEMBERED_ORDER, "books": [_hidden_empire("This is the second book in the saga. It has hydrogues.")]}
+    )
+    result = await run_harness(request_with(member("whats the 2nd book in the series")), model, deps)
+    assert asked[0] == 2
+    assert result.reply == "Thanks for catching that."
+    assert result.books[0].reason == "It has hydrogues."
+
+
+async def test_a_series_order_a_page_from_this_turn_states_is_kept():
+    deps, _store = _deps(_Catalog([_seven_suns()]))
+    deps.pages = [SearchHit("Seven Suns in order", "https://example.com/order", "Hidden Empire is book 1.")]
+    reply = "Hidden Empire is the first book in the series."
+    model, asked = _answers({"reply": reply, "books": [_hidden_empire()]})
+    result = await run_harness(request_with(member("which comes first?")), model, deps)
+    assert asked[0] == 1
+    assert result.reply == reply
+
+
+def test_the_instructions_keep_series_order_to_a_page_and_take_corrections():
+    text = HARNESS_INSTRUCTIONS.casefold()
+    assert "only when a web page from this turn says so" in text
+    assert "your memory of a series is not a source" in text
+    assert "believe them over your memory" in text

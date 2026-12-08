@@ -38,6 +38,7 @@ from app.rules.conversation import (
     search_step_limit,
 )
 from app.rules.progress import searching_for
+from app.rules.series import unbacked_series_order, without_series_order
 from app.rules.web import (
     PAGES_WITH_TEXT,
     SearchHit,
@@ -212,7 +213,14 @@ HARNESS_INSTRUCTIONS = (
     "but you may talk about a shown book when the member asks about it. "
     "When the member's latest line is a title, look that title up in Open Library first. "
     "Members misremember dates by several years; a near date is not a reason to doubt a book. "
-    "When the member names a series, the first card is the series' first book. "
+    "When the member names a series, the first card is the series' first book, as a page from this turn names it. "
+    "Say which book is first, second, or next in a series only when a web page from this turn says so. "
+    "Your memory of a series is not a source: search the web for the series in order, "
+    "such as: Saga of Seven Suns books in order. "
+    "A lookup that returns nothing for a title and author means one of them is wrong: do not name that book. "
+    "Do not say a page or a list told you something unless one from this turn did. "
+    "When the member says you got something wrong, believe them over your memory: "
+    "say plainly what was wrong, do not repeat it, and check the fix with a search before you state it. "
     "Name at most three books. Use at most the number of searches you are given, "
     "and keep one for the Open Library lookup of the book you mean to name. "
     "When a search says none are left, answer from the records you already have. "
@@ -272,6 +280,8 @@ def check_harness_reply(ctx: RunContext[SearchDeps], output: FinderAnswer) -> Fi
     missing = _card_note(ctx.deps, output)
     if missing:
         raise ModelRetry(missing)
+    if unbacked_series_order(_said(output), ctx.deps.pages):
+        raise ModelRetry(SERIES_ORDER_NOTE)
     if _too_long(output):
         raise ModelRetry(
             f"Keep the reply under {MAX_HARNESS_REPLY_CHARS} characters"
@@ -295,6 +305,29 @@ def _card_note(deps: SearchDeps, output: FinderAnswer) -> str:
             "Look the book up in Open Library and put it in books, or do not say a book is shown."
         )
     return ""
+
+
+SERIES_ORDER_NOTE = (
+    "Your reply or a reason says where a book falls in a series, but no web page from this turn says so. "
+    "Your memory is not a source. Search the web for the series in order and state only what a page says, "
+    "or leave the order out."
+)
+
+
+def _said(output: FinderAnswer) -> list[str]:
+    """Return the reply and every reason: the text the member reads."""
+    return [output.reply, *(book.reason for book in output.books)]
+
+
+def _without_unbacked_order(output: FinderAnswer, deps: SearchDeps) -> FinderAnswer:
+    """Remove series-order sentences no page from this turn backs, after the one rewrite."""
+    if not unbacked_series_order(_said(output), deps.pages):
+        return output
+    logfire.warn("Series order with no page behind it removed: {reply}", reply=output.reply)
+    books = [
+        book.model_copy(update={"reason": without_series_order(book.reason)}) for book in output.books
+    ]
+    return FinderAnswer(reply=without_series_order(output.reply), books=books)
 
 
 def _too_long(output: FinderAnswer) -> bool:
@@ -554,16 +587,17 @@ async def run_harness(
                 titles=" | ".join(titles),
             )
             return FinderAnswer(reply=reply_for_cards("", titles, titles), books=books)
-        named = result.output.books
-        kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
         logfire.info(
             "Model answered after {searches} searches: {reply}",
             searches=deps.searches,
             reply=result.output.reply,
         )
+        output = _without_unbacked_order(result.output, deps)
+        named = output.books
+        kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
         _log_choices(named, kept)
         new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
-        reply = reply_for_cards(result.output.reply, [book.title for book in new], [book.title for book in kept])
+        reply = reply_for_cards(output.reply, [book.title for book in new], [book.title for book in kept])
         if new and not kept:
             reply = ""
         if unbacked_card_claim(reply, [book.title for book in kept], deps.shown):

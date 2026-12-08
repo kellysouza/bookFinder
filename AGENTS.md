@@ -24,6 +24,7 @@ The full proposal is in docs/proposal.md.
   - `app/rules/search.py`: the similarity threshold for search by meaning.
   - `app/rules/web.py`: one page a web search returned.
  - `app/rules/progress.py`: the status lines shown while a search runs.
+  - `app/rules/series.py`: when the finder may say where a book falls in a series.
 - `app/openlibrary.py`: the Open Library HTTP client.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.
 - `app/summary.py`: the summary call.

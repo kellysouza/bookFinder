@@ -181,3 +181,8 @@ def test_a_returned_title_that_is_a_card_is_not_reported():
 
 def test_a_short_common_title_is_not_counted_as_named():
     assert uncarded_titles("It is the one you meant.", ["It"], []) == []
+
+
+def test_a_reply_naming_the_card_by_the_models_shorter_title_is_kept():
+    reply = "You're right, I had that wrong. Hidden Empire comes first in the series."
+    assert reply_for_cards(reply, ["Hidden Empire"], ["Hidden Empires"]) == reply

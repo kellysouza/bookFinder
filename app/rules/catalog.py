@@ -184,9 +184,12 @@ def reply_for_cards(reply: str, named_titles: list[str], kept_titles: list[str])
 
 
 def _listed(title: str, titles: list[str]) -> bool:
-    """Return whether this title is one of the cards, ignoring case and extra spaces."""
-    folded = " ".join(title.casefold().split())
-    return any(" ".join(kept.casefold().split()) == folded for kept in titles)
+    """Return whether this title is one of the cards, ignoring case and spacing, or allowing an added ending.
+
+    The model's "Hidden Empire" is the card Open Library titles "Hidden Empires", the same way a
+    title with its subtitle added still names the record.
+    """
+    return any(_titles_match(title, kept) for kept in titles)
 
 
 def _mentions(reply: str, title: str) -> bool:
