@@ -2,7 +2,7 @@
 
 ## What happened
 
-My partner has been trying to figure out one book for years. So we typed his description into my book finder on the live site, the way a club member would: a children's or YA book from about the 1990s, levels of magic tied to the colors of gems, a tower whose levels were those colors, and a main character who falls to the earth. The finder suggested *Wolf Tower* by Tanith Lee, with a source cited: "It is a YA fantasy, and one web discussion describes a tiered tower where each level corresponds to a color with magic tied to rank."
+My partner has been trying to figure out one book for years. So we typed his description into my book finder on the live site, the way a club member would: a children's or YA book from about the 1990s, levels of magic tied to the colors of gems, a tower whose levels were those colors, and a main character who falls to the earth. The finder suggested *Wolf Tower* by Tanith Lee and cited a source for it. It said: "It is a YA fantasy, and one web discussion describes a tiered tower where each level corresponds to a color with magic tied to rank."
 
 We believed it at first. My partner was really excited, and we started reading about the book online. It didn't match, and that was a bummer. I asked the finder, "do you have a source for this?" It replied with its canned line, "I don't have a book that fits that yet." Then I realized that line about the web discussion sounded like a quote. I googled it and found the page it came from, a Stack Exchange question. The answers on that page name *The Seventh Tower* by Garth Nix. The search had found the right page, but the finder credited it to the wrong book.
 
