@@ -603,3 +603,18 @@ def test_the_instructions_keep_series_order_to_a_page_and_take_corrections():
     assert "only when a web page from this turn says so" in text
     assert "your memory of a series is not a source" in text
     assert "believe them over your memory" in text
+
+
+async def test_a_shown_card_named_again_by_a_shorter_title_keeps_the_reply():
+    deps, _store = _deps(_Catalog([]))
+    reply = "Since it's a series, Hidden Empire is the first book of the Saga of Seven Suns."
+    model, _asked = _answers({"reply": reply, "books": [_hidden_empire()]})
+    request = FinderRequest(
+        path="find",
+        turns=[member("thats it, its a series")],
+        books=[BookOption(title="Hidden Empires", author="Kevin J. Anderson", year=2002, reason="r")],
+    )
+    deps.pages = [SearchHit("Seven Suns in order", "https://example.com/order", "Hidden Empire is book 1.")]
+    result = await run_harness(request, model, deps)
+    assert result.books == []
+    assert result.reply == reply

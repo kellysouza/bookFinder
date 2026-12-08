@@ -18,12 +18,12 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
-from app.rules.books import same_named_book
 from app.rules.catalog import (
     CatalogHit,
     kept_hits,
     names_hit,
     reply_for_cards,
+    same_book,
     unbacked_card_claim,
     uncarded_titles,
     without_card_claims,
@@ -520,6 +520,14 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
     return kept
 
 
+def _already_shown(book: BookOption, shown: list[BookOption]) -> bool:
+    """Return whether the book is a card on the page, as "Hidden Empire" is the card "Hidden Empires".
+
+    A shown book the model names again is talked about, not a new book that needs a lookup.
+    """
+    return any(same_book(book.title, book.author, old.title, old.author) for old in shown)
+
+
 def with_read_page(book: BookOption, pages: list[SearchHit]) -> BookOption:
     """Link a web page only when the search returned it this turn and the page names the book.
 
@@ -596,7 +604,7 @@ async def run_harness(
         named = output.books
         kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
         _log_choices(named, kept)
-        new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
+        new = [book for book in named if not _already_shown(book, request.books)]
         reply = reply_for_cards(output.reply, [book.title for book in new], [book.title for book in kept])
         if new and not kept:
             reply = ""
