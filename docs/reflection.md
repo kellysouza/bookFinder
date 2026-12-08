@@ -2,32 +2,20 @@
 
 ## What happened
 
-My book club's Add a Book form only finds a book when the member already types something close to its title or author. On October 22 I wrote the proposal: a finder where a member can describe a book from memory, or name a kind of book they like, and get up to three real books from Open Library to nominate. That day I also set up the skeleton, the GitHub checks, and the first rule, test first: no save while nominations are closed. My first model call, made with Cursor, was never merged. On November 1 I added rules for the coding agent: docs/proposal.md is the spec, and each decision is written into it. The proposal has changed 29 times since.
+The moment I remember most is when my finder named the wrong tower. I typed a real memory into the live site, the way a club member would: a children's or YA book from about the 1990s, levels of magic tied to the colors of gems, a tower whose levels were those colors, and a main character who falls to the earth. The finder answered with *Wolf Tower* and said that "one web discussion" described a book like mine. It sounded sure. [ASK: how did that feel? Did you believe it at first?]
 
-In November the finder took shape. Members choose "I have one in mind" or "I need help coming up with one" and then chat. Books are confirmed in Open Library, saved to Postgres, and the saved nominations can be searched by meaning with pgvector. The first design used three fixed model calls, and the model named books from memory. Asking for a "space romance" got famous science fiction, and a plot memory never reached a title Open Library could find. So I added a Tavily web search on November 27, first for suggest and then for find, to turn a vague memory into a title and author. The first evaluation also went wrong. Every case failed before a reply, because claude-haiku-5.5 accepts only temperature 1. The error named the parameter, so I changed the model instead.
+I asked, "do you have a source for this?" The finder replied with its canned line, "I don't have a book that fits that yet." So I went looking myself. I found the Stack Exchange question that the finder's "web discussion" almost quoted. The answers on that page name *The Seventh Tower* by Garth Nix, not *Wolf Tower*. The search had found the right page, and the finder had pinned it on the wrong book.
 
-On December 6 I replaced the three calls with one agent. It chooses between the web and Open Library, makes up to five searches, and keeps only books Open Library returned on that turn. December 7 went to testing it on real memories. A 1990s children's book with magic gems and a tower of colored levels got credited to *Wolf Tower* from a Stack Exchange page. The finder had read only the snippet, and the snippet was the question, not the answer. Now it reads the top pages, searches again, and links a "Found via" page only when that page names the book. It finds *The Fall* by Garth Nix. A friend tried the live site and found weak suggestions for genres alone and for a book named as an example of their taste. Nominations now start empty, so the description is in the member's own words. The final evaluation on [CASES] cases: Haiku [X] of [N] on the code check and [Y] on the judge, Gemini [X] and [Y]. [EVAL NUMBERS TO FILL IN]
+I spotted the problem in the reply, not in the logs. Then the coding agent replayed my conversation on my Mac with the new Logfire spans, and the logs showed why. The finder gave the model only a short snippet of each web page. On that page the snippet was the question, and the answer naming *The Seventh Tower* was about 4,000 characters further down. The model had read a description of my book and attached it to a guess.
 
-Scope kept growing. I parked the link to the voting app and showing books Open Library lacks as "unconfirmed," so I could finish what the course asks for.
+The coding agent made the fixes. The model now reads the text of the top three pages, not only the snippets, and may search again. It is told that on a question page the book is the one the answers name. A turn with no new card now shows the model's own reply instead of the canned line, so a source question gets an answer. It also turned my memory into evaluation case 17.
+
+My part was catching the mistake, tracing the source, and pushing for citations. I asked that a card show the page that led to it, and that one page with several good answers could give several cards. Then I tested the live site again. *The Fall*, the first book of *The Seventh Tower*, came back on my first message. But the card had no "Found via" link. The check only kept a link when the model copied the exact address, so the agent fixed that. Then the card linked a Collider ranking of 1990s books that never mentions it, and I caught that too. Now a page is linked only when it names the book, by the author's full name or by the title with the author's surname.
 
 ## What I learned
 
-Read the provider error before changing a prompt or a score. A setting the model rejects is not a result.
+The next app I want to build with a coding agent is [ASK: what app would you build next?]. From this project I would reuse a few habits. Ask the app for its source, and check a confident answer against the page it came from. Log the model's reason for each search and what came back, so I can see why it went wrong and not just that it did. Turn each real failure into an evaluation case, so it stays fixed. Write each decision into the spec, so the agent and I build the same thing.
 
-A snippet is not a source. A link is only worth showing when the page actually names the book.
+I feel ready to handle the testing myself: trying the app with real, messy input, noticing when an answer is wrong, finding the real source, and deciding what the fix should be. I also feel ready to review the agent's pull requests and settle a merge conflict. [ASK: is that a fair list of what you feel ready for?]
 
-Real people find what my cases miss. My cases mostly passed, and a friend still found weak spots.
-
-I spotted the tower bug by reading the reply, not the logs. The logs, which record each search's reason and what came back, then showed why: the model had only the question from the snippet.
-
-A judge is only as good as its rubric. When I read the replies it passed, the deaths were premises my own spec allows, so the fix was the rubric, not the judge. Counting whether the expected title showed up does not need a judge. Deciding when a judge is wrong still needs a person to read the replies.
-
-Writing each decision into docs/proposal.md kept the coding agent and me building the same thing.
-
-## What I would build next
-
-Connect the voting app, so a member can look up past nominations and winners. Show a book Open Library lacks as "unconfirmed," linked to the page that named it. Let a member run several searches at once in tabs.
-
-## Where I still want help
-
-I would still like help with three things. The first is evaluating open-ended suggestions: "themes like Brave New World" has many right answers, and my expected list was too narrow. The second is knowing when an LLM judge can be trusted without reading every reply. The third is weighing cost and speed between models, since Haiku answered in about 6 seconds and Gemini in about 15.
+I would still like help with three things. The first is evaluating open-ended suggestions: "themes like Brave New World" has many right answers, and my expected list was too narrow. The second is knowing when an LLM judge can be trusted without reading every reply. The third is weighing cost and speed between models, since Haiku answered in about 6 seconds and Gemini in about 15. [EVAL NUMBERS: update timings from the new run]
