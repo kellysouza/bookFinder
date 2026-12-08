@@ -168,11 +168,12 @@ def insert_nomination(
     )
 
 
-def list_nominations(connection: Connection) -> list[tuple[str, str, int | None, str]]:
-    """Return saved nominations as title, authors, page count, and the member's description."""
+def list_nominations(connection: Connection) -> list[tuple[int, str, str, int | None, str]]:
+    """Return saved nominations as id, title, authors, page count, and the member's description."""
     rows = connection.execute(
         """
-        SELECT works.title,
+        SELECT nominations.id,
+               works.title,
                string_agg(authors.name, ', ' ORDER BY authors.name),
                works.page_count,
                nominations.member_description
@@ -184,11 +185,37 @@ def list_nominations(connection: Connection) -> list[tuple[str, str, int | None,
         ORDER BY nominations.id
         """
     ).fetchall()
-    listed: list[tuple[str, str, int | None, str]] = []
-    for title, author, pages, description in rows:
+    listed: list[tuple[int, str, str, int | None, str]] = []
+    for nomination_id, title, author, pages, description in rows:
         page_count = pages if isinstance(pages, int) else None
-        listed.append((str(title), str(author), page_count, str(description)))
+        listed.append((int(nomination_id), str(title), str(author), page_count, str(description)))
     return listed
+
+
+def delete_nomination(connection: Connection, nomination_id: int) -> bool:
+    """Delete one nomination and the saved description it added to search.
+
+    The book, its Open Library description, and the session stay. Return False when no
+    nomination has this id.
+    """
+    row = connection.execute(
+        """
+        WITH removed AS (
+            DELETE FROM nominations WHERE id = %s
+            RETURNING work_id, session_id, member_description
+        ), cleared AS (
+            DELETE FROM passages
+            USING removed
+            WHERE passages.source = 'member_saved'
+              AND passages.work_id = removed.work_id
+              AND passages.session_id IS NOT DISTINCT FROM removed.session_id
+              AND passages.body = removed.member_description
+        )
+        SELECT count(*) FROM removed
+        """,
+        (nomination_id,),
+    ).fetchone()
+    return row is not None and int(row[0]) > 0
 
 
 def insert_passage(
@@ -237,7 +264,7 @@ def similar_passages(
 
 def similar_nominations(
     connection: Connection, embedding: list[float], threshold: float, limit: int
-) -> list[tuple[str, str, int | None, str, float]]:
+) -> list[tuple[int, str, str, int | None, str, float]]:
     """Return nominations whose closest passage meets the threshold, nearest first.
 
     A nomination's passages are the Open Library description and the saved
@@ -257,7 +284,8 @@ def similar_nominations(
                   AND passages.source = 'member_typed')
             GROUP BY nominations.id
         )
-        SELECT works.title,
+        SELECT nominations.id,
+               works.title,
                string_agg(authors.name, ', ' ORDER BY authors.name),
                works.page_count,
                nominations.member_description,
@@ -275,8 +303,8 @@ def similar_nominations(
         """,
         (Vector(embedding), threshold, limit),
     ).fetchall()
-    found: list[tuple[str, str, int | None, str, float]] = []
-    for title, author, pages, description, score in rows:
+    found: list[tuple[int, str, str, int | None, str, float]] = []
+    for nomination_id, title, author, pages, description, score in rows:
         page_count = pages if isinstance(pages, int) else None
-        found.append((str(title), str(author), page_count, str(description), float(score)))
+        found.append((int(nomination_id), str(title), str(author), page_count, str(description), float(score)))
     return found
