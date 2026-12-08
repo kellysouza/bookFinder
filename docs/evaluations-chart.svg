@@ -1,15 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="280" viewBox="0 0 640 280">
   <rect width="640" height="280" fill="#ffffff"/>
-  <text x="20" y="28" font-family="sans-serif" font-size="16">Finder cases passed, out of 17 (finder-v3)</text>
-  <text x="120" y="250" font-family="sans-serif" font-size="12">claude-haiku-5.5</text>
-  <text x="390" y="250" font-family="sans-serif" font-size="12">gemini-3.5-flash</text>
-  <rect x="100" y="61" width="40" height="159" fill="#2f6fde"/>
-  <text x="108" y="55" font-family="sans-serif" font-size="12">15</text>
-  <rect x="150" y="40" width="40" height="180" fill="#6a55b8"/>
-  <text x="158" y="34" font-family="sans-serif" font-size="12">17</text>
-  <rect x="370" y="61" width="40" height="159" fill="#2f6fde"/>
-  <text x="378" y="55" font-family="sans-serif" font-size="12">15</text>
-  <rect x="420" y="40" width="40" height="180" fill="#6a55b8"/>
-  <text x="428" y="34" font-family="sans-serif" font-size="12">17</text>
-  <text x="20" y="270" font-family="sans-serif" font-size="12">Blue: code check. Purple: judge.</text>
+  <text x="20" y="28" font-family="sans-serif" font-size="16">Finder cases passed, out of 18 (finder-v4)</text>
+  <text x="115" y="250" font-family="sans-serif" font-size="12">claude-haiku-5.5</text>
+  <text x="385" y="250" font-family="sans-serif" font-size="12">gemini-3.5-flash</text>
+  <rect x="90" y="50" width="40" height="170" fill="#2f6fde"/>
+  <text x="98" y="44" font-family="sans-serif" font-size="12">17</text>
+  <rect x="140" y="40" width="40" height="180" fill="#1f9e6e"/>
+  <text x="148" y="34" font-family="sans-serif" font-size="12">18</text>
+  <rect x="190" y="40" width="40" height="180" fill="#6a55b8"/>
+  <text x="198" y="34" font-family="sans-serif" font-size="12">18</text>
+  <rect x="360" y="60" width="40" height="160" fill="#2f6fde"/>
+  <text x="368" y="54" font-family="sans-serif" font-size="12">16</text>
+  <rect x="410" y="40" width="40" height="180" fill="#1f9e6e"/>
+  <text x="418" y="34" font-family="sans-serif" font-size="12">18</text>
+  <rect x="460" y="40" width="40" height="180" fill="#6a55b8"/>
+  <text x="468" y="34" font-family="sans-serif" font-size="12">18</text>
+  <text x="20" y="270" font-family="sans-serif" font-size="12">Blue: code check. Green: range of authors. Purple: judge.</text>
 </svg>

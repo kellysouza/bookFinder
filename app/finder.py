@@ -24,8 +24,10 @@ from app.rules.catalog import (
     reply_for_cards,
     reply_without_cards,
     summary_source_name,
+    unbacked_card_claim,
     web_page_site,
     web_page_url,
+    without_card_claims,
 )
 from app.rules.conversation import MAX_BOOKS
 from app.rules.progress import found_options
@@ -165,6 +167,8 @@ async def prepare(
     if not chosen:
         ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
         reply = reply_without_cards(found.reply, [book.title for book in books], ask)
+        if unbacked_card_claim(reply, [], [book.title for book in request.books]):
+            reply = without_card_claims(reply) or ask
         logfire.info("Reply shown, no new cards: {reply}", reply=reply, model_reply=found.reply)
         return InquireResult(reply=reply, books=[], session_id=session_id)
     await report(found_options(len(chosen)))

@@ -285,6 +285,40 @@ async def test_a_reply_still_long_after_the_rewrite_is_shown():
     assert result.reply == long_reply
 
 
+async def test_a_reply_naming_a_returned_book_with_no_card_is_sent_back():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    model, asked = _answers(
+        {"reply": "I think it's The Terraformers by Annalee Newitz.", "books": []},
+        {"reply": "I think it's The Terraformers by Annalee Newitz.", "books": [_terraformers()]},
+    )
+    result = await run_harness(request_with(member("terraform")), model, deps)
+    assert asked[0] == 2
+    assert [book.title for book in result.books] == ["The Terraformers"]
+
+
+async def test_a_reply_that_says_a_book_is_shown_with_no_card_is_sent_back():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    model, asked = _answers(
+        {"reply": "That settles it. The 1970 original is shown above.", "books": []},
+        {"reply": "That's The Terraformers.", "books": [_terraformers()]},
+    )
+    result = await run_harness(request_with(member("terraform")), model, deps)
+    assert asked[0] == 2
+    assert [book.title for book in result.books] == ["The Terraformers"]
+
+
+async def test_a_claim_still_unbacked_after_the_rewrite_is_removed():
+    catalog = _Catalog([_terraform()])
+    deps, _store = _deps(catalog)
+    model, asked = _answers({"reply": "That settles it. The 1970 original is shown above.", "books": []})
+    result = await run_harness(request_with(member("terraform")), model, deps)
+    assert asked[0] == 2
+    assert result.books == []
+    assert result.reply == "That settles it."
+
+
 def test_the_harness_instructions_ask_for_a_short_reply_to_the_member():
     text = HARNESS_INSTRUCTIONS.casefold()
     assert "speak to the member as you" in text

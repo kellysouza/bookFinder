@@ -22,6 +22,8 @@ SUGGEST_ASK_FOR_MORE = (
     "Can you tell me a little more about the kind of book you want?"
 )
 KEPT_NOTE = "Here are a few that might fit."
+MIN_NAMED_TITLE_CHARS = 8
+"""A shorter title, such as "It", is too common a phrase to count as naming the book."""
 
 
 @dataclass(frozen=True)
@@ -224,6 +226,46 @@ def stated_counts(reply: str) -> set[int]:
         offered = rf"\b{_OFFERING}\s+(?:the\s+|these\s+)?{amount}\b|\b{amount}\s+{_OFFERED}\b"
         if re.search(offered, reply, re.IGNORECASE):
             found.add(number)
+    return found
+
+
+_CARD_CLAIM = re.compile(
+    r"\b(?:shown|pictured|listed|added)\s+(?:above|below|here|on the page)\b"
+    r"|\bon (?:the|your) cards?\b|\bcards? (?:above|below)\b",
+    re.IGNORECASE,
+)
+
+
+def claims_a_card(reply: str) -> bool:
+    """Return whether the reply says a book is shown on the page, as in "the 1970 original is shown above"."""
+    return bool(_CARD_CLAIM.search(reply))
+
+
+def without_card_claims(reply: str) -> str:
+    """Return the reply without its sentences that say a book is shown on the page."""
+    sentences = re.split(r"(?<=[.!?])\s+", reply.strip())
+    return " ".join(sentence for sentence in sentences if not claims_a_card(sentence))
+
+
+def unbacked_card_claim(reply: str, card_titles: Sequence[str], shown_titles: Sequence[str]) -> bool:
+    """Return whether the reply says a book is shown when this turn has no card and it names no shown book."""
+    if card_titles or not claims_a_card(reply):
+        return False
+    return not any(_mentions(reply, title) for title in shown_titles)
+
+
+def uncarded_titles(reply: str, hit_titles: Sequence[str], card_titles: Sequence[str]) -> list[str]:
+    """Return this turn's Open Library titles the reply names that are not cards.
+
+    A book named in the reply as the answer, with no card, leaves the member to ask again
+    before it is shown.
+    """
+    found: list[str] = []
+    for title in hit_titles:
+        if len(title) < MIN_NAMED_TITLE_CHARS or _listed(title, list(card_titles)) or title in found:
+            continue
+        if _mentions(reply, title):
+            found.append(title)
     return found
 
 

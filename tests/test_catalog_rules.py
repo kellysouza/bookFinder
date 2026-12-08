@@ -3,6 +3,7 @@ import pytest
 from app.agent import BookOption
 from app.rules.catalog import (
     CatalogHit,
+    claims_a_card,
     description_is_usable,
     kept_hits,
     open_library_url,
@@ -11,8 +12,11 @@ from app.rules.catalog import (
     same_book,
     shown_summary,
     summary_source_name,
+    unbacked_card_claim,
+    uncarded_titles,
     web_page_site,
     web_page_url,
+    without_card_claims,
 )
 
 
@@ -139,3 +143,41 @@ def test_a_fact_about_a_series_is_not_a_count_of_cards():
     reply = "That sounds like The Fall by Garth Nix. The series has six books, and Tal falls from the tower."
     assert reply_for_cards(reply, ["The Fall"], ["The Fall"]) == reply
     assert reply_for_cards("I found three books that fit.", ["The Fall"], ["The Fall"]) == "Here is The Fall."
+
+
+MARGARET = "Are You There God? It's Me, Margaret"
+SHOWN_ABOVE = f"That settles it: it's Judy Blume's {MARGARET}. The 1970 original is shown above."
+
+
+def test_a_reply_that_says_a_book_is_shown_above_claims_a_card():
+    assert claims_a_card(SHOWN_ABOVE) is True
+    assert claims_a_card("Is that the one you meant?") is False
+
+
+def test_a_claim_with_no_card_and_no_shown_book_is_unbacked():
+    assert unbacked_card_claim(SHOWN_ABOVE, [], []) is True
+
+
+def test_a_claim_is_backed_by_a_card_this_turn():
+    assert unbacked_card_claim(SHOWN_ABOVE, [MARGARET], []) is False
+
+
+def test_a_claim_about_a_book_already_on_the_page_is_backed():
+    assert unbacked_card_claim(SHOWN_ABOVE, [], [MARGARET]) is False
+
+
+def test_removing_the_claim_keeps_the_rest_of_the_reply():
+    assert without_card_claims(SHOWN_ABOVE) == f"That settles it: it's Judy Blume's {MARGARET}."
+
+
+def test_a_returned_title_named_in_the_reply_without_a_card_is_found():
+    reply = f"I couldn't find it yet. {MARGARET} is about a girl almost 12, though it has no aerobics."
+    assert uncarded_titles(reply, [MARGARET, "Deenie"], []) == [MARGARET]
+
+
+def test_a_returned_title_that_is_a_card_is_not_reported():
+    assert uncarded_titles(SHOWN_ABOVE, [MARGARET], [MARGARET]) == []
+
+
+def test_a_short_common_title_is_not_counted_as_named():
+    assert uncarded_titles("It is the one you meant.", ["It"], []) == []

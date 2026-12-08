@@ -19,7 +19,15 @@ from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
 from app.rules.books import same_named_book
-from app.rules.catalog import CatalogHit, kept_hits, names_hit, reply_for_cards
+from app.rules.catalog import (
+    CatalogHit,
+    kept_hits,
+    names_hit,
+    reply_for_cards,
+    unbacked_card_claim,
+    uncarded_titles,
+    without_card_claims,
+)
 from app.rules.conversation import (
     MAX_BOOKS,
     MAX_FINDER_REPLY_CHARS,
@@ -208,6 +216,8 @@ HARNESS_INSTRUCTIONS = (
     "Name at most three books. Use at most the number of searches you are given, "
     "and keep one for the Open Library lookup of the book you mean to name. "
     "When a search says none are left, answer from the records you already have. "
+    "When you tell the member a book is the one, look it up and put it in books on this same turn, "
+    "so its card shows now. Do not say a book is shown unless it is in books. "
     "Name only a book that will be on a card. Do not mention a book you left out "
     "or a book the member turned down. "
     "Do not invent a subject the member did not give. Do not name a book a tool did not return. "
@@ -231,6 +241,7 @@ class SearchDeps:
     limit: int = 5
     searches: int = 0
     pages: list[SearchHit] = field(default_factory=list)
+    shown: list[str] = field(default_factory=list)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -256,12 +267,34 @@ def check_harness_reply(ctx: RunContext[SearchDeps], output: FinderAnswer) -> Fi
     """
     if output.books and not output.reply.strip():
         raise ModelRetry("Write a reply to the member.")
-    if ctx.retry == 0 and _too_long(output):
+    if ctx.retry > 0:
+        return output
+    missing = _card_note(ctx.deps, output)
+    if missing:
+        raise ModelRetry(missing)
+    if _too_long(output):
         raise ModelRetry(
             f"Keep the reply under {MAX_HARNESS_REPLY_CHARS} characters"
             f" and each reason under {MAX_REASON_CHARS} characters."
         )
     return output
+
+
+def _card_note(deps: SearchDeps, output: FinderAnswer) -> str:
+    """Return a note when the reply names or promises a book that will have no card, else ""."""
+    cards = [book.title for book in output.books]
+    named = uncarded_titles(output.reply, [hit.title for hit in deps.hits], cards + deps.shown)
+    if named:
+        return (
+            f"Your reply names {named[0]}, but it is not in books, so the member sees no card for it. "
+            "Put it in books with a reason, or leave it out of the reply."
+        )
+    if unbacked_card_claim(output.reply, cards, deps.shown):
+        return (
+            "Your reply says a book is shown, but books is empty, so no card is shown. "
+            "Look the book up in Open Library and put it in books, or do not say a book is shown."
+        )
+    return ""
 
 
 def _too_long(output: FinderAnswer) -> bool:
@@ -503,6 +536,7 @@ async def run_harness(
     line = request.turns[-1].text
     cap = search_step_limit() if limit is None else limit
     deps.limit = cap
+    deps.shown = [book.title for book in request.books]
     with logfire.span("Finder turn ({path}): {line}", path=request.path, line=line, limit=cap):
         logfire.info("Member line {line}", line=line)
         try:
@@ -532,4 +566,7 @@ async def run_harness(
         reply = reply_for_cards(result.output.reply, [book.title for book in new], [book.title for book in kept])
         if new and not kept:
             reply = ""
+        if unbacked_card_claim(reply, [book.title for book in kept], deps.shown):
+            logfire.warn("Reply said a book is shown with no card; claim removed: {reply}", reply=reply)
+            reply = without_card_claims(reply)
         return FinderAnswer(reply=reply, books=kept)
