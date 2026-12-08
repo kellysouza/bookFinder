@@ -18,6 +18,7 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
+from app.rules.books import same_named_book
 from app.rules.catalog import CatalogHit, kept_hits, names_hit, reply_for_cards
 from app.rules.conversation import (
     MAX_BOOKS,
@@ -166,6 +167,8 @@ HARNESS_INSTRUCTIONS = (
     "Use the pages to learn the real title and author. "
     "A question page or forum thread often repeats the member's memory: the book is the one its answers name, "
     "not one you guess. Tie what a page says only to the book that page names. "
+    "When its answers name several books that fit the member's clues, look each up and offer them together, "
+    "up to three. "
     "When a web page led you to a book, set that book's found_via to the page's site. "
     "When the member asks where something came from, name the site of the page you used. "
     "A page from an earlier turn is gone: say so, and search again if it helps. "
@@ -180,7 +183,10 @@ HARNESS_INSTRUCTIONS = (
     "Leave out a returned book the member's own clue rules out. More than one kept book is fine. "
     "When no record fits the kind of book the member described, name no book and ask for another detail. "
     "Look a title up in Open Library before you name it, including one you only saw on the web. "
-    "The books shown now are already on the page. Find different ones. "
+    "The books shown now are already on the page. Find different ones, "
+    "but you may talk about a shown book when the member asks about it. "
+    "When the member's latest line is a title, look that title up in Open Library first. "
+    "Members misremember dates by several years; a near date is not a reason to doubt a book. "
     "When the member names a series, the first card is the series' first book. "
     "Name at most three books. Use at most the number of searches you are given, "
     "and keep one for the Open Library lookup of the book you mean to name. "
@@ -469,7 +475,8 @@ async def run_harness(
             reply=result.output.reply,
         )
         _log_choices(named, kept)
-        reply = reply_for_cards(result.output.reply, [book.title for book in named], [book.title for book in kept])
-        if named and not kept:
+        new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
+        reply = reply_for_cards(result.output.reply, [book.title for book in new], [book.title for book in kept])
+        if new and not kept:
             reply = ""
         return FinderAnswer(reply=reply, books=kept)

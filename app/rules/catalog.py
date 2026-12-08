@@ -208,11 +208,21 @@ def _names_only(titles: list[str]) -> str:
 _COUNT_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight"}
 
 
+_OFFERING = r"(?:here are|here is|i found|found|these|i have|try)"
+_OFFERED = r"(?:books?|options?|suggestions?|matches|picks?|titles?|novels?)\s+(?:that|for|you|which|to|like)"
+
+
 def stated_counts(reply: str) -> set[int]:
-    """Return the counts from one through eight that the reply states."""
+    """Return the counts from one through eight that the reply offers as cards.
+
+    A count counts only where it offers books, as in "here are two books" or "three books that fit".
+    A fact about a book, such as "the series has six books", is not a count of cards.
+    """
     found: set[int] = set()
     for number, word in _COUNT_WORDS.items():
-        if re.search(rf"\b({word}|{number})\b", reply, re.IGNORECASE):
+        amount = rf"(?:{word}|{number})"
+        offered = rf"\b{_OFFERING}\s+(?:the\s+|these\s+)?{amount}\b|\b{amount}\s+{_OFFERED}\b"
+        if re.search(offered, reply, re.IGNORECASE):
             found.add(number)
     return found
 

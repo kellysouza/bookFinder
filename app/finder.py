@@ -164,7 +164,7 @@ async def prepare(
     chosen = kept_hits(books, deps.hits)
     if not chosen:
         ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
-        reply = reply_without_cards(found.reply, [book.title for book in found.books], ask)
+        reply = reply_without_cards(found.reply, [book.title for book in books], ask)
         logfire.info("No new cards; reply: {reply}", reply=reply, model_reply=found.reply)
         return InquireResult(reply=reply, books=[], session_id=session_id)
     await report(found_options(len(chosen)))

@@ -837,3 +837,23 @@ def test_a_follow_up_with_no_new_book_shows_the_model_reply(use_model):
     assert response.status_code == 200
     assert response.json()["books"] == []
     assert response.json()["reply"] == reply
+
+
+def test_a_follow_up_about_a_book_already_on_the_page_shows_the_model_reply(use_model):
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    reply = "The Fall came from a Wikipedia page about Garth Nix's series."
+    use_model(answers({"reply": reply, "books": [
+        {"title": "The Fall", "author": "Garth Nix", "year": 2000, "reason": "Already shown."},
+    ]}, catalog=False, web="the fall garth nix"))
+    response = client.post("/inquire", json={
+        "path": "suggest",
+        "turns": [
+            {"speaker": "member", "text": "magic tied to colored gems, the hero falls"},
+            {"speaker": "finder", "text": "Here is The Fall."},
+            {"speaker": "member", "text": "do you have a source for this?"},
+        ],
+        "books": [{"title": "The Fall", "author": "Garth Nix", "year": 2000, "reason": "Fits."}],
+    })
+    assert response.status_code == 200
+    assert response.json()["books"] == []
+    assert response.json()["reply"] == reply

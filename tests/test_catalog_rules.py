@@ -133,3 +133,9 @@ def test_a_web_page_link_needs_http_or_https_and_a_host():
     assert web_page_url("javascript:alert(1)") is None
     assert web_page_url("/relative/path") is None
     assert web_page_url(None) is None
+
+
+def test_a_fact_about_a_series_is_not_a_count_of_cards():
+    reply = "That sounds like The Fall by Garth Nix. The series has six books, and Tal falls from the tower."
+    assert reply_for_cards(reply, ["The Fall"], ["The Fall"]) == reply
+    assert reply_for_cards("I found three books that fit.", ["The Fall"], ["The Fall"]) == "Here is The Fall."
