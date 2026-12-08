@@ -6,7 +6,7 @@ My partner has been trying to figure out one book for years. So we typed his des
 
 We believed it at first. My partner was really excited, and we started reading about the book online. It didn't match, and that was a bummer. Then I realized that line about the web discussion sounded like a quote. I googled it and found the page it came from, a Stack Exchange question. The answers on that page name *The Seventh Tower* by Garth Nix. The search had found the right page, but the finder credited it to the wrong book.
 
-To find out why, I gave the coding agent a read-only token for the Logfire logs, and it found the problem there. The finder gave the model only the short snippet a search engine shows for each web page. On that page the snippet was the question, and the answer naming *The Seventh Tower* was about 4,000 characters further down. The model had read a description of the book and attached it to a guess.
+To find out why, I had the coding agent replay our conversation on my Mac and read the Logfire logs, and it found the problem there. The finder gave the model only the short snippet a search engine shows for each web page. On that page the snippet was the question, and the answer naming *The Seventh Tower* was about 4,000 characters further down. The model had read a description of the book and attached it to a guess.
 
 To fix it, the coding agent changed the finder so the model reads the text of the top three pages, not only the snippets, and may search again. It is told that on a question page the book is the one the answers name. It also turned his memory into evaluation case 17.
 
