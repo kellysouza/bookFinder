@@ -1,9 +1,16 @@
 """How close a stored description has to be before it is shown, and name matches."""
 
 
-# A controlled-society description scores about 0.43 against that query.
-# A banana-bread line scores about 0.27. 0.35 sits between them.
-SIMILARITY_THRESHOLD = 0.35
+# Measured on the gateway's text-embedding-3-small vectors against the live shelf (Dec 8).
+# The right book for a described query scored 0.394 to 0.738. Off-topic lines stayed
+# under 0.14. 0.38 keeps every right book and drops the 0.34 to 0.35 near misses.
+# With the fake embedder, a controlled-society description scores about 0.43 and a
+# banana-bread line about 0.27, so the tests still sit on both sides of it.
+SIMILARITY_THRESHOLD = 0.38
+
+# A book scoring this far below the best match is not shown. "space opera" scored its two
+# space operas 0.74 and 0.70, and the next book 0.45; that book is dropped.
+CLOSE_TO_BEST = 0.25
 
 # Fewer letters than this match too many titles ("a", "th"), so they search by meaning only.
 NAME_MATCH_MIN_LENGTH = 3
@@ -30,6 +37,17 @@ def cosine_similarity(left: list[float], right: list[float]) -> float:
 def passes_threshold(score: float) -> bool:
     """Return whether a cosine similarity is high enough to show the passage."""
     return score >= SIMILARITY_THRESHOLD
+
+
+def close_to_best[Book](scored: list[tuple[float, Book]]) -> list[Book]:
+    """Return the books that pass the threshold and score near the best one, best first."""
+    passing = sorted(
+        (pair for pair in scored if passes_threshold(pair[0])), key=lambda pair: pair[0], reverse=True
+    )
+    if not passing:
+        return []
+    best = passing[0][0]
+    return [book for score, book in passing if best - score <= CLOSE_TO_BEST]
 
 
 def matches_name(query: str, title: str, author: str) -> bool:

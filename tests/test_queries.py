@@ -154,3 +154,25 @@ def test_pgvector_finds_a_nomination_once_by_what_the_member_typed(
     saved = [book for book in store.nominations() if book.member_description == description]
     assert found.count(SavedBook(saved[0].id, "Brave New World", "Aldous Huxley", 311, description)) == 1
     assert store.search_nominations("a recipe for banana bread with walnuts") == []
+
+
+def test_seeded_shelf_books_get_their_descriptions_embedded_once(
+    connection: Connection,
+):
+    register_vector(connection)
+    store = PostgresLibrary(connection, FakeEmbedder())
+    work = connection.execute(
+        "INSERT INTO works (title, open_library_description) VALUES (%s, %s) RETURNING id",
+        ("Dead Wake", "The Lusitania's last crossing, told from the ship and from the U-boat."),
+    ).fetchone()
+    assert work is not None
+    connection.execute(
+        "INSERT INTO nominations (work_id, member_description, post_succeeded) VALUES (%s, %s, true)",
+        (work[0], "The club should read how that ship went down."),
+    )
+    assert "Dead Wake" in store.embed_missing_descriptions()
+    assert "Dead Wake" not in store.embed_missing_descriptions()
+    sources = connection.execute(
+        "SELECT source FROM passages WHERE work_id = %s ORDER BY source", (work[0],)
+    ).fetchall()
+    assert [source for (source,) in sources] == ["member_saved", "open_library"]

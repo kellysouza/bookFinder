@@ -10,6 +10,7 @@ from app.rules.catalog import CatalogRecord, same_book
 from app.rules.nomination import ALREADY_SAVED, rejection_message
 from app.rules.search import (
     SIMILARITY_THRESHOLD,
+    close_to_best,
     cosine_similarity,
     matches_name,
     name_matches_first,
@@ -207,10 +208,9 @@ class MemoryLibrary:
                 for stored, _body, source, _title, work, session in self._passages
                 if _belongs_to(source, work, session, work_id, session_id)
             ]
-            if scores and passes_threshold(max(scores)):
+            if scores:
                 scored.append((max(scores), book))
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        return [book for _score, book in scored[:5]]
+        return close_to_best(scored)[:5]
 
     def _work_id(self, record: CatalogRecord) -> int:
         for index, stored in enumerate(self.works, start=1):
@@ -297,10 +297,23 @@ class PostgresLibrary:
     def _by_meaning(self, query: str) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
         rows = queries.similar_nominations(self._connection, vector, SIMILARITY_THRESHOLD, 5)
-        return [
-            SavedBook(nomination_id, title, author, pages, description)
-            for nomination_id, title, author, pages, description, _score in rows
-        ]
+        return close_to_best([
+            (score, SavedBook(nomination_id, title, author, pages, description))
+            for nomination_id, title, author, pages, description, score in rows
+        ])
+
+    def embed_missing_descriptions(self) -> list[str]:
+        """Store the descriptions of shelf books that have none stored, and return their titles.
+
+        Rows added straight to the database, such as the seed rows, have no embeddings,
+        so search by meaning cannot find them until this runs.
+        """
+        missing = queries.nominations_without_passages(self._connection)
+        for work_id, session_id, title, member_description, open_library_description in missing:
+            self._add_passage(work_id, session_id, "member_saved", member_description)
+            if open_library_description:
+                self._add_passage(work_id, session_id, "open_library", open_library_description)
+        return [title for _work, _session, title, _member, _open_library in missing]
 
     def _work_id(self, record: CatalogRecord) -> int:
         found = queries.find_work_id(self._connection, record.title, record.author)

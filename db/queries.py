@@ -308,3 +308,40 @@ def similar_nominations(
         page_count = pages if isinstance(pages, int) else None
         found.append((int(nomination_id), str(title), str(author), page_count, str(description), float(score)))
     return found
+
+
+def nominations_without_passages(
+    connection: Connection,
+) -> list[tuple[int, int | None, str, str, str | None]]:
+    """Return shelf books whose book has no stored description passage.
+
+    Each row is the work id, session id, title, the member's description, and the
+    Open Library description.
+    """
+    rows = connection.execute(
+        """
+        SELECT nominations.work_id,
+               nominations.session_id,
+               works.title,
+               nominations.member_description,
+               works.open_library_description
+        FROM nominations
+        JOIN works ON works.id = nominations.work_id
+        WHERE NOT EXISTS (
+            SELECT 1 FROM passages
+            WHERE passages.work_id = nominations.work_id
+              AND passages.source IN ('member_saved', 'open_library')
+        )
+        ORDER BY nominations.id
+        """
+    ).fetchall()
+    return [
+        (
+            int(work_id),
+            None if session_id is None else int(session_id),
+            str(title),
+            str(member_description),
+            None if open_library_description is None else str(open_library_description),
+        )
+        for work_id, session_id, title, member_description, open_library_description in rows
+    ]
