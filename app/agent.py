@@ -12,9 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.models import Model
+from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
-from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import UsageLimits
 
 from app.openlibrary import CatalogUnavailable
@@ -117,14 +118,20 @@ class FinderAnswer(BaseModel):
     books: list[BookOption] = Field(max_length=MAX_BOOKS)
 
 
-def gateway_model(name: str = "claude-haiku-5.5") -> OpenAIChatModel:
-    """Return a course gateway model, reading its settings from the environment."""
+def gateway_model(name: str = "claude-haiku-5.5") -> Model:
+    """Return a course gateway model, reading its settings from the environment.
+
+    A Claude model goes through the gateway's Claude-style route, because Claude caches a
+    prompt only when the request marks it. Other models go through the OpenAI-style route.
+    """
     load_dotenv()
-    provider = OpenAIProvider(
-        base_url=os.environ["LLM_API_GATEWAY"],
-        api_key=os.environ["LLM_API_TOKEN"],
-    )
-    return OpenAIChatModel(name, provider=provider)
+    gateway = os.environ["LLM_API_GATEWAY"]
+    token = os.environ["LLM_API_TOKEN"]
+    if name.startswith("claude"):
+        # The Anthropic SDK adds /v1/messages itself.
+        origin = gateway.rstrip("/").removesuffix("/v1")
+        return AnthropicModel(name, provider=AnthropicProvider(base_url=origin, api_key=token))
+    return OpenAIChatModel(name, provider=OpenAIProvider(base_url=gateway, api_key=token))
 
 
 def _book_line(book: BookOption) -> str:
@@ -259,11 +266,20 @@ LAST_SEARCH_IS_FOR_THE_CATALOG = (
 )
 EXTRA_CALLS_BEFORE_STOP = 2
 
+HARNESS_SETTINGS = AnthropicModelSettings(
+    parallel_tool_calls=False,
+    # One breakpoint after the tools and the instructions, which never change, so every
+    # request reads them. Automatic caching moves a second breakpoint to the end of the
+    # turn, so each search in a turn reads the searches before it. Other models ignore these.
+    anthropic_cache_instructions=True,
+    anthropic_cache=True,
+)
+
 harness_agent: Agent[SearchDeps, FinderAnswer] = Agent(
     deps_type=SearchDeps,
     output_type=FinderAnswer,
     instructions=HARNESS_INSTRUCTIONS,
-    model_settings=ModelSettings(parallel_tool_calls=False),
+    model_settings=HARNESS_SETTINGS,
 )
 
 
@@ -587,10 +603,16 @@ async def run_harness(
                 titles=" | ".join(titles),
             )
             return FinderAnswer(reply=reply_for_cards("", titles, titles), books=books)
+        usage = result.usage
         logfire.info(
             "Model answered after {searches} searches: {reply}",
             searches=deps.searches,
             reply=result.output.reply,
+            requests=usage.requests,
+            input_tokens=usage.input_tokens,
+            cache_read_tokens=usage.cache_read_tokens,
+            cache_write_tokens=usage.cache_write_tokens,
+            output_tokens=usage.output_tokens,
         )
         output = _without_unbacked_order(result.output, deps)
         named = output.books
