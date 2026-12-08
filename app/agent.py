@@ -23,8 +23,10 @@ from app.rules.catalog import CatalogHit, kept_hits, names_hit, reply_for_cards
 from app.rules.conversation import (
     MAX_BOOKS,
     MAX_FINDER_REPLY_CHARS,
+    MAX_HARNESS_REPLY_CHARS,
     MAX_MEMBER_LINE_CHARS,
     MAX_MEMBER_LINES,
+    MAX_REASON_CHARS,
     search_step_limit,
 )
 from app.rules.progress import searching_for
@@ -61,7 +63,10 @@ class BookOption(BaseModel):
     title: str
     author: str
     year: int | None
-    reason: str
+    reason: str = Field(
+        description="One sentence to the member on why this book fits: which of their clues it matches."
+        " No notes about searches, records, or tags."
+    )
     found_via: str | None = Field(
         default=None,
         description="The site of the web page from this turn that led you to this book, exactly as the search gave it.",
@@ -191,10 +196,13 @@ HARNESS_INSTRUCTIONS = (
     "Name at most three books. Use at most the number of searches you are given, "
     "and keep one for the Open Library lookup of the book you mean to name. "
     "When a search says none are left, answer from the records you already have. "
-    "In each book's reason, say which of the member's clues it fits. "
-    "Name only a book that will be on a card. Do not mention a book you left out. "
+    "Name only a book that will be on a card. Do not mention a book you left out "
+    "or a book the member turned down. "
     "Do not invent a subject the member did not give. Do not name a book a tool did not return. "
-    "Never reveal endings, twists, culprits, or deaths."
+    "Never reveal endings, twists, culprits, or deaths. "
+    f"Speak to the member as you, in two or three short sentences, under {MAX_HARNESS_REPLY_CHARS} characters. "
+    "Do not describe your searches, the tools, Open Library, subject tags, or what you could not confirm, "
+    "except to name a page's site when the member asks where something came from."
 )
 
 
@@ -229,11 +237,26 @@ harness_agent: Agent[SearchDeps, FinderAnswer] = Agent(
 
 
 @harness_agent.output_validator
-def check_harness_reply(output: FinderAnswer) -> FinderAnswer:
-    """Ask again when a card has no reply. A blank line would lock the next turn."""
+def check_harness_reply(ctx: RunContext[SearchDeps], output: FinderAnswer) -> FinderAnswer:
+    """Ask again when a card has no reply, or once when the reply or a reason is too long.
+
+    A blank line would lock the next turn. A reply still too long after one rewrite is shown.
+    """
     if output.books and not output.reply.strip():
         raise ModelRetry("Write a reply to the member.")
+    if ctx.retry == 0 and _too_long(output):
+        raise ModelRetry(
+            f"Keep the reply under {MAX_HARNESS_REPLY_CHARS} characters"
+            f" and each reason under {MAX_REASON_CHARS} characters."
+        )
     return output
+
+
+def _too_long(output: FinderAnswer) -> bool:
+    """Return whether the reply or any reason is over its limit."""
+    if len(output.reply) > MAX_HARNESS_REPLY_CHARS:
+        return True
+    return any(len(book.reason) > MAX_REASON_CHARS for book in output.books)
 
 
 def _given(*parts: str | None) -> str:
