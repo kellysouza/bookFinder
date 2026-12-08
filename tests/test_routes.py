@@ -887,3 +887,19 @@ def test_traces_are_flushed_when_the_app_stops(monkeypatch):
     with TestClient(stopping):
         pass
     assert flushed == [True]
+
+
+def test_a_reply_that_says_a_dropped_book_is_shown_loses_that_sentence(use_model):
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog()
+    use_model(answers({
+        "reply": "That settles it. The 1970 original is shown above.",
+        "books": [
+            {"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "It does not fit, so leave it out."},
+        ],
+    }))
+    body = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "a ship sinks"}],
+    }).json()
+    assert body["books"] == []
+    assert body["reply"] == "That settles it."
