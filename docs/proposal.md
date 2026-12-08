@@ -45,7 +45,7 @@ The paper photos are not numbered. These are the screen areas. `?` marks an open
 2. Up to three books selection returned to the user, or a request for more input. Each shows title, author, and  brief summary.
 3. The member selects one book, or chooses Other, supplies more info and returns to the chat.
 4. The agent writes the summary and presents it to the user for approval or iteration.
-5. The member edits or accepts the summary. Title and author come from Open Library and are shown on the form. Page count is stored from Open Library when present and is not a field the member fills. The model does not invent it. `?` Where the plot comes from when Open Library’s description is unusable.
+5. The member writes the description in their own words. The summary is shown above the box for reference; the box starts empty, and a blank description is not saved. Title and author come from Open Library and are shown on the form. Page count is stored from Open Library when present and is not a field the member fills. The model does not invent it. `?` Where the plot comes from when Open Library’s description is unusable.
 6. Agent writes the selected book info and agreed upon summary to the nomination form. Choosing Use this book scrolls that form into view.
 7. User clicks save, then the book is on the nomination list. That list is its own screen, linked from the chat. It is not shown beside the conversation.
 
@@ -81,7 +81,7 @@ Neither source is sensitive.
 
 1. An agent chat. The model searches Open Library and the web, in any order, and keeps the records from this turn that fit. The page shows at most three. Otherwise the reply asks for more information.
 2. Book summary generation. 
-3. The member selects a book, edits the description, and saves it onto the nomination list the vote already reads. Title, author, page count, and ISBN come from Open Library. The form shows title and author. Page count and ISBN are saved with the book and are not fields the member fills. The nominations list shows the page count with the summary when Open Library had one.
+3. The member selects a book, writes the description in their own words, and saves it onto the nomination list the vote already reads. Title, author, page count, and ISBN come from Open Library. The form shows title and author. Page count and ISBN are saved with the book and are not fields the member fills. The nominations list shows the page count with the summary when Open Library had one.
 
 ## LLM role
 
@@ -113,7 +113,7 @@ The description the member saved, the Open Library description, and what the mem
 
 ## Human review
 
-Save is the confirmation. Until then the member can edit the description. After it is saved, the form leaves the chat and is not edited there again. Title and author stay as Open Library gave them. Page count and ISBN stay as Open Library gave them and are not shown for the member to type. Other, and a request for more, do not write a nomination. Title and author on the card are the confirmed record, so the member can check that the summary matches that book. Each card ends with a source line: "Title and author from the Open Library record", linked to the Open Library work page in a new tab, then where the summary came from. A record without a work key has the same line with no link. The link is built only from an Open Library work key, such as `/works/OL27448W`. A web page is linked only as the "Found via" page described under the agent.
+Save is the confirmation. Until then the member can edit the description, which starts empty and is the member's own words; the summary is shown above it for reference only. A blank description is rejected with "Write a sentence or two in your own words about why you're nominating it." and nothing is saved. After it is saved, the form leaves the chat and is not edited there again. Title and author stay as Open Library gave them. Page count and ISBN stay as Open Library gave them and are not shown for the member to type. Other, and a request for more, do not write a nomination. Title and author on the card are the confirmed record, so the member can check that the summary matches that book. Each card ends with a source line: "Title and author from the Open Library record", linked to the Open Library work page in a new tab, then where the summary came from. A record without a work key has the same line with no link. The link is built only from an Open Library work key, such as `/works/OL27448W`. A web page is linked only as the "Found via" page described under the agent.
 
 ## One failure case
 

@@ -857,3 +857,22 @@ def test_a_follow_up_about_a_book_already_on_the_page_shows_the_model_reply(use_
     assert response.status_code == 200
     assert response.json()["books"] == []
     assert response.json()["reply"] == reply
+
+
+def test_a_blank_description_is_not_saved(use_model, library):
+    response = client.post("/nominations", json={
+        "title": "See Me",
+        "author": "Nicholas Sparks",
+        "page_count": 486,
+        "member_description": "   ",
+    })
+    assert response.status_code == 400
+    assert "your own words" in response.json()["detail"]
+    assert library.nominations() == []
+
+
+def test_the_form_starts_empty_with_the_summary_for_reference():
+    page = client.get("/").text
+    assert 'id="nomination-reference"' in page
+    assert "in your own words" in page
+    assert 'querySelector("#nomination-summary").value = "";' in page

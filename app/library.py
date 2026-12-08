@@ -75,7 +75,7 @@ def save_book(store: FinderStore, session_id: int | None, record: CatalogRecord,
 
     A rejection raises SaveRejected and writes nothing.
     """
-    message = rejection_message(store.meeting_is_accepting(), record.title, record.author)
+    message = rejection_message(store.meeting_is_accepting(), record.title, record.author, member_description)
     if message is not None:
         raise SaveRejected(message)
     store.save_nomination(session_id, record, member_description)
