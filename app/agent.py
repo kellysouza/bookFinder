@@ -30,7 +30,13 @@ from app.rules.conversation import (
     search_step_limit,
 )
 from app.rules.progress import searching_for
-from app.rules.web import PAGES_WITH_TEXT, SearchHit, page_excerpt
+from app.rules.web import (
+    PAGES_WITH_TEXT,
+    SearchHit,
+    page_excerpt,
+    page_naming,
+    returned_page,
+)
 from app.websearch import SearchUnavailable
 
 FinderPath = Literal["find", "suggest"]
@@ -69,7 +75,7 @@ class BookOption(BaseModel):
     )
     found_via: str | None = Field(
         default=None,
-        description="The site of the web page from this turn that led you to this book, exactly as the search gave it.",
+        description="The url of the web page from this turn that led you to this book, copied from the search.",
     )
 
 
@@ -175,7 +181,7 @@ HARNESS_INSTRUCTIONS = (
     "not one you guess. Tie what a page says only to the book that page names. "
     "When its answers name several books that fit the member's clues, look each up and offer them together, "
     "up to three. "
-    "When a web page led you to a book, set that book's found_via to the page's site. "
+    "When a web page led you to a book, copy that page's url into the book's found_via. "
     "When the member asks where something came from, name the site of the page you used. "
     "A page from an earlier turn is gone: say so, and search again if it helps. "
     "Open Library is the lookup once you know a title, an author, or both. "
@@ -219,7 +225,7 @@ class SearchDeps:
     report: Progress
     limit: int = 5
     searches: int = 0
-    pages: list[str] = field(default_factory=list)
+    pages: list[SearchHit] = field(default_factory=list)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -388,14 +394,14 @@ async def search_web(
         return {"error": error.outcome}
     outcome = "books came back" if hits else "nothing matched"
     _remember(deps, words, outcome)
-    deps.pages.extend(hit.url for hit in hits)
+    deps.pages.extend(hits)
     _log_web(words, why, hits, outcome)
     return [_page_row(hit, index) for index, hit in enumerate(hits)]
 
 
 def _page_row(hit: SearchHit, index: int) -> dict[str, str]:
     """Return what the model reads of one page: the top pages also carry their own text."""
-    row = {"title": hit.title, "site": hit.url, "snippet": hit.snippet}
+    row = {"title": hit.title, "url": hit.url, "snippet": hit.snippet}
     if index < PAGES_WITH_TEXT and hit.page_text:
         row["page_text"] = page_excerpt(hit.page_text)
     return row
@@ -443,12 +449,23 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
     return kept
 
 
-def with_read_page(book: BookOption, pages: list[str]) -> BookOption:
-    """Keep the book's web page only when the web search returned that page this turn."""
-    if book.found_via is None or book.found_via in pages:
-        return book
-    logfire.info("Dropped the page for {title}: the search did not return {page}", title=book.title, page=book.found_via)
-    return book.model_copy(update={"found_via": None})
+def with_read_page(book: BookOption, pages: list[SearchHit]) -> BookOption:
+    """Link the web page that led to the book, only when the web search returned it this turn.
+
+    The model may give the page's address or only its site, such as scifi.stackexchange.com.
+    Either becomes the address the search returned. When it gives none, the first page that
+    names the book's title is used.
+    """
+    addresses = [page.url for page in pages]
+    if book.found_via is None:
+        page = page_naming(book.title, pages)
+    else:
+        page = returned_page(book.found_via, addresses)
+    if page is None and book.found_via is not None:
+        logfire.info(
+            "Dropped the page for {title}: the search did not return {page}", title=book.title, page=book.found_via
+        )
+    return book.model_copy(update={"found_via": page})
 
 
 def _log_choices(named: list[BookOption], kept: list[BookOption]) -> None:
