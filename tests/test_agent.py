@@ -549,6 +549,63 @@ def test_an_invented_page_is_not_linked():
 
 
 
+_THREAD = "https://www.reddit.com/r/horrorlit/comments/q9iyh0/demon_books/"
+_FAR_DOWN = "A long answer about haunted houses, priests, and old churches in the woods. " * 60
+
+
+class _Pages:
+    def __init__(self, hits: list[SearchHit]) -> None:
+        self.hits = hits
+
+    def search(self, query: str) -> list[SearchHit]:
+        return list(self.hits)
+
+
+def _demonologist() -> CatalogHit:
+    return CatalogHit("The Demonologist", "Andrew Pyper", 2013, ("Horror",), None, None, None)
+
+
+def _web_then_catalog_then(output: dict[str, object]):
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        returns = [
+            part for message in messages for part in message.parts
+            if getattr(part, "part_kind", "") == "tool-return"
+        ]
+        if not returns:
+            return ModelResponse(parts=[ToolCallPart("search_web", {"query": "demon possession horror novels"})])
+        if len(returns) == 1:
+            return ModelResponse(parts=[ToolCallPart("search_open_library", {"title": "The Demonologist"})])
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
+
+    return FunctionModel(respond)
+
+
+async def _found_via(pages: list[SearchHit]) -> str | None:
+    deps, _store = _deps(_Catalog([_demonologist()]))
+    deps.web = _Pages(pages)
+    book = {"title": "The Demonologist", "author": "Andrew Pyper", "year": 2013, "reason": "Demons.",
+            "found_via": _THREAD}
+    model = _web_then_catalog_then({"reply": "Here is one.", "books": [book]})
+    result = await run_harness(request_with(member("scary demon books")), model, deps)
+    return result.books[0].found_via
+
+
+async def test_a_page_that_names_the_book_only_past_what_the_model_read_is_not_linked():
+    text = _FAR_DOWN + "\nMore posts you may like: anything by Andrew Pyper?\n"
+    assert await _found_via([SearchHit("Demon books?", _THREAD, "Looking for possession horror.", text)]) is None
+
+
+async def test_a_lower_page_whose_text_alone_names_the_book_is_not_linked():
+    others = [SearchHit(f"List {n}", f"https://example.com/{n}", "Horror lists.") for n in range(3)]
+    named = SearchHit("Demon books?", _THREAD, "Looking for possession horror.", "Try The Demonologist by Andrew Pyper.")
+    assert await _found_via([*others, named]) is None
+
+
+async def test_a_page_whose_read_part_names_the_book_is_linked():
+    text = "Try The Demonologist by Andrew Pyper, it scared me for weeks.\n" + _FAR_DOWN
+    assert await _found_via([SearchHit("Demon books?", _THREAD, "Looking for possession horror.", text)]) == _THREAD
+
+
 def test_the_instructions_say_what_to_do_with_genres_alone():
     text = HARNESS_INSTRUCTIONS.casefold()
     assert "on the suggest path the member wants ideas" in text

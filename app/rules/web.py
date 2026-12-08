@@ -1,6 +1,6 @@
 """One page a web search returned, and the part of its text the model reads."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import urlsplit
 
 PAGES_WITH_TEXT = 3
@@ -28,6 +28,16 @@ def page_excerpt(text: str) -> str:
     lines = [" ".join(line.split()) for line in text.splitlines()]
     prose = " ".join(line for line in lines if len(line) >= MIN_TEXT_LINE_CHARS)
     return prose[:MAX_PAGE_TEXT_CHARS]
+
+
+def as_read(page: SearchHit, with_text: bool) -> SearchHit:
+    """Return the page as the model read it: its title, its snippet, and, for a top page, its excerpt.
+
+    A Found via link is checked against this, so a page is linked only when the part the model
+    read names the book. Text past the excerpt, such as a collapsed comment or a list of other
+    posts, is not what led the model to the book.
+    """
+    return replace(page, page_text=page_excerpt(page.page_text) if with_text else "")
 
 
 def _site(address: str) -> str:

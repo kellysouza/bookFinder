@@ -42,7 +42,7 @@ from app.rules.series import unbacked_series_order, without_series_order
 from app.rules.web import (
     PAGES_WITH_TEXT,
     SearchHit,
-    page_excerpt,
+    as_read,
     page_for,
 )
 from app.websearch import SearchUnavailable
@@ -249,6 +249,7 @@ class SearchDeps:
     limit: int = 5
     searches: int = 0
     pages: list[SearchHit] = field(default_factory=list)
+    read_pages: list[SearchHit] = field(default_factory=list)
     shown: list[str] = field(default_factory=list)
 
 
@@ -466,15 +467,17 @@ async def search_web(
     outcome = "books came back" if hits else "nothing matched"
     _remember(deps, words, outcome)
     deps.pages.extend(hits)
+    read = [as_read(hit, index < PAGES_WITH_TEXT) for index, hit in enumerate(hits)]
+    deps.read_pages.extend(read)
     _log_web(words, why, hits, outcome)
-    return [_page_row(hit, index) for index, hit in enumerate(hits)]
+    return [_page_row(page) for page in read]
 
 
-def _page_row(hit: SearchHit, index: int) -> dict[str, str]:
+def _page_row(page: SearchHit) -> dict[str, str]:
     """Return what the model reads of one page: the top pages also carry their own text."""
-    row = {"title": hit.title, "url": hit.url, "snippet": hit.snippet}
-    if index < PAGES_WITH_TEXT and hit.page_text:
-        row["page_text"] = page_excerpt(hit.page_text)
+    row = {"title": page.title, "url": page.url, "snippet": page.snippet}
+    if page.page_text:
+        row["page_text"] = page.page_text
     return row
 
 
@@ -521,7 +524,7 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
 
 
 def with_read_page(book: BookOption, pages: list[SearchHit]) -> BookOption:
-    """Link a web page only when the search returned it this turn and the page names the book.
+    """Link a web page only when the search returned it this turn and the part the model read names the book.
 
     The page the model gave is preferred, by address or by site. A page that does not name the
     book, by the author's full name or by the title with the author's surname, is never linked.
@@ -594,7 +597,7 @@ async def run_harness(
         )
         output = _without_unbacked_order(result.output, deps)
         named = output.books
-        kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
+        kept = [with_read_page(book, deps.read_pages) for book in _kept_books(named, deps.hits)]
         _log_choices(named, kept)
         new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
         reply = reply_for_cards(output.reply, [book.title for book in new], [book.title for book in kept])
