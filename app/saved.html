@@ -102,8 +102,6 @@
         list.removeAttribute("aria-busy");
       }
 
-      let savedBooks = [];
-
       function nominationLine(book) {
         const details = [];
         if (book.author) {
@@ -127,7 +125,6 @@
             return;
           }
           const saved = await response.json();
-          savedBooks = saved;
           list.replaceChildren();
           if (saved.length === 0) {
             list.textContent = "No books have been saved yet.";
@@ -192,7 +189,7 @@
         searching = true;
         setSearchBusy(true);
         try {
-          const response = await fetch("/similar", {
+          const response = await fetch("/nominations/search", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ query }),
@@ -202,17 +199,7 @@
             list.textContent = "Search is unavailable right now.";
             return;
           }
-          const hits = await response.json();
-          const nominations = hits.filter((hit) => hit.source === "member_saved" && hit.title);
-          showBooks(nominations.map((hit) => {
-            const known = savedBooks.find((book) => book.title === hit.title) || {};
-            return {
-              title: hit.title,
-              author: known.author || "",
-              page_count: known.page_count == null ? null : known.page_count,
-              member_description: hit.body,
-            };
-          }));
+          showBooks(await response.json());
         } catch {
           clearStatus(list);
           list.textContent = "Search is unavailable right now.";

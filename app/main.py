@@ -204,6 +204,14 @@ def create_nomination(
     return {"ok": True}
 
 
+@app.post("/nominations/search")
+def search_nominations(
+    body: SearchRequest, store: Annotated[PostgresLibrary, Depends(get_store)]
+) -> list[SavedBook]:
+    """Return the saved nominations close in meaning to the query, nearest first."""
+    return store.search_nominations(body.query)
+
+
 @app.post("/similar")
 def similar(
     body: SearchRequest, store: Annotated[PostgresLibrary, Depends(get_store)]

@@ -69,6 +69,9 @@ class FinderStore(Protocol):
     def search(self, query: str) -> list[PassageHit]:
         """Return stored descriptions close in meaning to the query."""
 
+    def search_nominations(self, query: str) -> list[SavedBook]:
+        """Return the saved nominations close in meaning to the query, nearest first."""
+
 
 def save_book(store: FinderStore, session_id: int | None, record: CatalogRecord, member_description: str) -> None:
     """Save a nomination when the meeting is open and the record has a title and author.
@@ -81,6 +84,18 @@ def save_book(store: FinderStore, session_id: int | None, record: CatalogRecord,
     store.save_nomination(session_id, record, member_description)
 
 
+def _belongs_to(
+    source: str, work_id: int | None, session_id: int | None, nominated_work: int, nominated_session: int | None
+) -> bool:
+    """Return whether a stored passage describes this nomination.
+
+    The book's descriptions count, and so do the lines typed in the session that saved it.
+    """
+    if source == "member_typed":
+        return session_id is not None and session_id == nominated_session
+    return work_id == nominated_work
+
+
 class MemoryLibrary:
     """An in-memory store for tests. Search uses the fake embedder."""
 
@@ -91,7 +106,7 @@ class MemoryLibrary:
         self.searches: list[tuple[int, str, str]] = []
         self.works: list[CatalogRecord] = []
         self._nominations: list[tuple[int | None, int, str]] = []
-        self._passages: list[tuple[list[float], str, str, str | None]] = []
+        self._passages: list[tuple[list[float], str, str, str | None, int | None, int | None]] = []
         self._hashes: set[str] = set()
 
     def meeting_is_accepting(self) -> bool:
@@ -141,12 +156,28 @@ class MemoryLibrary:
             return []
         vector = self.embedder.embed([query])[0]
         hits: list[PassageHit] = []
-        for stored, body, source, title in self._passages:
+        for stored, body, source, title, _work, _session in self._passages:
             score = cosine_similarity(vector, stored)
             if passes_threshold(score):
                 hits.append(PassageHit(body, source, title, score))
         hits.sort(key=lambda hit: hit.score, reverse=True)
         return hits[:5]
+
+    def search_nominations(self, query: str) -> list[SavedBook]:
+        if not query.strip():
+            return []
+        vector = self.embedder.embed([query])[0]
+        scored: list[tuple[float, SavedBook]] = []
+        for (session_id, work_id, _description), book in zip(self._nominations, self.nominations(), strict=True):
+            scores = [
+                cosine_similarity(vector, stored)
+                for stored, _body, source, _title, work, session in self._passages
+                if _belongs_to(source, work, session, work_id, session_id)
+            ]
+            if scores and passes_threshold(max(scores)):
+                scored.append((max(scores), book))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        return [book for _score, book in scored[:5]]
 
     def _work_id(self, record: CatalogRecord) -> int:
         for index, stored in enumerate(self.works, start=1):
@@ -165,7 +196,7 @@ class MemoryLibrary:
             return
         self._hashes.add(digest)
         vector = self.embedder.embed([text])[0]
-        self._passages.append((vector, text, source, title))
+        self._passages.append((vector, text, source, title, work_id, session_id))
 
 
 class PostgresLibrary:
@@ -221,6 +252,16 @@ class PostgresLibrary:
         vector = self.embedder.embed([query])[0]
         rows = queries.similar_passages(self._connection, vector, SIMILARITY_THRESHOLD, 5)
         return [PassageHit(body, source, title, score) for body, source, title, score in rows]
+
+    def search_nominations(self, query: str) -> list[SavedBook]:
+        if not query.strip():
+            return []
+        vector = self.embedder.embed([query])[0]
+        rows = queries.similar_nominations(self._connection, vector, SIMILARITY_THRESHOLD, 5)
+        return [
+            SavedBook(title, author, pages, description)
+            for title, author, pages, description, _score in rows
+        ]
 
     def _work_id(self, record: CatalogRecord) -> int:
         found = queries.find_work_id(self._connection, record.title, record.author)
