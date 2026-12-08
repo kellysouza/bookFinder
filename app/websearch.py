@@ -49,12 +49,14 @@ def _hit(row: object) -> SearchHit | None:
         return None
     content = row.get("content")
     snippet = content if isinstance(content, str) else ""
-    return SearchHit(title.strip(), url.strip(), snippet)
+    raw = row.get("raw_content")
+    page_text = raw if isinstance(raw, str) else ""
+    return SearchHit(title.strip(), url.strip(), snippet, page_text)
 
 
 def search_body(query: str) -> dict[str, Any]:
-    """Return the JSON body for one basic search. The key is not in the body."""
-    return {"query": query, "search_depth": "basic", "max_results": MAX_HITS}
+    """Return the JSON body for one basic search with each page's plain text. The key is not in the body."""
+    return {"query": query, "search_depth": "basic", "max_results": MAX_HITS, "include_raw_content": "text"}
 
 
 def post_search(query: str, key: str, urlopen: UrlOpen = urllib.request.urlopen) -> dict[str, Any]:

@@ -69,6 +69,7 @@ def test_the_search_body_is_one_basic_search_and_leaves_out_the_key():
         "query": "space romance novels",
         "search_depth": "basic",
         "max_results": MAX_HITS,
+        "include_raw_content": "text",
     }
 
 
@@ -138,3 +139,11 @@ def test_the_finder_search_uses_the_passed_in_post():
         "Space Romance Books",
         "10 Sci-Fi Romance Books To Check Out",
     ]
+
+
+def test_a_page_text_is_kept_with_its_hit():
+    payload = {"results": [{
+        "title": "Tiered magic", "url": "https://scifi.stackexchange.com/q/1",
+        "content": "The question.", "raw_content": "The question.\nAn answer names The Seventh Tower.",
+    }]}
+    assert hits_from_payload(payload)[0].page_text == "The question.\nAn answer names The Seventh Tower."

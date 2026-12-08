@@ -30,7 +30,7 @@ from app.rules.conversation import (
     search_step_limit,
 )
 from app.rules.progress import searching_for
-from app.rules.web import SearchHit
+from app.rules.web import PAGES_WITH_TEXT, SearchHit, page_excerpt
 from app.websearch import SearchUnavailable
 
 FinderPath = Literal["find", "suggest"]
@@ -169,7 +169,8 @@ HARNESS_INSTRUCTIONS = (
     "and not yet a full title and author. Put the title word in the phrase. "
     "When the member also says what kind of book it is, such as a genre, a theme, or a setting, "
     "put that in the same phrase too, for example: glass cozy fantasy novel. "
-    "Use the pages to learn the real title and author. "
+    "Use the pages to learn the real title and author. Read a page's page_text, not only its snippet: "
+    "on a question page, the snippet is the question and the answers come later. "
     "A question page or forum thread often repeats the member's memory: the book is the one its answers name, "
     "not one you guess. Tie what a page says only to the book that page names. "
     "When its answers name several books that fit the member's clues, look each up and offer them together, "
@@ -389,7 +390,15 @@ async def search_web(
     _remember(deps, words, outcome)
     deps.pages.extend(hit.url for hit in hits)
     _log_web(words, why, hits, outcome)
-    return [{"title": hit.title, "site": hit.url, "snippet": hit.snippet} for hit in hits]
+    return [_page_row(hit, index) for index, hit in enumerate(hits)]
+
+
+def _page_row(hit: SearchHit, index: int) -> dict[str, str]:
+    """Return what the model reads of one page: the top pages also carry their own text."""
+    row = {"title": hit.title, "site": hit.url, "snippet": hit.snippet}
+    if index < PAGES_WITH_TEXT and hit.page_text:
+        row["page_text"] = page_excerpt(hit.page_text)
+    return row
 
 
 def _log_web(query: str, why: str, hits: list[SearchHit], outcome: str) -> None:
