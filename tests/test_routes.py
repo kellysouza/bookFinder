@@ -64,7 +64,7 @@ class ConfirmingCatalog:
                 (),
                 448,
                 "9780804194617",
-                None,
+                "/works/OL27448W",
             )
         ]
 
@@ -73,7 +73,7 @@ class ConfirmingCatalog:
             for record in self.records.values():
                 if record.title.casefold() == hit.title.casefold() and record.author.casefold() == hit.author.casefold():
                     return record
-        return CatalogRecord(hit.title, hit.author, hit.year, hit.page_count, hit.isbn, USABLE)
+        return CatalogRecord(hit.title, hit.author, hit.year, hit.page_count, hit.isbn, USABLE, hit.work_key)
 
 
 def answers(output: dict[str, object], *, web: str | None = None, catalog: bool = True) -> FunctionModel:
@@ -214,6 +214,29 @@ def test_page_contains_the_fixed_copy(copy):
     assert copy in html.unescape(client.get("/").text)
 
 
+def test_page_shows_the_source_line_on_each_card():
+    page = client.get("/").text
+    assert "function makeSource(book)" in page
+    assert 'source.className = "cardsource"' in page
+    assert "book.open_library_url" in page
+    assert 'link.rel = "noopener noreferrer"' in page
+    assert "card.append(makeSource(book), use)" in page
+
+
+def test_a_card_with_no_work_key_has_no_open_library_link(use_model):
+    app.dependency_overrides[get_search] = lambda: Pages("Blood Music by Greg Bear")
+    blood = CatalogRecord("Blood Music", "Greg Bear", 1985, 262, None, USABLE)
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({("blood music", "greg bear"): blood})
+    use_model(answers({
+        "reply": "That's Blood Music.",
+        "books": [{"title": "Blood Music", "author": "Greg Bear", "year": 1985, "reason": "r"}],
+    }))
+    turns = [{"speaker": "member", "text": "bear, nanotech cells"}]
+    response = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
+    assert response.status_code == 200
+    assert [book["open_library_url"] for book in response.json()["books"]] == [None]
+
+
 def test_page_has_the_nomination_form():
     page = client.get("/").text
     assert 'id="nomination-title"' in page
@@ -224,7 +247,8 @@ def test_page_has_the_nomination_form():
     assert 'id="save"' in page
     assert "Saving" in page
     assert "Thinking" in page
-    assert "Open Library" not in page
+    source_line = page[page.index("function makeSource(book)"):page.index("function selectBook(book)")]
+    assert "Open Library" not in page.replace(source_line, "")
     assert 'href="/saved"' in page
     assert page.index('id="thread"') < page.index('id="bar"')
     assert page.index('id="bar"') < page.index('id="likely"')
@@ -344,7 +368,8 @@ def test_inquire_returns_the_reply_and_cleaned_books(use_model):
         "open_library_description": USABLE,
         "summary": "The Lusitania sinks on its last crossing.",
         "summary_source": "open_library",
-        "source_label": "Open Library summary",
+        "source_label": "Summary rewritten from the Open Library description.",
+        "open_library_url": "https://openlibrary.org/works/OL27448W",
     }]
 
 

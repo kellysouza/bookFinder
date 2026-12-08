@@ -1,4 +1,4 @@
-"""Which Open Library records may be shown, and where a summary comes from."""
+"""Which Open Library records may be shown, their links, and where a summary comes from."""
 
 import re
 from collections.abc import Sequence
@@ -10,6 +10,7 @@ from app.rules.conversation import MAX_BOOKS, MAX_FINDER_REPLY_CHARS
 MIN_USABLE_DESCRIPTION = 40
 MIN_LATIN_LETTER_SHARE = 0.8
 MAX_SUMMARY_CHARS = 500
+OPEN_LIBRARY_SITE = "https://openlibrary.org"
 
 ASK_FOR_MORE = (
     "I couldn't confirm that book. "
@@ -32,6 +33,7 @@ class CatalogRecord:
     page_count: int | None
     isbn: str | None
     description: str | None
+    work_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -199,10 +201,20 @@ def stated_counts(reply: str) -> set[int]:
 def summary_source_name(source: str) -> str:
     """Return the sentence the card shows for where the summary came from."""
     if source == "open_library":
-        return "Open Library summary"
+        return "Summary rewritten from the Open Library description."
     if source == "model":
-        return "AI generated summary"
+        return "Summary written by AI, with no source to check it against."
     return "The summary is waiting for you to write it."
+
+
+def open_library_url(work_key: str | None) -> str | None:
+    """Return the Open Library page for this work, or None when the key is not a work key.
+
+    A work key looks like /works/OL27448W: the prefix and then letters and digits only.
+    """
+    if work_key is None or re.fullmatch(r"/works/OL\d+W", work_key) is None:
+        return None
+    return OPEN_LIBRARY_SITE + work_key
 
 
 class _Named:

@@ -157,6 +157,7 @@ class OpenLibraryCatalog:
             hit.page_count,
             hit.isbn,
             description,
+            hit.work_key,
         )
 
     def _work_description(self, key: object) -> str | None:
