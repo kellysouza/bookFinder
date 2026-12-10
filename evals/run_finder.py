@@ -88,6 +88,20 @@ CASES: list[tuple[str, str, str, str]] = [
         "are you there god",
     ),
 ]
+SYNTHETIC = {
+    "4-dead-wake",
+    "5-train",
+    "7-martian",
+    "8-summary-train",
+    "9-vague",
+    "10-weather",
+    "11-greg-alone",
+    "12-broad",
+    "13-newest",
+    "14-made-up",
+    "15-typo",
+}
+"""Cases written to test the finder. The others are real requests: the student's own, or typed on the live site."""
 TASTE_AUTHORS = {"18-taste-example": "nicholas sparks"}
 """A book named as the member's taste: at most one card may be by its author."""
 WEB = "web"
@@ -238,6 +252,7 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             metadata={
                 "path": path,
                 "set": "finder-v7",
+                "origin": "synthetic" if name in SYNTHETIC else "real",
                 "taste_author": TASTE_AUTHORS.get(name, ""),
                 "first_search": FIRST_SEARCH.get(name, ""),
             },
