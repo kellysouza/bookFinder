@@ -1,0 +1,228 @@
+/* The wizard look shared by the finder and the shelf. Dark is the default; light is a daylight study. */
+:root {
+  --page: #1d1e2c;
+  --screen: #2a2c40;
+  --bar: #22233a;
+  --edge: #11121b;
+  --rim: #3d405c;
+  --ink: #2b2218;
+  --ink-soft: #6b4a2f;
+  --ink-faint: #7a6a52;
+  --label: #bdb6a0;
+  --heading: #e9dcb8;
+  --parchment: #e9dcb8;
+  --parchment-light: #f3ead2;
+  --parchment-line: #c9b88f;
+  --member: #c9d3c4;
+  --member-ink: #3e5a45;
+  --accent: #5f7f6a;
+  --accent-ink: #f3ead2;
+  --danger: #8a4a3e;
+  --link: #4d6a8a;
+  --tab-off: #4a4d6b;
+  --sky: #2a2c40;
+  --wall: #33354d;
+  --floor-a: #3a3c56;
+  --floor-b: #35374f;
+  --glass: #3e4a6e;
+  --glass-line: #565a7c;
+  --moon: #e9dcb8;
+  --wood: #6b4a2f;
+  --wood-light: #7d5838;
+  --wood-edge: #8a6240;
+  --wood-dark: #5a3d26;
+  --shelf-back: #2a1d14;
+  --shelf-shadow: #1f150e;
+  --pixel: "Press Start 2P", "Courier New", monospace;
+  --text: "VT323", "Courier New", monospace;
+}
+
+:root[data-theme="light"] {
+  --page: #d9cfb8;
+  --screen: #efe6cf;
+  --bar: #e3d7b9;
+  --edge: #3b2e22;
+  --rim: #c4b591;
+  --label: #6b4a2f;
+  --heading: #3b2e22;
+  --parchment: #fbf5e6;
+  --parchment-light: #fffaf0;
+  --parchment-line: #e0d2ae;
+  --member: #dde6d8;
+  --tab-off: #c4b591;
+  --sky: #c9d6dc;
+  --wall: #e3d7b9;
+  --floor-a: #cdb98f;
+  --floor-b: #c4af84;
+  --glass: #a9c4d4;
+  --glass-line: #d8e6ec;
+  --moon: #f2d98a;
+  --shelf-back: #4a3424;
+  --shelf-shadow: #3d2a1c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: var(--link);
+}
+
+.screen {
+  background: var(--screen);
+  border: 4px solid var(--edge);
+  box-shadow: 0 0 0 4px var(--rim);
+  display: flex;
+  flex-direction: column;
+  margin: 16px auto;
+  max-width: 40rem;
+  min-height: calc(100vh - 32px);
+}
+
+.top {
+  align-items: center;
+  background: var(--bar);
+  border-bottom: 4px solid var(--edge);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+
+.top h1 {
+  color: var(--heading);
+  font-family: var(--pixel);
+  font-size: 13px;
+  letter-spacing: 1px;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.tabs {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab {
+  background: var(--screen);
+  border: 3px solid var(--tab-off);
+  color: var(--label);
+  cursor: pointer;
+  font-family: var(--pixel);
+  font-size: 9px;
+  padding: 7px 9px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.tab.on {
+  background: var(--parchment);
+  border-color: var(--edge);
+  color: var(--ink);
+}
+
+.btn {
+  background: var(--accent);
+  border: 3px solid var(--edge);
+  box-shadow: 3px 3px 0 var(--edge);
+  color: var(--accent-ink);
+  cursor: pointer;
+  font-family: var(--pixel);
+  font-size: 9px;
+  padding: 8px 10px;
+  text-transform: uppercase;
+}
+
+.btn:active {
+  box-shadow: none;
+  transform: translate(3px, 3px);
+}
+
+.btn.quiet {
+  background: var(--parchment-light);
+  color: var(--ink);
+}
+
+.btn.danger {
+  background: var(--danger);
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.field {
+  background: var(--parchment-light);
+  border: 4px solid var(--edge);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 21px;
+  padding: 6px 8px;
+}
+
+.field:disabled {
+  opacity: 0.6;
+}
+
+.label {
+  color: var(--label);
+  font-family: var(--pixel);
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.spinner {
+  animation: blink 0.9s steps(2, start) infinite;
+  background: currentColor;
+  display: inline-block;
+  height: 0.5em;
+  margin-right: 6px;
+  vertical-align: 0.1em;
+  width: 0.5em;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+svg.sprite {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -44,6 +44,8 @@ instrument_app(app)
 PAGE = Path(__file__).parent / "page.html"
 SAVED_PAGE = Path(__file__).parent / "saved.html"
 ICON = Path(__file__).parent / "favicon.svg"
+THEME_CSS = Path(__file__).parent / "theme.css"
+THEME_JS = Path(__file__).parent / "theme.js"
 
 
 class SaveRequest(BaseModel):
@@ -128,6 +130,18 @@ def favicon() -> Response:
 def favicon_svg() -> Response:
     """Return the book icon shown in the browser tab."""
     return Response(ICON.read_text(encoding="utf-8"), media_type="image/svg+xml")
+
+
+@app.get("/theme.css", include_in_schema=False)
+def theme_css() -> Response:
+    """Return the look shared by the finder and the shelf."""
+    return Response(THEME_CSS.read_text(encoding="utf-8"), media_type="text/css")
+
+
+@app.get("/theme.js", include_in_schema=False)
+def theme_js() -> Response:
+    """Return the theme switch and the pixel sprites shared by both pages."""
+    return Response(THEME_JS.read_text(encoding="utf-8"), media_type="text/javascript")
 
 
 @app.get("/")
