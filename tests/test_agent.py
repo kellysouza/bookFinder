@@ -103,6 +103,7 @@ def test_the_instructions_say_what_to_do_with_a_book_on_the_shelf():
     text = HARNESS_INSTRUCTIONS.casefold()
     assert "tell the member it is already on the shelf" in text
     assert "offer books that are not on the shelf" in text
+    assert "do not tell them to nominate or add it" in text
 
 
 def test_gateway_model_sends_claude_through_the_claude_route(monkeypatch):
