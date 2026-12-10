@@ -696,3 +696,39 @@ async def test_the_claude_route_builds_a_cached_request():
     body = _sent[0]
     assert body["cache_control"]["type"] == "ephemeral"
     assert body["system"][-1]["cache_control"]["type"] == "ephemeral"
+
+
+async def test_each_tool_the_model_asked_for_and_what_ran_is_logged(monkeypatch):
+    logged: list[tuple[str, dict[str, object]]] = []
+
+    def info(message: str, **fields: object) -> None:
+        logged.append((message, fields))
+
+    monkeypatch.setattr("app.telemetry.logfire.info", info)
+    deps, _store = _deps(_Catalog([_terraform()]))
+    await run_harness(
+        request_with(member("terraform")), _search_then_answer({"reply": "Kept.", "books": []}), deps
+    )
+    steps = [(message, fields) for message, fields in logged if message.startswith(("MODEL", "HARNESS"))]
+    assert [(message, fields["tool"]) for message, fields in steps] == [
+        ("MODEL ASKED : {tool} {detail}", "search_open_library"),
+        ("HARNESS RAN : {tool} -> {detail}", "search_open_library"),
+    ]
+    assert "'title': 'terraform'" in str(steps[0][1]["detail"])
+    assert str(steps[1][1]["detail"]).endswith("...")
+
+
+async def test_the_tool_steps_are_logged_when_the_search_limit_stops_the_run(monkeypatch):
+    logged: list[str] = []
+
+    def info(message: str, **fields: object) -> None:
+        logged.append(message)
+
+    monkeypatch.setattr("app.telemetry.logfire.info", info)
+    deps, _store = _deps(_Catalog([_terraform()]))
+    output = {"reply": "Never sent.", "books": []}
+    await run_harness(
+        request_with(member("terraform")), _search_then_answer(output, searches=99), deps, limit=1
+    )
+    assert logged.count("MODEL ASKED : {tool} {detail}") >= 2
+    assert "HARNESS RAN : {tool} -> {detail}" in logged
