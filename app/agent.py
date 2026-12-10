@@ -9,7 +9,13 @@ from typing import Literal, Protocol, Self
 import logfire
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai import (
+    Agent,
+    AgentRunResult,
+    ModelRetry,
+    RunContext,
+    capture_run_messages,
+)
 from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.models import Model
 from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
@@ -47,6 +53,7 @@ from app.rules.web import (
     page_excerpt,
     page_for,
 )
+from app.telemetry import log_tool_steps
 from app.websearch import SearchUnavailable
 
 FinderPath = Literal["find", "suggest"]
@@ -504,6 +511,9 @@ async def search_web(
     return [_page_row(hit, index) for index, hit in enumerate(hits)]
 
 
+TOOL_NAMES = (search_open_library.__name__, search_web.__name__)
+
+
 def _page_row(hit: SearchHit, index: int) -> dict[str, str]:
     """Return what the model reads of one page: the top pages also carry their own text."""
     row = {"title": hit.title, "url": hit.url, "snippet": hit.snippet}
@@ -592,6 +602,22 @@ def _log_choices(named: list[BookOption], kept: list[BookOption]) -> None:
             )
 
 
+async def _traced_run(
+    request: FinderRequest, model: Model, deps: SearchDeps, cap: int
+) -> AgentRunResult[FinderAnswer]:
+    """Run the agent, then log each tool it asked for and what came back, even when the run stops early."""
+    with capture_run_messages() as messages:
+        try:
+            return await harness_agent.run(
+                prompt_for(request) + "\n" + shelf_lines(deps.on_shelf) + f"\nUse at most {cap} searches.",
+                model=model,
+                deps=deps,
+                usage_limits=UsageLimits(tool_calls_limit=cap + EXTRA_CALLS_BEFORE_STOP),
+            )
+        finally:
+            log_tool_steps(messages, TOOL_NAMES)
+
+
 async def run_harness(
     request: FinderRequest,
     model: Model,
@@ -607,12 +633,7 @@ async def run_harness(
     with logfire.span("Finder turn ({path}): {line}", path=request.path, line=line, limit=cap):
         logfire.info("Member line {line}", line=line)
         try:
-            result = await harness_agent.run(
-                prompt_for(request) + "\n" + shelf_lines(deps.on_shelf) + f"\nUse at most {cap} searches.",
-                model=model,
-                deps=deps,
-                usage_limits=UsageLimits(tool_calls_limit=cap + EXTRA_CALLS_BEFORE_STOP),
-            )
+            result = await _traced_run(request, model, deps, cap)
         except UsageLimitExceeded:
             books = _books_from_hits(deps.hits)
             titles = [book.title for book in books]
