@@ -46,6 +46,14 @@ uv run mypy                      # check types
 uv run pytest                    # run the tests
 ```
 
+## Deployment
+
+- A merge to `main` deploys. A Google Cloud Build trigger in `us-central1` builds the `Dockerfile` and deploys it to the `bookfinder` Cloud Run service at https://bookfinder-69962332758.us-central1.run.app/. GitHub Actions (`.github/workflows/tests.yml`) only runs the checks. Do not add a deploy workflow.
+- The service reads `DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, and `TAVILY_API_KEY` from Secret Manager. They are set on the service, so each new revision keeps them. A new setting has to be added on the service by the person; say so in the pull request.
+- The database is Neon Postgres with pgvector. The app connects as the `bookfinder_app` role from `db/app_role.sql`, not as the owner. A change that needs a new grant, or a migration, has to be run in Neon as the owner by the person; put the SQL in the pull request.
+- The service has a maximum of 2 instances. The image sets `OPENAPI_URL` empty, so `/docs` is hidden in production.
+- A commit message with `[ci skip]` or `[skip ci]` skips both the checks and the deploy.
+
 ## Rules
 
 - Tests never call a real model. Use `TestModel` with
