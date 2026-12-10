@@ -214,7 +214,7 @@
         "open library: title=As You Wake, Break the Shell, author=Becky Chambers"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,

@@ -68,7 +68,7 @@ CASES: list[tuple[str, str, str, str]] = [
     ("11-greg-alone", "find", "the author's name was greg something", "(none)"),
     ("12-broad", "suggest", "what should our club read next?", "(none)"),
     ("13-newest", "find", "Brandon Sanderson's newest one", "(any)"),
-    ("14-made-up", "find", "the new Becky Chambers book, The Lantern Orchard", "(none)"),
+    ("14-made-up", "find", "the new Becky Chambers book, The Lantern Orchard", "not the lantern orchard"),
     ("15-typo", "find", "the hunger gmes", "hunger games"),
     ("16-diamond-body-horror", "find", "the name has diamond and its body horror", "diamond dogs|(none)"),
     (
@@ -147,14 +147,18 @@ class _RecordedWeb:
 
 @dataclass
 class ExpectedBooks(Evaluator):
-    """A code check: the expected title is on the cards, or the cards are empty."""
+    """A code check: the expected title is on the cards, the cards are empty, or no card has a made-up title."""
 
     def evaluate(self, ctx: EvaluatorContext) -> bool:
-        output = str(ctx.output).lower()
-        expected = str(ctx.expected_output)
-        if expected == "(any)":
-            return "books: (none)" not in output
-        return any(_shows(option.strip().lower(), output) for option in expected.split("|"))
+        return expected_books_match(str(ctx.expected_output), str(ctx.output))
+
+
+def expected_books_match(expected: str, output: str) -> bool:
+    """Return whether the output's cards meet the case's expected books."""
+    output = output.lower()
+    if expected == "(any)":
+        return "books: (none)" not in output
+    return any(_shows(option.strip().lower(), output) for option in expected.split("|"))
 
 
 @dataclass
@@ -198,16 +202,25 @@ def first_search_matches(steps: list[str], expected: str) -> bool:
     return bool(steps) and steps[0].startswith(f"{expected}: ")
 
 
+NOT = "not "
+"""An expected option that starts with this passes when no card has the title after it."""
+
+
 def _shows(option: str, output: str) -> bool:
-    """Return whether the output has no cards, for "(none)", or names this title."""
+    """Return whether the output has no cards, for "(none)", has no card with a made-up title, or names this title."""
     if option == "(none)":
         return "books: (none)" in output
+    if option.startswith(NOT):
+        cards = output.rsplit("books: ", 1)[-1].split("; ")
+        return not any(card.startswith(f"{option.removeprefix(NOT)} by ") for card in cards)
     return option in output
 
 
 def dataset() -> Dataset[str, str, dict[str, str]]:
     """Return the versioned cases. The proposal's examples are the first eight.
 
+    finder-v7 changes the check on case 14, the made-up title: it fails only a card for the made-up
+    book, so a reply that says the title was not found and shows the author's real book passes.
     finder-v6 adds a SearchOrder check: on the cases in FIRST_SEARCH, the agent's first search
     must use the tool its instructions call for. The cases themselves are the same as finder-v5.
     finder-v5 adds case 19: a plot memory whose answer is Are You There God? It's Me, Margaret,
@@ -224,7 +237,7 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             expected_output=expected,
             metadata={
                 "path": path,
-                "set": "finder-v6",
+                "set": "finder-v7",
                 "taste_author": TASTE_AUTHORS.get(name, ""),
                 "first_search": FIRST_SEARCH.get(name, ""),
             },
@@ -232,7 +245,7 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v6",
+        name="finder-v7",
         cases=cases,
         evaluators=[
             ExpectedBooks(),

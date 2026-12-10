@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
   <rect width="640" height="300" fill="#ffffff"/>
-  <text x="20" y="28" font-family="sans-serif" font-size="16">Finder cases passed, out of 19 (finder-v6)</text>
+  <text x="20" y="28" font-family="sans-serif" font-size="16">Finder cases passed, out of 19 (finder-v7 check)</text>
   <text x="110" y="250" font-family="sans-serif" font-size="12">claude-haiku-5.5</text>
-  <rect x="40" y="85" width="40" height="135" fill="#2f6fde"/>
-  <text x="53" y="79" font-family="sans-serif" font-size="12">16</text>
+  <rect x="40" y="77" width="40" height="143" fill="#2f6fde"/>
+  <text x="53" y="71" font-family="sans-serif" font-size="12">17</text>
   <rect x="90" y="60" width="40" height="160" fill="#1f9e6e"/>
   <text x="103" y="54" font-family="sans-serif" font-size="12">19</text>
   <rect x="140" y="60" width="40" height="160" fill="#d9822b"/>
@@ -13,8 +13,8 @@
   <rect x="240" y="60" width="40" height="160" fill="#6a55b8"/>
   <text x="253" y="54" font-family="sans-serif" font-size="12">19</text>
   <text x="420" y="250" font-family="sans-serif" font-size="12">gemini-3.5-flash</text>
-  <rect x="350" y="94" width="40" height="126" fill="#2f6fde"/>
-  <text x="363" y="88" font-family="sans-serif" font-size="12">15</text>
+  <rect x="350" y="85" width="40" height="135" fill="#2f6fde"/>
+  <text x="363" y="79" font-family="sans-serif" font-size="12">16</text>
   <rect x="400" y="68" width="40" height="152" fill="#1f9e6e"/>
   <text x="413" y="62" font-family="sans-serif" font-size="12">18</text>
   <rect x="450" y="68" width="40" height="152" fill="#d9822b"/>

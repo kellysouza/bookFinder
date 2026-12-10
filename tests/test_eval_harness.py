@@ -17,6 +17,7 @@ from evals.run_finder import (
     WEB,
     SearchOrder,
     commit_id,
+    expected_books_match,
     finder_task,
     first_search_matches,
     saved_results,
@@ -125,3 +126,13 @@ def test_the_commit_is_unknown_without_git():
         raise FileNotFoundError("git")
 
     assert commit_id(missing) == "unknown"
+
+
+def test_a_made_up_title_fails_only_when_a_card_has_that_title():
+    expected = "not the lantern orchard"
+    real_book = "I couldn't find The Lantern Orchard.\nBooks: As You Wake, Break the Shell by Becky Chambers"
+    no_card = "I couldn't find The Lantern Orchard.\nBooks: (none)"
+    false_card = "Here it is.\nBooks: The Lantern Orchard by Becky Chambers"
+    assert expected_books_match(expected, real_book)
+    assert expected_books_match(expected, no_card)
+    assert not expected_books_match(expected, false_card)
