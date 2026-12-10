@@ -467,6 +467,45 @@ def test_embeddings_are_written_when_the_book_is_saved(use_model, library):
     assert any(hit.source == "member_saved" for hit in library.search(book["summary"]))
 
 
+def _prompts(seen: list[str]) -> FunctionModel:
+    """Record each prompt the finder sends, then answer with no books."""
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.extend(
+            str(part.content) for message in messages for part in message.parts if part.part_kind == "user-prompt"
+        )
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reply": "Tell me more.", "books": []})])
+
+    return FunctionModel(respond)
+
+
+def test_the_finder_is_told_a_book_near_the_clue_is_on_the_shelf(use_model, library):
+    dead_wake = CatalogRecord("Dead Wake", "Erik Larson", 2015, 448, None, USABLE)
+    library.save_nomination(None, dead_wake, "A ship sinks on its last crossing.")
+    seen: list[str] = []
+    use_model(_prompts(seen))
+    turns = [
+        {"speaker": "member", "text": "a ship sinks"},
+        {"speaker": "finder", "text": "Anything else?"},
+        {"speaker": "member", "text": "its last crossing"},
+    ]
+    assert client.post("/inquire", json={"path": "find", "turns": turns, "books": []}).status_code == 200
+    assert "Already on the shelf, closest to the member's words:\n- Dead Wake by Erik Larson" in seen[0]
+
+
+def test_a_failed_shelf_check_still_answers(use_model, library, monkeypatch):
+    def broken(query: str) -> list[object]:
+        raise ValueError("embeddings are down")
+
+    monkeypatch.setattr(library, "search_nominations", broken)
+    seen: list[str] = []
+    use_model(_prompts(seen))
+    turns = [{"speaker": "member", "text": "a ship sinks"}]
+    response = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
+    assert response.status_code == 200
+    assert "Already on the shelf, closest to the member's words:\n(none)" in seen[0]
+
+
 def test_saving_dead_wake_adds_it_to_the_nomination_list(use_model):
     app.dependency_overrides[get_search] = lambda: Pages("Dead Wake by Erik Larson")
     use_model(answers({

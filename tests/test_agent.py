@@ -25,6 +25,7 @@ from app.agent import (
     run_harness,
     search_open_library,
     search_web,
+    shelf_lines,
     with_read_page,
 )
 from app.openlibrary import CatalogUnavailable
@@ -78,6 +79,30 @@ def test_prompt_shows_none_without_books_and_leaves_out_an_unknown_year():
     assert "Books shown now:\n(none)" in prompt_for(request_with(member("hi")))
     request = FinderRequest(path="suggest", turns=[member("hi")], books=[book("Dead Wake")])
     assert "- Dead Wake, Author\n" in prompt_for(request)
+
+
+def test_shelf_lines_list_the_shelf_books_or_none():
+    assert shelf_lines([]) == "Already on the shelf, closest to the member's words:\n(none)"
+    assert "- Dead Wake by Erik Larson" in shelf_lines(["Dead Wake by Erik Larson"])
+
+
+async def test_the_model_is_told_which_shelf_books_are_near_the_clue():
+    deps, _store = _deps(_Catalog([]))
+    deps.on_shelf = ["Dead Wake by Erik Larson"]
+    seen: list[str] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.extend(str(part.content) for message in messages for part in message.parts if part.part_kind == "user-prompt")
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reply": "Tell me more.", "books": []})])
+
+    await run_harness(request_with(member("a ship sinks")), FunctionModel(respond), deps)
+    assert "Already on the shelf, closest to the member's words:\n- Dead Wake by Erik Larson" in seen[0]
+
+
+def test_the_instructions_say_what_to_do_with_a_book_on_the_shelf():
+    text = HARNESS_INSTRUCTIONS.casefold()
+    assert "tell the member it is already on the shelf" in text
+    assert "offer books that are not on the shelf" in text
 
 
 def test_gateway_model_sends_claude_through_the_claude_route(monkeypatch):

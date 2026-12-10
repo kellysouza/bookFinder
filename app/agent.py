@@ -142,6 +142,13 @@ def _book_line(book: BookOption) -> str:
     return "- " + ", ".join(parts)
 
 
+def shelf_lines(on_shelf: list[str]) -> str:
+    """Return the shelf books close to the member's words, as prompt lines."""
+    lines = ["Already on the shelf, closest to the member's words:"]
+    lines += [f"- {book}" for book in on_shelf] or ["(none)"]
+    return "\n".join(lines)
+
+
 def prompt_for(request: FinderRequest) -> str:
     """Return the path, the books shown now, and the conversation, as plain text."""
     lines = [f"Path: {request.path}", "Books shown now:"]
@@ -185,6 +192,11 @@ HARNESS_INSTRUCTIONS = (
     "You have two tools: search Open Library by title, author, subject, or any mix, "
     "and search the web by a phrase. "
     "You choose which tool to call, and you may call either one again. "
+    "The prompt lists the books already on the club's shelf whose descriptions are closest to the member's words. "
+    "When a book you name is on that list, tell the member it is already on the shelf. "
+    "On the suggest path, offer books that are not on the shelf. "
+    "When a shelf book fits the find path clue, you may say it is already on the shelf; "
+    "look it up in Open Library before you show it as a card. "
     "On the find path the member has one book in mind. On the suggest path the member wants ideas. "
     "When the member gives only kinds of books, such as genres or moods, search the web for well-loved books "
     "of that kind, for example: best romantic comedy drama novels, then look up two or three books the pages name. "
@@ -257,6 +269,7 @@ class SearchDeps:
     searches: int = 0
     pages: list[SearchHit] = field(default_factory=list)
     shown: list[str] = field(default_factory=list)
+    on_shelf: list[str] = field(default_factory=list)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -267,6 +280,8 @@ LAST_SEARCH_IS_FOR_THE_CATALOG = (
 EXTRA_CALLS_BEFORE_STOP = 2
 
 HARNESS_SETTINGS = AnthropicModelSettings(
+    # Asks the model for one call at a time. A model can still send several, so each search
+    # tool is also sequential: the hits keep the order the model asked for them in.
     parallel_tool_calls=False,
     # One breakpoint after the tools and the instructions, which never change, so every
     # request reads them. Automatic caching moves a second breakpoint to the end of the
@@ -385,7 +400,7 @@ def _spend_search(deps: SearchDeps, words: str) -> bool:
     return True
 
 
-@harness_agent.tool
+@harness_agent.tool(sequential=True)
 async def search_open_library(
     ctx: RunContext[SearchDeps],
     title: str | None = None,
@@ -450,7 +465,7 @@ def _log_catalog(
     )
 
 
-@harness_agent.tool
+@harness_agent.tool(sequential=True)
 async def search_web(
     ctx: RunContext[SearchDeps], query: str, why: str = ""
 ) -> list[dict[str, str]] | dict[str, str]:
@@ -590,7 +605,7 @@ async def run_harness(
         logfire.info("Member line {line}", line=line)
         try:
             result = await harness_agent.run(
-                prompt_for(request) + f"\nUse at most {cap} searches.",
+                prompt_for(request) + "\n" + shelf_lines(deps.on_shelf) + f"\nUse at most {cap} searches.",
                 model=model,
                 deps=deps,
                 usage_limits=UsageLimits(tool_calls_limit=cap + EXTRA_CALLS_BEFORE_STOP),
