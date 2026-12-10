@@ -230,6 +230,10 @@
       <section id="book-note" class="note" aria-live="polite" hidden></section>
     </div>
     <script>
+      // The empty shelf speaks in the voice of the guide picked on the finder.
+      const EMPTY_LINE = document.documentElement.dataset.guide === "librarian"
+        ? "No books on the shelf yet, dear."
+        : "The shelf awaits its first book.";
       const SPINE_COLORS = ["#6f7fa3", "#a3705f", "#7c9a7e", "#8c7ca3", "#b39a62", "#5d6b82"];
       const list = document.querySelector("#saved-list");
       const note = document.querySelector("#book-note");
@@ -381,7 +385,7 @@
             shelf.books = shelf.books.filter((shown) => shown.id !== book.id);
             closeNote();
             if (shelf.books.length === 0) {
-              showMessage("The shelf awaits its first book.");
+              showMessage(EMPTY_LINE);
               return;
             }
             render();
@@ -416,7 +420,7 @@
             showMessage("The shelf is unavailable right now.");
             return;
           }
-          show(await response.json(), "The shelf awaits its first book.");
+          show(await response.json(), EMPTY_LINE);
         } catch {
           showMessage("The shelf is unavailable right now.");
         }

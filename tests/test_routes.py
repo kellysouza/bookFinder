@@ -1131,3 +1131,18 @@ def test_the_shelf_is_a_bookcase_sorted_by_gems():
     assert 'id="shelf-left"' in page
     assert 'id="shelf-right"' in page
     assert 'id="book-note"' in page
+
+
+def test_the_front_screen_forks_to_a_guide_with_its_own_lines():
+    page = client.get("/").text
+    assert 'id="crossroads"' in page
+    assert 'data-guide="wizard"' in page and 'data-guide="librarian"' in page
+    assert "Magic bookshop" in page and "Library" in page
+    for line in (
+        "Hello, dear. Do you have a book in mind, or shall I pull a few from the stacks for you?",
+        "I think you'll love this one", "I think you'll love one of these",
+        "Here we are! Found it in the stacks.", "Hmm... it's on the tip of my tongue...",
+    ):
+        assert line in page
+    assert 'guide: document.documentElement.dataset.guide === "librarian" ? "librarian" : "wizard"' in page
+    assert "bookfinder-guide" in client.get("/theme.js").text
