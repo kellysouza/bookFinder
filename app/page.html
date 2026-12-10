@@ -107,6 +107,47 @@
         overflow: hidden;
         position: relative;
       }
+      .floor {
+        background: repeating-linear-gradient(90deg, var(--floor-a) 0 40px, var(--floor-b) 40px 80px);
+        border-top: 4px solid var(--edge);
+        bottom: 0;
+        height: 58px;
+        left: 0;
+        position: absolute;
+        right: 0;
+      }
+      .window {
+        background: var(--glass);
+        border: 4px solid var(--edge);
+        box-shadow: inset 0 0 0 4px var(--glass-line);
+        height: 76px;
+        left: 22px;
+        position: absolute;
+        top: 22px;
+        width: 60px;
+      }
+      .window::before,
+      .window::after {
+        background: var(--edge);
+        content: "";
+        position: absolute;
+      }
+      .window::before { bottom: 0; left: 24px; top: 0; width: 4px; }
+      .window::after { height: 4px; left: 0; right: 0; top: 30px; }
+      .moon {
+        background: var(--moon);
+        height: 12px;
+        left: 34px;
+        position: absolute;
+        top: 34px;
+        width: 12px;
+      }
+      :root[data-guide="librarian"] .window,
+      :root[data-guide="librarian"] .moon,
+      :root[data-guide="librarian"] .floor,
+      :root:not([data-guide="librarian"]) .backdrop {
+        display: none;
+      }
       .wizard {
         bottom: 34px;
         left: 104px;
@@ -401,6 +442,8 @@
         .glow { left: 134px; }
         .cauldron { left: 166px; }
         .poof { left: 220px; }
+        .window { display: none; }
+        .moon { display: none; }
         .librarian { left: 20px; }
         .desk { left: 156px; }
         :root[data-guide="librarian"] .glow { left: 234px; }
@@ -449,6 +492,9 @@
       <div id="room" class="room">
       <div id="scene" class="scene">
         <svg class="backdrop" data-backdrop aria-hidden="true"></svg>
+        <div class="window"></div>
+        <div class="moon"></div>
+        <div class="floor"></div>
         <div class="glow"></div>
         <svg class="sprite wizard" data-sprite="wizard" data-size="3" aria-hidden="true"></svg>
         <svg class="sprite cauldron" data-sprite="cauldron" data-size="6" aria-hidden="true"></svg>
