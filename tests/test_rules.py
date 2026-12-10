@@ -15,8 +15,8 @@ def test_searching_for_names_the_phrase():
 
 
 def test_found_options_names_one_book_and_several():
-    assert found_options(1) == "Found 1 option. Looking up the details."
-    assert found_options(3) == "Found 3 options. Looking up the details."
+    assert found_options(1) == "The brew reveals 1 book. Consulting the archives."
+    assert found_options(3) == "The brew reveals 3 books. Consulting the archives."
 
 
 def test_save_is_rejected_when_the_meeting_is_not_accepting_nominations():

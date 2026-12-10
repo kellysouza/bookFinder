@@ -203,13 +203,14 @@ def test_postgres_health_reports_an_answer():
 
 
 @pytest.mark.parametrize("copy", [
-    "Hi, I'm here to help you find a book for the shelf. Do you have one in mind, or would you like help coming up with one?",
-    "I have one in mind", "I need help coming up with one",
-    "Great, I'd love to help you find it. Tell me any details you can recall.",
-    "Great, I'll make suggestions. Tell me what kinds of books you like.",
-    "Sorry, I couldn't reach the book finder just now. Please try again.",
-    "This chat is getting long. Tap New search to start fresh.",
-    "Likely books", "New search", "Shelf", "Add to shelf",
+    "Welcome, seeker. Have you a book in mind, or shall I conjure some suggestions?",
+    "I have one in mind", "Conjure some for me",
+    "Splendid. Tell me all you recall of it, and I shall seek it out.",
+    "Splendid. Tell me what manner of books you love, and I shall conjure some.",
+    "Alas, the cauldron has gone cold. Please try again.",
+    "Our scroll grows long, seeker. Tap New search to begin anew.",
+    "Might I suggest these wondrous selections", "New search", "Shelf", "Add to shelf",
+    "Hmm... something is coming into focus...", "Speak, and I shall stir the cauldron.",
 ])
 def test_page_contains_the_fixed_copy(copy):
     assert copy in html.unescape(client.get("/").text)
@@ -252,7 +253,7 @@ def test_page_has_the_nomination_form():
     assert 'id="nomination-pages"' not in page
     assert 'id="save"' in page
     assert "Adding" in page
-    assert "Thinking" in page
+    assert "Hmm, let me ponder your words..." in page
     source_line = page[page.index("function makeSource(book)"):page.index("function selectBook(book)")]
     assert "Open Library" not in page.replace(source_line, "")
     assert 'href="/saved"' in page
@@ -704,7 +705,7 @@ def test_the_search_names_each_step_before_the_cards(use_model):
     })
     assert [event["status"] for event in events if "status" in event] == [
         "Searching for Dead Wake Erik Larson",
-        "Found 1 option. Looking up the details.",
+        "The brew reveals 1 book. Consulting the archives.",
     ]
     assert events[-1]["result"]["books"][0]["title"] == "Dead Wake"
 
@@ -1032,3 +1033,27 @@ def test_a_reply_that_says_a_dropped_book_is_shown_loses_that_sentence(use_model
     }).json()
     assert body["books"] == []
     assert body["reply"] == "That settles it."
+
+
+def test_both_pages_share_the_wizard_look_and_theme_switch():
+    css = client.get("/theme.css")
+    script = client.get("/theme.js")
+    assert css.headers["content-type"].startswith("text/css")
+    assert ':root[data-theme="light"]' in css.text
+    assert script.headers["content-type"].startswith("text/javascript")
+    assert "bookfinder-theme" in script.text
+    for path in ("/", "/saved"):
+        page = client.get(path).text
+        assert '<link rel="stylesheet" href="/theme.css" />' in page
+        assert '<script src="/theme.js"></script>' in page
+        assert 'id="theme-toggle"' in page
+
+
+def test_the_shelf_is_a_bookcase_sorted_by_gems():
+    page = client.get("/saved").text
+    for sort in ("title", "author", "newest"):
+        assert f'data-sort="{sort}"' in page
+    assert "writing-mode: vertical-rl" in page
+    assert 'id="shelf-left"' in page
+    assert 'id="shelf-right"' in page
+    assert 'id="book-note"' in page

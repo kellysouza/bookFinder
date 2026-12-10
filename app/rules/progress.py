@@ -1,4 +1,4 @@
-"""The plain status lines the member sees while a search runs."""
+"""The status lines the member sees while a search runs, in the wizard's voice."""
 
 def searching_for(phrase: str) -> str:
     """Return the status that names the search phrase."""
@@ -8,5 +8,5 @@ def searching_for(phrase: str) -> str:
 def found_options(count: int) -> str:
     """Return the status that stays up while those books are confirmed."""
     if count == 1:
-        return "Found 1 option. Looking up the details."
-    return f"Found {count} options. Looking up the details."
+        return "The brew reveals 1 book. Consulting the archives."
+    return f"The brew reveals {count} books. Consulting the archives."

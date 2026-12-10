@@ -33,7 +33,7 @@ Find and suggest use the same search. The model chooses which tool to call. The 
 
 ## Expected result and value
 
-The member sees up to three books, selects one, and gets title, author, and summary on the Add to shelf form. While the search runs, the page says what it is doing, in plain words: thinking about the question, searching for the phrase it wrote, then how many options it found while it looks up the details. It does not name the web search, the catalog, or the model. They can edit the summary. Page count comes from Open Library when it has one, and the form does not ask for it. Add to shelf puts the book on the shelf.
+The member sees up to three books, selects one, and gets title, author, and summary on the Add to shelf form. While the search runs, the wizard says what it is doing, in his voice: pondering the question, searching for the phrase it wrote, then how many books the brew reveals while it looks up the details. When no new status arrives for a few seconds, he says one of a fixed set of musings, such as "Hmm... something is coming into focus...", so a slow search still shows movement. It does not name the web search, the catalog, or the model. They can edit the summary. Page count comes from Open Library when it has one, and the form does not ask for it. Add to shelf puts the book on the shelf.
 
 The check against today’s work: the Greg Bear scrap that Add a Book misses ends as *Blood Music* on that list, and a voter can use the summary without rewriting it.
 
@@ -46,8 +46,10 @@ The paper photos are not numbered. These are the screen areas. `?` marks an open
 3. The member selects one book, or chooses Other, supplies more info and returns to the chat.
 4. The agent writes the summary and presents it to the user for approval or iteration.
 5. The description box starts with the card's summary, and the member keeps it or writes their own. A blank description is not saved. Title and author come from Open Library and are shown on the form. Page count is stored from Open Library when present and is not a field the member fills. The model does not invent it. `?` Where the plot comes from when Open Library’s description is unusable.
-6. Agent writes the selected book info and agreed upon summary to the Add to shelf form. Choosing Use this book scrolls that form into view.
+6. Agent writes the selected book info and agreed upon summary to the Add to shelf form. Choosing Choose this book scrolls that form into view.
 7. User clicks Add to shelf, then the book is on the shelf. That list is its own screen, linked from the chat. It is not shown beside the conversation.
+
+Both screens have an old video game look with a pixel font and muted colors. The finder is a wizard with a glowing staff and a cauldron. He stirs the cauldron while a search runs, and his replies come in parchment boxes. Only the page's own fixed lines and the status lines speak in his voice; the agent's replies are unchanged. The shelf is an endless wooden bookcase that scrolls sideways. Each book is a spine with its title running down it. Three gems sort it by title, author's surname, or newest, and choosing a spine pulls the book out to show its description and Delete. Search results keep their own order until a gem is chosen. Dark is the default, and a switch on both screens changes to a light theme and remembers the choice in that browser.
 
 ![Areas 1–2: one box, then up to three books or a request for more](sketches/02-finder-screen.jpg)
 

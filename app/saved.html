@@ -5,103 +5,240 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Shelf</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/theme.js"></script>
     <style>
-      * { box-sizing: border-box; }
-      body {
-        background: #f4f5f8;
-        color: #111;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        margin: 0;
+      #nomination-search .btn {
+        height: 42px;
       }
-      a { color: #2f6fde; }
-      .phone {
-        background: #fff;
-        border-left: 1px solid #d0d4dc;
-        border-right: 1px solid #d0d4dc;
-        margin: 0 auto;
-        max-width: 40rem;
-        min-height: 100vh;
-        padding: 16px;
-      }
-      h1 { font-size: 17px; margin: 0 0 12px; }
-      h2 { font-size: 13px; letter-spacing: 0.04em; margin: 22px 0 8px; text-transform: uppercase; }
-      #nomination-search { margin: 0 0 16px; }
-      #nomination-see-all { margin-left: 6px; }
-      label { display: block; font-size: 13px; margin: 0 0 8px; }
-      input { display: block; font: inherit; margin-top: 4px; width: 100%; }
-      button {
-        background: #2f6fde;
-        border: none;
-        border-radius: 999px;
-        color: #fff;
-        cursor: pointer;
-        font: inherit;
-        font-size: 13px;
-        font-weight: 600;
-        padding: 7px 15px;
-      }
-      button:disabled { cursor: default; opacity: 0.7; }
-      .spinner {
-        animation: spin 0.7s linear infinite;
-        border: 2px solid currentColor;
-        border-radius: 50%;
-        border-right-color: transparent;
-        display: inline-block;
-        height: 0.85em;
-        margin-right: 6px;
-        vertical-align: -0.1em;
-        width: 0.85em;
-      }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
-      .status {
-        align-items: center;
-        color: #333;
+      #nomination-search {
+        align-items: flex-end;
         display: flex;
-        font-size: 14px;
-        margin: 14px 0;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 14px 14px 0;
       }
-      .card {
-        background: #fff;
-        border: 1px solid #c9b8f5;
-        border-left: 4px solid #8a6ae0;
-        border-radius: 9px;
-        font-size: 14px;
-        line-height: 1.4;
-        margin: 0 0 8px;
-        padding: 7px 11px;
+      #nomination-search label {
+        display: flex;
+        flex: 1 1 14rem;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .case {
+        background: var(--wood);
+        border: 4px solid var(--edge);
+        box-shadow: inset 0 0 0 4px var(--wood-light);
+        margin: 14px;
+        padding: 10px 0 0;
+      }
+      .gems {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+      .gem {
+        align-items: center;
+        background: none;
+        border: 3px solid transparent;
+        color: var(--parchment);
+        cursor: pointer;
+        display: flex;
+        font-family: var(--pixel);
+        font-size: 8px;
+        gap: 6px;
+        padding: 5px 7px;
+        text-transform: uppercase;
+      }
+      .gem[aria-pressed="true"] {
+        border-color: var(--parchment);
+      }
+      .gem i {
+        border: 3px solid var(--edge);
+        display: inline-block;
+        height: 14px;
+        transform: rotate(45deg);
+        width: 14px;
+      }
+      .gem.ruby i { background: #a35d5d; }
+      .gem.sapphire i { background: #5d74a3; }
+      .gem.emerald i { background: #5f8f6f; }
+      .track {
+        display: flex;
+      }
+      .arrow {
+        background: var(--wood-dark);
+        border: none;
+        color: var(--parchment);
+        cursor: pointer;
+        font-family: var(--pixel);
+        font-size: 12px;
+        width: 30px;
+      }
+      .row {
+        align-items: flex-end;
+        background: var(--shelf-back);
+        border: 4px solid var(--edge);
+        box-shadow: inset 0 8px 0 var(--shelf-shadow);
+        color: var(--parchment);
+        display: flex;
+        flex: 1;
+        min-height: 300px;
+        min-width: 0;
+        overflow-x: auto;
+        padding: 18px 10px 0;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+      }
+      .row::-webkit-scrollbar {
+        display: none;
+      }
+      .row.status {
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        text-align: center;
+      }
+      .spine {
+        align-items: center;
+        border: 3px solid var(--edge);
+        color: #f3ead2;
+        cursor: pointer;
+        display: flex;
+        flex-shrink: 0;
+        font-family: var(--pixel);
+        font-size: 8px;
+        gap: 8px;
+        line-height: 1.6;
+        margin-right: -3px;
+        overflow: hidden;
+        padding: 14px 0;
+        position: relative;
+        text-transform: uppercase;
+        transition: transform 0.15s steps(2);
+        writing-mode: vertical-rl;
+      }
+      .spine::before,
+      .spine::after {
+        background: rgba(0, 0, 0, 0.25);
+        content: "";
+        height: 3px;
+        left: 0;
+        position: absolute;
+        right: 0;
+      }
+      .spine::before { top: 6px; }
+      .spine::after { bottom: 6px; }
+      .spine:hover,
+      .spine:focus-visible {
+        transform: translateY(-6px);
+      }
+      .spine[aria-expanded="true"] {
+        outline: 3px solid var(--parchment);
+        transform: translateY(-14px);
+      }
+      .spine .t {
+        max-height: 200px;
+        overflow: hidden;
+      }
+      .spine .a {
+        font-family: var(--text);
+        font-size: 15px;
+        opacity: 0.85;
+        text-transform: none;
+        white-space: nowrap;
+      }
+      .plank {
+        background: var(--wood-edge);
+        border-top: 4px solid var(--edge);
+        height: 14px;
+      }
+      .hint {
+        color: var(--label);
+        font-size: 18px;
+        margin: -4px 14px 10px;
+        text-align: center;
+      }
+      .note {
+        background: var(--parchment-light);
+        border: 4px solid var(--edge);
+        box-shadow: 4px 4px 0 var(--edge);
+        margin: 0 14px 16px;
+        padding: 10px 12px;
+      }
+      .note h2 {
+        font-family: var(--pixel);
+        font-size: 10px;
+        line-height: 1.6;
+        margin: 0;
+        text-transform: uppercase;
+      }
+      .note .by {
+        color: var(--ink-soft);
+      }
+      .note p {
+        margin: 6px 0 0;
       }
       .card-actions {
         align-items: center;
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 6px;
+        gap: 10px;
+        margin-top: 10px;
       }
-      .card-actions button { font-size: 12px; padding: 4px 11px; }
-      button.quiet { background: #fff; border: 1px solid #c9ccd4; color: #333; }
-      button.danger { background: #c62828; }
-      .card-note { color: #b00020; font-size: 13px; }
+      .card-note {
+        color: var(--danger);
+      }
     </style>
   </head>
   <body>
-    <div class="phone">
-      <p><a href="/">Back to the chat</a></p>
-      <h1>Shelf</h1>
+    <div class="screen">
+      <header class="top">
+        <h1>Shelf</h1>
+        <nav class="tabs">
+          <a class="tab" href="/">Finder</a>
+          <span class="tab on">Shelf</span>
+          <button id="theme-toggle" class="tab" type="button">Light</button>
+        </nav>
+      </header>
       <form id="nomination-search">
-        <label>Search the shelf
-          <input id="nomination-search-query" name="query" aria-label="Search the shelf" />
+        <label><span class="label">Search the shelf</span>
+          <input id="nomination-search-query" class="field" name="query" aria-label="Search the shelf" />
         </label>
-        <button id="nomination-search-button" type="submit">Search</button>
-        <button id="nomination-see-all" class="quiet" type="button" hidden>Clear and see all</button>
+        <button id="nomination-search-button" class="btn" type="submit">Search</button>
+        <button id="nomination-see-all" class="btn quiet" type="button" hidden>Clear and see all</button>
       </form>
-      <div id="saved-list" class="status" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading the shelf</div>
+      <div class="case">
+        <div class="gems" role="group" aria-label="Sort the shelf">
+          <button class="gem ruby" type="button" data-sort="title" aria-pressed="false"><i></i>Title</button>
+          <button class="gem sapphire" type="button" data-sort="author" aria-pressed="false"><i></i>Author</button>
+          <button class="gem emerald" type="button" data-sort="newest" aria-pressed="true"><i></i>Newest</button>
+        </div>
+        <div class="track">
+          <button id="shelf-left" class="arrow" type="button" aria-label="Scroll the shelf left">&#9664;</button>
+          <div id="saved-list" class="row status" aria-busy="true"><span class="spinner" aria-hidden="true"></span>Loading the shelf</div>
+          <button id="shelf-right" class="arrow" type="button" aria-label="Scroll the shelf right">&#9654;</button>
+        </div>
+        <div class="plank"></div>
+      </div>
+      <p class="hint">Scroll sideways. Choose a spine to pull the book out.</p>
+      <section id="book-note" class="note" aria-live="polite" hidden></section>
     </div>
     <script>
+      const SPINE_COLORS = ["#6f7fa3", "#a3705f", "#7c9a7e", "#8c7ca3", "#b39a62", "#5d6b82"];
+      const list = document.querySelector("#saved-list");
+      const note = document.querySelector("#book-note");
+      const gems = document.querySelectorAll(".gem");
+      // `books` is what the shelf shows now; `sortBy` is null while search results keep their order.
+      const shelf = { books: [], sortBy: "newest" };
+
       function showStatus(text) {
-        const list = document.querySelector("#saved-list");
-        list.className = "status";
+        list.className = "row status";
         list.setAttribute("aria-busy", "true");
         list.replaceChildren();
         const spinner = document.createElement("span");
@@ -110,21 +247,11 @@
         list.append(spinner, document.createTextNode(text));
       }
 
-      function clearStatus(list) {
-        list.className = "";
+      function showMessage(text) {
+        list.className = "row status";
         list.removeAttribute("aria-busy");
-      }
-
-      function nominationLine(book) {
-        const details = [];
-        if (book.author) {
-          details.push(book.author);
-        }
-        if (book.page_count != null) {
-          details.push(`${book.page_count} pages`);
-        }
-        const head = details.length === 0 ? book.title : `${book.title} — ${details.join(". ")}.`;
-        return `${head} ${book.member_description}`.trim();
+        list.textContent = text;
+        closeNote();
       }
 
       function actionButton(text, className, onClick) {
@@ -136,8 +263,102 @@
         return button;
       }
 
+      function surname(author) {
+        const first = (author || "").split(",")[0].trim();
+        return first.split(" ").pop();
+      }
+
+      function sorted(books) {
+        const copy = [...books];
+        if (shelf.sortBy === "title") {
+          copy.sort((a, b) => a.title.localeCompare(b.title));
+        } else if (shelf.sortBy === "author") {
+          copy.sort((a, b) => surname(a.author).localeCompare(surname(b.author)) || a.title.localeCompare(b.title));
+        } else if (shelf.sortBy === "newest") {
+          copy.sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
+        }
+        return copy;
+      }
+
+      function spine(book, index) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "spine";
+        button.setAttribute("aria-expanded", "false");
+        const pages = book.page_count ?? 300;
+        const key = book.id ?? index;
+        button.style.background = SPINE_COLORS[key % SPINE_COLORS.length];
+        button.style.width = `${Math.min(56, Math.max(38, 30 + pages / 25))}px`;
+        const letters = book.title.length + surname(book.author).length;
+        button.style.height = `${Math.min(270, Math.max(170, 60 + letters * 9)) + ((key * 37) % 20)}px`;
+        const title = document.createElement("span");
+        title.className = "t";
+        title.textContent = book.title;
+        button.append(title);
+        if (book.author) {
+          const author = document.createElement("span");
+          author.className = "a";
+          author.textContent = surname(book.author);
+          button.append(author);
+        }
+        button.addEventListener("click", () => openNote(button, book));
+        return button;
+      }
+
+      function render() {
+        if (shelf.books.length === 0) {
+          return;
+        }
+        list.className = "row";
+        list.removeAttribute("aria-busy");
+        list.replaceChildren(...sorted(shelf.books).map(spine));
+        list.scrollLeft = 0;
+        for (const gem of gems) {
+          gem.setAttribute("aria-pressed", String(gem.dataset.sort === shelf.sortBy));
+        }
+      }
+
+      function closeNote() {
+        note.hidden = true;
+        note.replaceChildren();
+        for (const open of list.querySelectorAll('.spine[aria-expanded="true"]')) {
+          open.setAttribute("aria-expanded", "false");
+        }
+      }
+
+      function openNote(button, book) {
+        closeNote();
+        button.setAttribute("aria-expanded", "true");
+        const heading = document.createElement("h2");
+        heading.textContent = book.title;
+        const details = [];
+        if (book.author) {
+          details.push(book.author);
+        }
+        if (book.page_count != null) {
+          details.push(`${book.page_count} pages`);
+        }
+        const by = document.createElement("div");
+        by.className = "by";
+        by.textContent = details.join(" · ");
+        const description = document.createElement("p");
+        description.textContent = book.member_description;
+        note.replaceChildren(heading, by, description);
+        if (book.id != null) {
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+          showDeleteButton(actions, book);
+          note.append(actions);
+        }
+        note.hidden = false;
+        note.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
       function showDeleteButton(actions, book) {
-        actions.replaceChildren(actionButton("Delete", "quiet", () => askToDelete(actions, book)));
+        actions.replaceChildren(
+          actionButton("Close", "btn", closeNote),
+          actionButton("Delete", "btn quiet", () => askToDelete(actions, book)),
+        );
       }
 
       function askToDelete(actions, book) {
@@ -145,8 +366,8 @@
         question.textContent = "Delete this book from the shelf?";
         actions.replaceChildren(
           question,
-          actionButton("Yes, delete", "danger", () => deleteNomination(actions, book)),
-          actionButton("Cancel", "quiet", () => showDeleteButton(actions, book)),
+          actionButton("Yes, delete", "btn danger", () => deleteNomination(actions, book)),
+          actionButton("Cancel", "btn quiet", () => showDeleteButton(actions, book)),
         );
       }
 
@@ -157,75 +378,64 @@
         try {
           const response = await fetch(`/nominations/${book.id}`, { method: "DELETE" });
           if (response.ok || response.status === 404) {
-            const card = actions.closest(".card");
-            const list = card.parentElement;
-            card.remove();
-            if (list.querySelector(".card") === null) {
-              list.textContent = "No books are on the shelf yet.";
+            shelf.books = shelf.books.filter((shown) => shown.id !== book.id);
+            closeNote();
+            if (shelf.books.length === 0) {
+              showMessage("The shelf awaits its first book.");
+              return;
             }
+            render();
             return;
           }
         } catch {
           // Fall through to the message below.
         }
         showDeleteButton(actions, book);
-        const note = document.createElement("span");
-        note.className = "card-note";
-        note.textContent = "The book could not be deleted. Try again.";
-        actions.append(note);
+        const problem = document.createElement("span");
+        problem.className = "card-note";
+        problem.textContent = "The book could not be deleted. Try again.";
+        actions.append(problem);
       }
 
-      function nominationCard(book) {
-        const card = document.createElement("div");
-        card.className = "card";
-        const line = document.createElement("div");
-        line.textContent = nominationLine(book);
-        card.append(line);
-        if (book.id != null) {
-          const actions = document.createElement("div");
-          actions.className = "card-actions";
-          showDeleteButton(actions, book);
-          card.append(actions);
+      function show(books, emptyText) {
+        closeNote();
+        shelf.books = books;
+        if (books.length === 0) {
+          showMessage(emptyText);
+          return;
         }
-        return card;
+        render();
       }
 
       async function loadNominations() {
-        const list = document.querySelector("#saved-list");
         showStatus("Loading the shelf");
+        shelf.sortBy = shelf.sortBy || "newest";
         try {
           const response = await fetch("/nominations");
-          clearStatus(list);
           if (!response.ok) {
-            list.textContent = "The shelf is unavailable right now.";
+            showMessage("The shelf is unavailable right now.");
             return;
           }
-          const saved = await response.json();
-          list.replaceChildren();
-          if (saved.length === 0) {
-            list.textContent = "No books are on the shelf yet.";
-            return;
-          }
-          for (const book of saved) {
-            list.append(nominationCard(book));
-          }
+          show(await response.json(), "The shelf awaits its first book.");
         } catch {
-          clearStatus(list);
-          list.textContent = "The shelf is unavailable right now.";
+          showMessage("The shelf is unavailable right now.");
         }
       }
-      function showBooks(books) {
-        const list = document.querySelector("#saved-list");
-        clearStatus(list);
-        list.replaceChildren();
-        if (books.length === 0) {
-          list.textContent = "No book on the shelf matched that.";
-          return;
-        }
-        for (const book of books) {
-          list.append(nominationCard(book));
-        }
+
+      for (const gem of gems) {
+        gem.addEventListener("click", () => {
+          shelf.sortBy = gem.dataset.sort;
+          closeNote();
+          render();
+        });
       }
+
+      document.querySelector("#shelf-left").addEventListener("click", () => {
+        list.scrollLeft -= list.clientWidth * 0.8;
+      });
+      document.querySelector("#shelf-right").addEventListener("click", () => {
+        list.scrollLeft += list.clientWidth * 0.8;
+      });
 
       const searchButton = document.querySelector("#nomination-search-button");
       const seeAllButton = document.querySelector("#nomination-see-all");
@@ -237,6 +447,7 @@
         }
         document.querySelector("#nomination-search-query").value = "";
         seeAllButton.hidden = true;
+        shelf.sortBy = "newest";
         loadNominations();
       });
 
@@ -261,7 +472,6 @@
         if (searching) {
           return;
         }
-        const list = document.querySelector("#saved-list");
         const query = document.querySelector("#nomination-search-query").value.trim();
         if (query === "") {
           seeAllButton.hidden = true;
@@ -278,14 +488,13 @@
             body: JSON.stringify({ query }),
           });
           if (!response.ok) {
-            clearStatus(list);
-            list.textContent = "Search is unavailable right now.";
+            showMessage("Search is unavailable right now.");
             return;
           }
-          showBooks(await response.json());
+          shelf.sortBy = null;
+          show(await response.json(), "No book on the shelf matched that.");
         } catch {
-          clearStatus(list);
-          list.textContent = "Search is unavailable right now.";
+          showMessage("Search is unavailable right now.");
         } finally {
           searching = false;
           setSearchBusy(false);

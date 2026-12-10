@@ -5,265 +5,299 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Book finder</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/theme.js"></script>
     <style>
-      * {
-        box-sizing: border-box;
+      .scene {
+        background: linear-gradient(var(--sky) 0 62%, var(--wall) 62% 100%);
+        border-bottom: 4px solid var(--edge);
+        flex-shrink: 0;
+        height: 220px;
+        overflow: hidden;
+        position: relative;
       }
-      html,
-      body {
-        margin: 0;
-        min-height: 100%;
+      .floor {
+        background: repeating-linear-gradient(90deg, var(--floor-a) 0 40px, var(--floor-b) 40px 80px);
+        border-top: 4px solid var(--edge);
+        bottom: 0;
+        height: 58px;
+        left: 0;
+        position: absolute;
+        right: 0;
       }
-      body {
-        background: #f4f5f8;
-        color: #111;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      .window {
+        background: var(--glass);
+        border: 4px solid var(--edge);
+        box-shadow: inset 0 0 0 4px var(--glass-line);
+        height: 76px;
+        left: 22px;
+        position: absolute;
+        top: 22px;
+        width: 60px;
       }
-      button,
-      input {
-        font: inherit;
+      .window::before,
+      .window::after {
+        background: var(--edge);
+        content: "";
+        position: absolute;
       }
-      .phone {
-        background: #fff;
-        border-left: 1px solid #d0d4dc;
-        border-right: 1px solid #d0d4dc;
-        display: flex;
-        flex-direction: column;
-        margin: 0 auto;
-        max-width: 40rem;
-        min-height: 100vh;
+      .window::before { bottom: 0; left: 24px; top: 0; width: 4px; }
+      .window::after { height: 4px; left: 0; right: 0; top: 30px; }
+      .moon {
+        background: var(--moon);
+        height: 12px;
+        left: 34px;
+        position: absolute;
+        top: 34px;
+        width: 12px;
       }
-      .titlebar {
-        align-items: center;
-        border-bottom: 1px solid #e5e7eb;
-        display: flex;
-        justify-content: space-between;
-        padding: 10px 16px;
+      .wizard {
+        bottom: 34px;
+        left: 104px;
+        position: absolute;
       }
-      .titlebar h1 {
-        font-size: 17px;
-        margin: 0;
+      .glow {
+        border-radius: 50%;
+        height: 30px;
+        left: 213px;
+        opacity: 0;
+        position: absolute;
+        top: 48px;
+        width: 30px;
+        background: rgba(159, 211, 189, 0.35);
+        box-shadow: 0 0 18px 10px rgba(159, 211, 189, 0.6);
       }
-      .newsearch {
-        align-items: center;
-        background: #fff;
-        border: 1px solid #d0d4dc;
-        border-radius: 8px;
-        color: #333;
-        cursor: pointer;
-        display: flex;
-        font-size: 14px;
-        font-weight: 500;
-        gap: 6px;
-        padding: 4px 10px;
+      .cauldron {
+        bottom: 26px;
+        left: 250px;
+        position: absolute;
       }
-      .newsearch b {
-        font-size: 18px;
+      .bubbles span {
+        background: #cfe9dc;
+        bottom: 92px;
+        height: 6px;
+        opacity: 0;
+        position: absolute;
+        width: 6px;
+      }
+      .bubbles span:nth-child(1) { left: 272px; }
+      .bubbles span:nth-child(2) { left: 300px; animation-delay: 0.5s !important; }
+      .bubbles span:nth-child(3) { left: 326px; animation-delay: 1s !important; }
+      .scene.brewing .bubbles span { animation: rise 1.5s steps(5) infinite; }
+      .scene.brewing .glow { animation: pulse 1.2s steps(3) infinite alternate; }
+      .scene.brewing .wizard { animation: stir 0.8s steps(2) infinite; }
+      @keyframes rise {
+        from { opacity: 1; transform: translateY(0); }
+        to { opacity: 0; transform: translateY(-36px); }
+      }
+      @keyframes pulse {
+        from { opacity: 0.2; }
+        to { opacity: 0.9; }
+      }
+      @keyframes stir {
+        to { transform: translateY(-3px); }
+      }
+      .speech {
+        background: var(--parchment);
+        border: 4px solid var(--edge);
+        box-shadow: 4px 4px 0 var(--edge);
+        font-size: 20px;
+        left: 370px;
         line-height: 1;
+        min-height: 52px;
+        padding: 8px 10px;
+        position: absolute;
+        right: 14px;
+        top: 18px;
+      }
+      .speech::after {
+        background: var(--parchment);
+        border-bottom: 4px solid var(--edge);
+        border-left: 4px solid var(--edge);
+        bottom: -12px;
+        content: "";
+        height: 12px;
+        left: 18px;
+        position: absolute;
+        transform: skewX(-30deg);
+        width: 12px;
       }
       .thread {
         display: flex;
         flex-direction: column;
-        gap: 9px;
-        max-height: 55vh;
+        gap: 12px;
+        max-height: 50vh;
         overflow-y: auto;
         padding: 14px;
       }
       .bubble {
-        border-radius: 14px;
-        font-size: 14px;
-        line-height: 1.4;
-        max-width: 82%;
-        padding: 9px 13px;
+        border: 4px solid var(--edge);
+        box-shadow: 4px 4px 0 var(--edge);
+        max-width: 88%;
+        padding: 8px 12px;
         white-space: pre-wrap;
+      }
+      .bubble::before {
+        display: block;
+        font-family: var(--pixel);
+        font-size: 9px;
+        margin-bottom: 6px;
+        text-transform: uppercase;
       }
       .member {
         align-self: flex-end;
-        background: #2f6fde;
-        border-bottom-right-radius: 4px;
-        color: #fff;
+        background: var(--member);
+      }
+      .member::before {
+        color: var(--member-ink);
+        content: "You";
       }
       .finder {
         align-self: flex-start;
-        background: #eef0f4;
-        border-bottom-left-radius: 4px;
-        color: #111;
+        background: var(--parchment);
+        box-shadow: inset 0 0 0 3px var(--parchment-line), 4px 4px 0 var(--edge);
       }
-      .finder.model {
-        background: #e6dcff;
+      .finder::before {
+        color: var(--ink-soft);
+        content: "The wizard";
       }
       .choices {
         align-self: flex-start;
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
-      }
-      .choice {
-        background: #fff;
-        border: 1px solid #2f6fde;
-        border-radius: 999px;
-        color: #2f6fde;
-        cursor: pointer;
-        font-size: 13px;
-        padding: 5px 12px;
-      }
-      .choice:disabled {
-        cursor: default;
+        gap: 10px;
       }
       .choice.picked {
-        background: #2f6fde;
-        color: #fff;
+        background: var(--accent);
+        color: var(--accent-ink);
+        opacity: 1;
       }
       .choice.faded {
         opacity: 0.35;
       }
       .likely {
-        background: #faf8ff;
-        border-top: 1px solid #e5e7eb;
-        padding: 10px 14px;
+        border-top: 4px solid var(--edge);
+        padding: 12px 14px;
       }
       .likely h2 {
-        color: #6a55b8;
-        font-size: 12px;
-        letter-spacing: 0.05em;
-        margin: 0 0 6px;
-        text-transform: uppercase;
+        color: var(--heading);
+        font-family: var(--pixel);
+        font-size: 10px;
+        line-height: 1.6;
+        margin: 0 0 10px;
       }
       .cards {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 12px;
       }
       .card {
-        background: #fff;
-        border: 1px solid #c9b8f5;
-        border-left: 4px solid #8a6ae0;
-        border-radius: 9px;
-        padding: 7px 11px;
+        background: var(--parchment-light);
+        border: 4px solid var(--edge);
+        padding: 10px 12px;
         transition: box-shadow 0.4s;
       }
       .card.new {
-        box-shadow: 0 0 0 2px #ffd36b;
+        box-shadow: 0 0 0 4px #9fd3bd;
       }
       .cardtitle {
-        font-size: 14px;
-        font-style: italic;
-        font-weight: 700;
+        font-family: var(--pixel);
+        font-size: 11px;
+        line-height: 1.5;
+        text-transform: uppercase;
       }
       .cardauthor {
-        color: #555;
-        font-size: 12px;
-        margin: 1px 0 2px;
+        color: var(--ink-soft);
+        margin: 2px 0 4px;
       }
-      .cardreason,
-      .cardsource {
-        font-size: 12px;
-        line-height: 1.3;
-      }
-      .cardsource {
-        color: #3d4a3a;
+      .cardreason {
         margin-top: 4px;
       }
-      .use {
-        background: #fff;
-        border: 1px solid #2f6fde;
-        border-radius: 999px;
-        color: #2f6fde;
-        cursor: pointer;
-        font-size: 12px;
+      .cardsource {
+        color: var(--ink-faint);
+        font-size: 18px;
         margin-top: 6px;
-        padding: 4px 10px;
+      }
+      .use {
+        margin-top: 10px;
       }
       .form label {
+        color: var(--heading);
         display: block;
-        font-size: 12px;
-        margin: 6px 0;
+        margin: 8px 0;
       }
-      .form input,
-      .form textarea {
+      .form .field {
         display: block;
-        font: inherit;
-        margin-top: 2px;
+        margin-top: 4px;
         width: 100%;
       }
+      .saved-note,
+      .saved-note a {
+        color: var(--heading);
+      }
       .error {
-        color: #8a1f1f;
-        font-size: 13px;
+        color: var(--danger);
         min-height: 1em;
+      }
+      :root[data-theme="dark"] .error {
+        color: #e0a090;
       }
       .bar {
         align-items: center;
-        border-top: 1px solid #e5e7eb;
         display: flex;
-        gap: 8px;
-        padding: 10px 12px;
+        gap: 10px;
+        padding: 12px 14px 16px;
       }
-      .bar input {
-        border: 1px solid #d0d4dc;
-        border-radius: 999px;
+      .bar .field {
         flex: 1;
-        font-size: 14px;
-        padding: 7px 13px;
+        min-width: 0;
       }
-      .bar button {
-        background: #2f6fde;
-        border: none;
-        border-radius: 999px;
-        color: #fff;
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 600;
-        padding: 7px 15px;
-      }
-      .bar input:disabled,
-      .bar button:disabled,
-      .form button:disabled {
-        cursor: default;
-        opacity: 0.35;
-      }
-      .form button {
-        background: #2f6fde;
-        border: none;
-        border-radius: 999px;
-        color: #fff;
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 600;
-        padding: 7px 15px;
-      }
-      .spinner {
-        animation: spin 0.7s linear infinite;
-        border: 2px solid currentColor;
-        border-radius: 50%;
-        border-right-color: transparent;
-        display: inline-block;
-        height: 0.85em;
-        margin-right: 6px;
-        vertical-align: -0.1em;
-        width: 0.85em;
-      }
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
-      .working {
-        align-items: center;
-        display: flex;
+      @media (max-width: 560px) {
+        .speech { left: 14px; right: 14px; top: 10px; }
+        .window { display: none; }
+        .moon { display: none; }
+        .wizard { left: 20px; }
+        .glow { left: 129px; }
+        .cauldron { left: 166px; }
+        .bubbles span:nth-child(1) { left: 188px; }
+        .bubbles span:nth-child(2) { left: 216px; }
+        .bubbles span:nth-child(3) { left: 242px; }
+        .scene { height: 260px; }
       }
     </style>
   </head>
   <body>
-    <div class="phone">
-      <header class="titlebar">
+    <div class="screen">
+      <header class="top">
         <h1>Book finder</h1>
-        <a class="newsearch" href="/saved">Shelf</a>
-        <button id="new-search" class="newsearch" type="button"><b>+</b> New search</button>
+        <nav class="tabs">
+          <span class="tab on">Finder</span>
+          <a class="tab" href="/saved">Shelf</a>
+          <button id="theme-toggle" class="tab" type="button">Light</button>
+          <button id="new-search" class="tab" type="button">+ New search</button>
+        </nav>
       </header>
+
+      <div id="scene" class="scene">
+        <div class="window"></div>
+        <div class="moon"></div>
+        <div class="floor"></div>
+        <div class="glow"></div>
+        <svg class="sprite wizard" data-sprite="wizard" data-size="6" aria-hidden="true"></svg>
+        <svg class="sprite cauldron" data-sprite="cauldron" data-size="6" aria-hidden="true"></svg>
+        <div class="bubbles" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div id="speech" class="speech" role="status">Speak, and I shall stir the cauldron.</div>
+      </div>
 
       <main id="thread" class="thread" aria-live="polite"></main>
 
       <form id="bar" class="bar">
         <input
           id="text"
+          class="field"
           type="text"
           maxlength="500"
           autocomplete="off"
@@ -271,44 +305,56 @@
           placeholder="Choose an option above"
           disabled
         />
-        <button id="send" type="submit" disabled>Send</button>
+        <button id="send" class="btn" type="submit" disabled>Send</button>
       </form>
 
       <section id="likely" class="likely" hidden>
-        <h2>Likely books</h2>
+        <h2>Might I suggest these wondrous selections</h2>
         <div id="cards" class="cards"></div>
       </section>
 
       <section id="form-section" class="likely" hidden>
         <h2>Add to shelf</h2>
         <form id="nomination" class="form">
-          <label>Title <input id="nomination-title" name="title" readonly /></label>
-          <label>Author <input id="nomination-author" name="author" readonly /></label>
+          <label>Title <input id="nomination-title" class="field" name="title" readonly /></label>
+          <label>Author <input id="nomination-author" class="field" name="author" readonly /></label>
           <label>Description (keep this summary or write your own)
-            <textarea id="nomination-summary" name="member_description" required rows="6"
+            <textarea id="nomination-summary" class="field" name="member_description" required rows="6"
               placeholder="A sentence or two: why do you want to read this book?"></textarea></label>
           <p id="nomination-error" class="error" role="alert"></p>
-          <button id="save" type="submit">Add to shelf</button>
+          <button id="save" class="btn" type="submit">Add to shelf</button>
         </form>
-        <p id="nomination-saved" hidden>Added to the shelf. <a href="/saved">Open the shelf.</a></p>
+        <p id="nomination-saved" class="saved-note" hidden>Your book rests upon the shelf. <a href="/saved">Visit the shelf.</a></p>
       </section>
     </div>
 
     <template id="opening">
-      <div class="bubble finder">Hi, I'm here to help you find a book for the shelf. Do you have one in mind, or would you like help coming up with one?</div>
+      <div class="bubble finder">Welcome, seeker. Have you a book in mind, or shall I conjure some suggestions?</div>
       <div class="choices">
-        <button class="choice" type="button" data-path="find">I have one in mind</button>
-        <button class="choice" type="button" data-path="suggest">I need help coming up with one</button>
+        <button class="choice btn quiet" type="button" data-path="find">I have one in mind</button>
+        <button class="choice btn quiet" type="button" data-path="suggest">Conjure some for me</button>
       </div>
     </template>
 
     <script>
       const FOLLOW_UPS = {
-        find: "Great, I'd love to help you find it. Tell me any details you can recall.",
-        suggest: "Great, I'll make suggestions. Tell me what kinds of books you like.",
+        find: "Splendid. Tell me all you recall of it, and I shall seek it out.",
+        suggest: "Splendid. Tell me what manner of books you love, and I shall conjure some.",
       };
-      const ERROR_LINE = "Sorry, I couldn't reach the book finder just now. Please try again.";
-      const LIMIT_LINE = "This chat is getting long. Tap New search to start fresh.";
+      const ERROR_LINE = "Alas, the cauldron has gone cold. Please try again.";
+      const LIMIT_LINE = "Our scroll grows long, seeker. Tap New search to begin anew.";
+      const IDLE_LINE = "Speak, and I shall stir the cauldron.";
+      const THINKING_LINE = "Hmm, let me ponder your words...";
+      // Fixed lines the wizard says while a reply is slow. A status from the server takes their place.
+      const MUSINGS = [
+        "Hmm... something is coming into focus...",
+        "The mists are parting...",
+        "It is becoming clear...",
+        "Patience, seeker. The brew must not be rushed.",
+        "Ah... I sense pages... many pages...",
+        "The cauldron whispers a name...",
+      ];
+      const MUSING_MS = 3500;
       const MEMBER_LINE_LIMIT = 30;
       const HIGHLIGHT_MS = 2000;
 
@@ -319,6 +365,10 @@
       const textBox = document.querySelector("#text");
       const sendButton = document.querySelector("#send");
       const opening = document.querySelector("#opening");
+      const scene = document.querySelector("#scene");
+      const speech = document.querySelector("#speech");
+      let musingTimer = null;
+      let musing = 0;
 
       // A response that arrives after New search belongs to the old search; `search` tells them apart.
       const state = {
@@ -358,28 +408,26 @@
       }
 
       function showWorking(text) {
-        let bubble = document.querySelector("#working");
-        if (!bubble) {
-          bubble = document.createElement("div");
-          bubble.className = "bubble finder working";
-          bubble.id = "working";
-          thread.append(bubble);
-        }
-        bubble.replaceChildren(spinner(), document.createTextNode(text));
-        scrollToEnd();
+        scene.classList.add("brewing");
+        speech.replaceChildren(spinner(), document.createTextNode(text));
+        clearInterval(musingTimer);
+        musingTimer = setInterval(() => {
+          speech.replaceChildren(spinner(), document.createTextNode(MUSINGS[musing % MUSINGS.length]));
+          musing += 1;
+        }, MUSING_MS);
       }
 
       function hideWorking() {
-        const bubble = document.querySelector("#working");
-        if (bubble) {
-          bubble.remove();
-        }
+        clearInterval(musingTimer);
+        musingTimer = null;
+        scene.classList.remove("brewing");
+        speech.textContent = IDLE_LINE;
       }
 
       function updateBar() {
         const open = state.path !== null && !atLimit();
         textBox.disabled = !open || state.waiting;
-        textBox.placeholder = state.path === null ? "Choose an option above" : "Tell me more";
+        textBox.placeholder = state.path === null ? "Choose an option above" : "Speak to the wizard";
         setButtonBusy(sendButton, !open || state.waiting, "Sending", "Send");
         if (!open) {
           sendButton.disabled = true;
@@ -417,8 +465,8 @@
         reason.textContent = book.reason;
         const use = document.createElement("button");
         use.type = "button";
-        use.className = "use";
-        use.textContent = "Use this book";
+        use.className = "use btn";
+        use.textContent = "Choose this book";
         use.addEventListener("click", () => selectBook(book));
         card.append(title, author, reason);
         if (book.summary) {
@@ -509,6 +557,7 @@
         state.selected = null;
         state.saved = false;
         state.search += 1;
+        hideWorking();
         document.querySelector("#form-section").hidden = true;
         document.querySelector("#nomination").hidden = false;
         resetSave();
@@ -586,7 +635,7 @@
         textBox.value = "";
         state.waiting = true;
         updateBar();
-        showWorking("Thinking about your question");
+        showWorking(THINKING_LINE);
         try {
           const answer = await inquire();
           if (search !== state.search) {
