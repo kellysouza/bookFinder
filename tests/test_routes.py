@@ -705,7 +705,7 @@ def test_the_search_names_each_step_before_the_cards(use_model):
     })
     assert [event["status"] for event in events if "status" in event] == [
         "Searching for Dead Wake Erik Larson",
-        "The brew reveals 1 book. Consulting the archives.",
+        "The cauldron reveals 1 book. Consulting the archives.",
     ]
     assert events[-1]["result"]["books"][0]["title"] == "Dead Wake"
 

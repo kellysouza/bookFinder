@@ -8,5 +8,5 @@ def searching_for(phrase: str) -> str:
 def found_options(count: int) -> str:
     """Return the status that stays up while those books are confirmed."""
     if count == 1:
-        return "The brew reveals 1 book. Consulting the archives."
-    return f"The brew reveals {count} books. Consulting the archives."
+        return "The cauldron reveals 1 book. Consulting the archives."
+    return f"The cauldron reveals {count} books. Consulting the archives."

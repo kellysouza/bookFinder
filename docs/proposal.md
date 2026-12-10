@@ -33,7 +33,7 @@ Find and suggest use the same search. The model chooses which tool to call. The 
 
 ## Expected result and value
 
-The member sees up to three books, selects one, and gets title, author, and summary on the Add to shelf form. While the search runs, the wizard says what it is doing, in his voice: pondering the question, searching for the phrase it wrote, then how many books the brew reveals while it looks up the details. When no new status arrives for a few seconds, he says one of a fixed set of musings, such as "Hmm... something is coming into focus...", so a slow search still shows movement. It does not name the web search, the catalog, or the model. They can edit the summary. Page count comes from Open Library when it has one, and the form does not ask for it. Add to shelf puts the book on the shelf.
+The member sees up to three books, selects one, and gets title, author, and summary on the Add to shelf form. While the search runs, the wizard says what it is doing, in his voice: pondering the question, searching for the phrase it wrote, then how many books the cauldron reveals while it looks up the details. When no new status arrives for a few seconds, he says one of a fixed set of musings, such as "Hmm... something is coming into focus...", so a slow search still shows movement. It does not name the web search, the catalog, or the model. They can edit the summary. Page count comes from Open Library when it has one, and the form does not ask for it. Add to shelf puts the book on the shelf.
 
 The check against today’s work: the Greg Bear scrap that Add a Book misses ends as *Blood Music* on that list, and a voter can use the summary without rewriting it.
 
