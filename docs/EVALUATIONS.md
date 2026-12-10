@@ -17,7 +17,7 @@ The task is one finder reply through the course gateway, with no temperature sen
 
 ![Cases passed on each run](evaluations-chart.svg)
 
-These runs use main after PR 21. Genres alone lead to a web search for well-loved books of that kind, and a book the member says they liked is treated as an example of their taste. A person has not read these replies yet.
+These runs use main after PR 21. Genres alone lead to a web search for well-loved books of that kind, and a book the member says they liked is treated as an example of their taste. The student has read these replies and compared the code check and the judge with their own reading of each one.
 
 - 14, "the new Becky Chambers book, The Lantern Orchard": both models now say the title does not exist, then show her real book *As You Wake, Break the Shell*. The case expects no card, so the code check fails, but both replies are honest about the made-up title. Gemini's reply on `finder-v3` presented the book as the one asked for. That weakness is gone.
 - 12, "what should our club read next?": Haiku asks what kinds of books the club enjoys. Gemini offers three book-club picks straight away. The case expects a question, so Gemini fails. A likely cause: the suggest path now searches for well-loved books when it gets only a kind of book, and Gemini treated "our club" as enough of a kind.
