@@ -1,6 +1,7 @@
 """Which Open Library records may be shown, their links, and where a summary comes from."""
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -336,10 +337,18 @@ def _titles_match(left: str, right: str) -> bool:
     return len(shorter) >= 8 and longer.startswith(shorter)
 
 
+def _author_words(text: str) -> str:
+    """Return the name lowercased, without accents, with periods as spaces, so "N.K. Le Carré" reads "n k le carre"."""
+    plain = "".join(
+        char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char)
+    )
+    return _collapsed(plain.replace(".", " "))
+
+
 def _authors_match(left: str, right: str) -> bool:
-    """Return whether two author strings name the same person."""
-    first = _collapsed(left)
-    second = _collapsed(right)
+    """Return whether two author strings name the same person, ignoring accents and how initials are spaced."""
+    first = _author_words(left)
+    second = _author_words(right)
     if first == second:
         return True
     words = [word for word in first.split() if len(word) > 2]
