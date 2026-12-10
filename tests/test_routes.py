@@ -211,6 +211,7 @@ def test_postgres_health_reports_an_answer():
     "Our scroll grows long, seeker. Tap New search to begin anew.",
     "Might I suggest these wondrous selections", "Might I suggest this wondrous selection", "New search", "Shelf", "Add to shelf",
     "Hmm... something is coming into focus...", "Speak, and I shall stir the cauldron.",
+    "Behold! The cauldron has spoken.",
 ])
 def test_page_contains_the_fixed_copy(copy):
     assert copy in html.unescape(client.get("/").text)

@@ -198,10 +198,59 @@
         background: var(--parchment-light);
         border: 4px solid var(--edge);
         padding: 10px 12px;
-        transition: box-shadow 0.4s;
       }
       .card.new {
-        box-shadow: 0 0 0 4px #9fd3bd;
+        animation: shimmer 2s ease-out;
+      }
+      @keyframes shimmer {
+        0% { box-shadow: 0 0 0 4px #e9fff0, 0 0 30px 12px rgba(159, 211, 189, 0.9); }
+        60% { box-shadow: 0 0 0 4px #9fd3bd, 0 0 16px 6px rgba(159, 211, 189, 0.5); }
+        100% { box-shadow: 0 0 0 4px transparent, 0 0 0 0 transparent; }
+      }
+      .poof {
+        bottom: 96px;
+        height: 0;
+        left: 304px;
+        pointer-events: none;
+        position: absolute;
+        width: 0;
+        z-index: 2;
+      }
+      .poof .flash {
+        animation: flash 0.9s ease-out forwards;
+        background: radial-gradient(rgba(240, 255, 246, 0.95), rgba(159, 211, 189, 0.55) 40%, transparent 70%);
+        border-radius: 50%;
+        height: 90px;
+        left: -45px;
+        position: absolute;
+        top: -45px;
+        width: 90px;
+      }
+      .poof .swirl {
+        animation: swirl 1.6s ease-out forwards;
+        position: absolute;
+      }
+      .poof .swirl i {
+        animation: drift 1.6s ease-out forwards;
+        background: var(--spark);
+        height: 6px;
+        left: -3px;
+        position: absolute;
+        top: -3px;
+        width: 6px;
+      }
+      @keyframes flash {
+        from { opacity: 1; transform: scale(0.2); }
+        to { opacity: 0; transform: scale(2.4); }
+      }
+      @keyframes swirl {
+        from { transform: translateY(0) rotate(0deg); }
+        to { transform: translateY(-70px) rotate(540deg); }
+      }
+      @keyframes drift {
+        0% { opacity: 1; transform: rotate(var(--angle)) translateX(4px); }
+        80% { opacity: 1; }
+        100% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--reach)); }
       }
       .cardtitle {
         font-family: var(--pixel);
@@ -262,6 +311,7 @@
         .wizard { left: 20px; }
         .glow { left: 129px; }
         .cauldron { left: 166px; }
+        .poof { left: 220px; }
         .bubbles span:nth-child(1) { left: 188px; }
         .bubbles span:nth-child(2) { left: 216px; }
         .bubbles span:nth-child(3) { left: 242px; }
@@ -355,6 +405,9 @@
         "The cauldron whispers a name...",
       ];
       const MUSING_MS = 3500;
+      const BEHOLD_LINE = "Behold! The cauldron has spoken.";
+      const BEHOLD_MS = 3000;
+      const SPARK_COLORS = ["#e9fff0", "#9fd3bd", "#e8d48a", "#c9b8f5"];
       const MEMBER_LINE_LIMIT = 30;
       const HIGHLIGHT_MS = 2000;
 
@@ -415,6 +468,37 @@
           speech.replaceChildren(spinner(), document.createTextNode(MUSINGS[musing % MUSINGS.length]));
           musing += 1;
         }, MUSING_MS);
+      }
+
+      // A swirl of sparks rises from the cauldron when a new book appears.
+      function poof() {
+        const burst = document.createElement("div");
+        burst.className = "poof";
+        burst.setAttribute("aria-hidden", "true");
+        const flash = document.createElement("div");
+        flash.className = "flash";
+        const swirl = document.createElement("div");
+        swirl.className = "swirl";
+        for (let index = 0; index < 18; index += 1) {
+          const spark = document.createElement("i");
+          spark.style.setProperty("--angle", `${index * 40}deg`);
+          spark.style.setProperty("--reach", `${30 + (index % 6) * 12}px`);
+          spark.style.setProperty("--spark", SPARK_COLORS[index % SPARK_COLORS.length]);
+          spark.style.animationDelay = `${(index % 6) * 60}ms`;
+          swirl.append(spark);
+        }
+        burst.append(flash, swirl);
+        scene.append(burst);
+        setTimeout(() => burst.remove(), 2200);
+        // Runs after hideWorking in the same turn, so the wizard's line is not reset to idle.
+        setTimeout(() => {
+          speech.textContent = BEHOLD_LINE;
+          setTimeout(() => {
+            if (!scene.classList.contains("brewing")) {
+              speech.textContent = IDLE_LINE;
+            }
+          }, BEHOLD_MS);
+        }, 0);
       }
 
       function hideWorking() {
@@ -526,13 +610,18 @@
         const previous = new Set(state.books.map(bookKey));
         state.books = books;
         cards.replaceChildren();
+        let found = false;
         for (const book of books) {
           const card = makeCard(book);
           if (!previous.has(bookKey(book))) {
+            found = true;
             card.classList.add("new");
             setTimeout(() => card.classList.remove("new"), HIGHLIGHT_MS);
           }
           cards.append(card);
+        }
+        if (found) {
+          poof();
         }
         likely.hidden = books.length === 0;
         document.querySelector("#likely-heading").textContent =
