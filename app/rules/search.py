@@ -12,6 +12,14 @@ SIMILARITY_THRESHOLD = 0.38
 # space operas 0.74 and 0.70, and the next book 0.45; that book is dropped.
 CLOSE_TO_BEST = 0.25
 
+# Once the best book passes the threshold, a book this close to it is shown even when it is
+# under the threshold. One-word searches score lower: "magic" scored The Way of Kings 0.393,
+# The Quantum Thief 0.364 and The Seventh Tower 0.359, then the rest 0.283 or less (Dec 10).
+NEAR_BEST = 0.04
+
+# The lowest score that can be shown, so the database can leave out the rest.
+LOWEST_SHOWN = SIMILARITY_THRESHOLD - NEAR_BEST
+
 # Fewer letters than this match too many titles ("a", "th"), so they search by meaning only.
 NAME_MATCH_MIN_LENGTH = 3
 
@@ -40,14 +48,19 @@ def passes_threshold(score: float) -> bool:
 
 
 def close_to_best[Book](scored: list[tuple[float, Book]]) -> list[Book]:
-    """Return the books that pass the threshold and score near the best one, best first."""
-    passing = sorted(
-        (pair for pair in scored if passes_threshold(pair[0])), key=lambda pair: pair[0], reverse=True
-    )
-    if not passing:
+    """Return the books that score near the best one, best first, when the best passes the threshold.
+
+    A book under the threshold is shown only when it is within NEAR_BEST of the best book.
+    """
+    ranked = sorted(scored, key=lambda pair: pair[0], reverse=True)
+    if not ranked or not passes_threshold(ranked[0][0]):
         return []
-    best = passing[0][0]
-    return [book for score, book in passing if best - score <= CLOSE_TO_BEST]
+    best = ranked[0][0]
+    return [
+        book
+        for score, book in ranked
+        if best - score <= CLOSE_TO_BEST and (passes_threshold(score) or best - score <= NEAR_BEST)
+    ]
 
 
 def matches_name(query: str, title: str, author: str) -> bool:

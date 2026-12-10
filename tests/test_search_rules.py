@@ -53,3 +53,13 @@ def test_books_under_the_threshold_are_not_shown_even_when_best():
 
 def test_books_close_to_the_best_are_all_shown_best_first():
     assert close_to_best([(0.40, "b"), (0.49, "a")]) == ["a", "b"]
+
+
+def test_a_book_just_under_the_threshold_shows_when_it_is_near_the_best():
+    magic = [(0.393, "The Way of Kings"), (0.364, "The Quantum Thief"), (0.359, "The Seventh Tower"), (0.283, "LOTR")]
+    assert close_to_best(magic) == ["The Way of Kings", "The Quantum Thief", "The Seventh Tower"]
+
+
+def test_a_book_under_the_threshold_and_not_near_the_best_is_not_shown():
+    sherlock = [(0.421, "Encyclopedia Brown"), (0.298, "Ancillary Justice")]
+    assert close_to_best(sherlock) == ["Encyclopedia Brown"]

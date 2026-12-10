@@ -9,6 +9,7 @@ from app.embeddings import Embedder, FakeEmbedder, content_hash
 from app.rules.catalog import CatalogRecord, same_book
 from app.rules.nomination import ALREADY_SAVED, rejection_message
 from app.rules.search import (
+    LOWEST_SHOWN,
     SIMILARITY_THRESHOLD,
     close_to_best,
     cosine_similarity,
@@ -296,7 +297,7 @@ class PostgresLibrary:
 
     def _by_meaning(self, query: str) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
-        rows = queries.similar_nominations(self._connection, vector, SIMILARITY_THRESHOLD, 5)
+        rows = queries.similar_nominations(self._connection, vector, LOWEST_SHOWN, 5)
         return close_to_best([
             (score, SavedBook(nomination_id, title, author, pages, description))
             for nomination_id, title, author, pages, description, score in rows
