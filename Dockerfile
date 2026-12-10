@@ -1,6 +1,8 @@
 FROM python:3.13-slim
 COPY --from=ghcr.io/astral-sh/uv:0.12.10 /uv /uvx /bin/
 WORKDIR /app
+# Compile .pyc files at build time, so a new instance does not compile them on its first request.
+ENV UV_COMPILE_BYTECODE=1
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY . .
