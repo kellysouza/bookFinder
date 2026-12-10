@@ -116,16 +116,12 @@ def description_is_usable(description: str | None) -> bool:
     return latin / len(letters) >= MIN_LATIN_LETTER_SHARE
 
 
-def _same_text(left: str, right: str) -> bool:
-    """Return whether the two strings match, ignoring case and extra spaces."""
-    return " ".join(left.casefold().split()) == " ".join(right.casefold().split())
-
-
 def kept_hits(books: Sequence[NamedBook], hits: Sequence[CatalogHit]) -> list[CatalogHit]:
     """Return this turn's hits the model kept, in the model's order.
 
-    Title and author must match aside from case and spacing, or one title is the other with a
-    subtitle added. A leading "The" or "A" is part of the title. At most three are kept.
+    The title must match aside from case and spacing, or one title is the other with a subtitle
+    added. The author matches when each name the model gave longer than two letters is in the
+    record's author, so "Shannon Chakraborty" names "Shannon A. Chakraborty". A leading "The" or "A" is part of the title. At most three are kept.
     """
     kept: list[CatalogHit] = []
     for book in books:
@@ -139,8 +135,8 @@ def kept_hits(books: Sequence[NamedBook], hits: Sequence[CatalogHit]) -> list[Ca
 
 
 def names_hit(title: str, author: str, hit: CatalogHit) -> bool:
-    """Return whether this title and author name the hit, allowing an added subtitle."""
-    return _same_text(author, hit.author) and _titles_match(title, hit.title)
+    """Return whether this title and author name the hit, allowing an added subtitle or middle initial."""
+    return _authors_match(author, hit.author) and _titles_match(title, hit.title)
 
 
 def same_book(title: str, author: str, other_title: str, other_author: str) -> bool:
