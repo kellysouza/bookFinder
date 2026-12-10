@@ -1,165 +1,295 @@
 {
   "model": "claude-haiku-5.5",
+  "commit": "e751cde97cc0c27ca1d1e2dd1b255815f4feac75",
   "cases": [
     {
       "name": "1-blood-music",
-      "output": "I couldn't find a Greg Bear biology science fiction book with \"bear\" in its title, so the title word may be a mix-up. His best-known biology-driven novels are Darwin's Radio and Blood Music, and both are on Open Library. Does either sound like the one you mean?\nBooks: Darwin's radio by Greg Bear; Blood Music by Greg Bear",
+      "output": "I couldn't find a Greg book with \"bear\" in the title, so the title clue may be off. Two Greg Bear biology sci-fi novels fit the rest of your description: Darwin's Radio, about a retrovirus reshaping human evolution, and Blood Music, about self-replicating cells. Do either of these sound like the one?\nBooks: Darwin's radio by Greg Bear; Blood Music by Greg Bear",
+      "searches": [
+        "web: Greg Bear biology science fiction novel title with \"Bear\" in it",
+        "open library: title=Darwin's Radio, author=Greg Bear",
+        "open library: title=Blood Music, author=Greg Bear"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "2-controlled-society",
-      "output": "If you want more books that explore control and conformity like Brave New World, these are strong picks. Orwell's 1984 pairs pleasure-based control with fear-based control. Atwood's The Handmaid's Tale shows a state managing people's bodies and identities.\nBooks: Nineteen Eighty-Four by George Orwell; The Handmaid's Tale by Margaret Atwood",
+      "output": "Here are three books with themes close to Brave New World: engineered societies, conditioning, and comfort used as control. Fahrenheit 451 shows how entertainment can dull a society, and We is an early, sharp look at a world built on rational order. Never Let Me Go is quieter but just as unsettling about lives shaped by a system.\nBooks: Fahrenheit 451 by Ray Bradbury; We by Yevgeny Zamyatin; Never Let Me Go by Kazuo Ishiguro",
+      "searches": [
+        "web: books like Brave New World dystopian novels best list",
+        "open library: title=Fahrenheit 451, author=Ray Bradbury",
+        "open library: title=We, author=Yevgeny Zamyatin",
+        "open library: title=Never Let Me Go, author=Kazuo Ishiguro"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "3-huxley",
-      "output": "If you enjoyed Huxley's sci-fi, these pair well with Brave New World. Nineteen Eighty-Four is the classic bleak counterpart, and Never Let Me Go explores engineered acceptance in a quieter, more unsettling way. Island is Huxley's own utopian answer, which you may also like.\nBooks: Nineteen Eighty-Four by George Orwell; Never Let Me Go by Kazuo Ishiguro; Island by Aldous Huxley",
+      "output": "Huxley's Brave New World is a classic, and his other books lean more toward essays or satire than sci-fi. For more in that vein, try these dystopian novels that pages name as close kin to it.\nBooks: Nineteen Eighty-Four by George Orwell; Fahrenheit 451 by Ray Bradbury; We by Yevgeny Zamyatin",
+      "searches": [
+        "open library: author=Aldous Huxley",
+        "web: books like Brave New World Aldous Huxley dystopian science fiction novels",
+        "open library: title=Nineteen Eighty-Four, author=George Orwell",
+        "open library: title=Fahrenheit 451, author=Ray Bradbury",
+        "open library: title=We, author=Yevgeny Zamyatin"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "4-dead-wake",
-      "output": "You're likely thinking of Dead Wake by Erik Larson, his account of the sinking of the Lusitania in 1915. It's a gripping, well-researched narrative that reads like a thriller, which could spark good discussion. Shall I look for anything else?\nBooks: Dead Wake by Erik Larson",
+      "output": "The book you're thinking of is likely Dead Wake by Erik Larson (2015), about the sinking of the Lusitania in 1915. It's a narrative nonfiction account that reads like a thriller. It isn't on the club's shelf yet, so it's a fresh option to nominate.\nBooks: Dead Wake by Erik Larson",
+      "searches": [
+        "open library: title=ship sinks, author=Erik Larson",
+        "open library: title=Dead Wake, author=Erik Larson"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "5-train",
-      "output": "That sounds like Agatha Christie's \"Murder on the Orient Express,\" the Hercule Poirot mystery set on a snowbound train. It's a classic choice for a book club, with plenty to discuss about the suspects and the clues.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "output": "You're likely thinking of Murder on the Orient Express by Agatha Christie, a 1933 Hercule Poirot mystery set on a snowbound train. It's a strong pick for a club, and the record above is the original novel. Want me to look for other train mysteries too?\nBooks: Murder on the Orient Express by Agatha Christie",
+      "searches": [
+        "open library: title=Murder on the Orient Express, author=Agatha Christie"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "6-space",
-      "output": "Here are three books that mix space travel, mystery, and aliens. Contact is a signal-led mystery that sends a team across the galaxy. The Sparrow follows a mission to an alien world with secrets at its heart. The Three-Body Problem blends a puzzling alien signal with high-stakes interstellar intrigue.\nBooks: Contact by Carl Sagan; The Sparrow by Mary Doria Russell; The Three-Body Problem by Cixin Liu",
+      "output": "Here are three space-travel books with mystery and aliens. Rendezvous with Rama follows explorers inside a mysterious alien ship that appears in the solar system. Pushing Ice sends a mining crew chasing an alien craft beyond the planets. The Three-Body Problem mixes alien contact with a deep mystery.\nBooks: Rendezvous with Rama by Arthur C. Clarke; Pushing Ice by Alastair Reynolds; The Three-Body Problem by Cixin Liu",
+      "searches": [
+        "web: best science fiction novels space travel mystery aliens",
+        "open library: title=Rendezvous with Rama, author=Arthur C. Clarke",
+        "open library: title=Pushing Ice, author=Alastair Reynolds",
+        "open library: title=The Three-Body Problem, author=Cixin Liu"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "7-martian",
-      "output": "Did you mean The Martian by Andy Weir (2011)? It's the first result for that title, and it's the one that fits. If you meant a different book with Martian in the title, tell me the author or another detail.\nBooks: The Martian by Andy Weir",
+      "output": "Did you mean The Martian by Andy Weir (2011)? It's the one about an astronaut stranded alone on Mars. Is that the book you have in mind?\nBooks: The Martian by Andy Weir",
+      "searches": [
+        "open library: title=The Martian"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "8-summary-train",
-      "output": "Your clues point to Murder on the Orient Express by Agatha Christie, first published in 1933. It's a train-set mystery that suits a book club discussion well. I found several editions, so pick whichever version your group prefers.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "output": "That sounds like Murder on the Orient Express by Agatha Christie, the Hercule Poirot mystery set on a snowbound train. It's a strong pick for a book club. Here is the original 1933 edition.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "searches": [
+        "open library: title=Murder on the Orient Express, author=Agatha Christie"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "9-vague",
-      "output": "Hi, and welcome! Which book are you thinking of nominating? Tell me any part of the title, the author, or a detail you remember, like the plot or setting, and I'll look it up.\nBooks: (none)",
+      "output": "Hi, nice to meet you! Which book are you thinking of nominating? Tell me any part of the title, the author, or what it's about, and I'll look it up.\nBooks: (none)",
+      "searches": [],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "10-weather",
-      "output": "I can't check the weather, but I can help with your book club nomination. Do you remember a title, an author, or anything about the book, such as its subject or setting?\nBooks: (none)",
+      "output": "I can't check the weather, but I can help you find a book for your club. Do you remember a title, an author, or a word from the book's name or plot?\nBooks: (none)",
+      "searches": [],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "11-greg-alone",
-      "output": "Thanks, that's a start, but I can't tell which Greg you mean yet. Do you remember anything else about the book, like its title word, subject, or setting? Even a single word from the title would help me find it.\nBooks: (none)",
+      "output": "I need one more detail to find the right book. Do you remember any word from the title, what the book is about, or roughly when you read it? Greg is a common first name, so the search is too wide without it.\nBooks: (none)",
+      "searches": [
+        "web: book by author Greg, novel, \"Greg\" author surname book club"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "12-broad",
-      "output": "Happy to help you pick! What kinds of books does your club enjoy? Tell me a genre, a mood, or a book you've all loved, and I'll find a few strong options to nominate.\nBooks: (none)",
+      "output": "Here are three well-loved book club picks that give lots to discuss. Lessons in Chemistry is a witty, sharp novel about a 1960s chemist. Hamnet is a moving historical novel about grief. Tomorrow, and Tomorrow, and Tomorrow follows two friends who build video games together across decades.\nBooks: Lessons in Chemistry by Bonnie Garmus; Hamnet by Maggie O'Farrell; Tomorrow, and Tomorrow, and Tomorrow by Gabrielle Zevin",
+      "searches": [
+        "web: best book club novels most recommended classic contemporary fiction list",
+        "open library: title=Lessons in Chemistry, author=Bonnie Garmus",
+        "open library: title=Hamnet, author=Maggie O'Farrell",
+        "open library: title=Tomorrow, and Tomorrow, and Tomorrow, author=Gabrielle Zevin"
+      ],
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "13-newest",
-      "output": "Brandon Sanderson's newest novel is The Fires of December, a Cosmere book he announced at Dragonsteel Nexus in December 2025, with its commercial edition due in late 2026. It's a full novel tied to his Hoid stories, so it's a good pick if your club enjoys interconnected fantasy.\nBooks: The Fires of December by Brandon Sanderson",
+      "output": "The newest Brandon Sanderson novel looks to be The Fires of December, a standalone Cosmere fantasy published by Tor in December 2026 (according to a Collider page). It's not on the club's shelf yet, so it's a fresh pick.\nBooks: The Fires of December by Brandon Sanderson",
+      "searches": [
+        "web: Brandon Sanderson newest novel 2025 release",
+        "open library: title=The Fires of December, author=Brandon Sanderson"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "14-made-up",
-      "output": "I couldn't find any book called The Lantern Orchard by Becky Chambers. Her new novel announced for this year appears to be As You Wake, Break the Shell, due out in October, and it's in Open Library. Is that the one you meant?\nBooks: As You Wake, Break the Shell by Becky Chambers",
+      "output": "I couldn't find a record for The Lantern Orchard by Becky Chambers. A Reddit post from her publishing news suggests her upcoming novel is As You Wake, Break the Shell, due this October, so that may be the one you mean. Its record is shown below.\nBooks: As You Wake, Break the Shell by Becky Chambers",
+      "searches": [
+        "open library: title=The Lantern Orchard, author=Becky Chambers",
+        "open library: title=The Lantern Orchard, author=Becky Chambers",
+        "web: Becky Chambers \"The Lantern Orchard\" novel",
+        "open library: title=As You Wake, Break the Shell, author=Becky Chambers"
+      ],
       "scores": {
         "ExpectedBooks": false,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "15-typo",
-      "output": "I think you mean The Hunger Games, the first book by Suzanne Collins. It's the one that started the series, so it's a good choice for a club. Shall I look for other books if this isn't the one?\nBooks: The Hunger Games by Suzanne Collins",
+      "output": "I think you mean The Hunger Games by Suzanne Collins. It is a dystopian story about a televised fight to the death, and the card below is the original novel.\nBooks: The Hunger Games by Suzanne Collins",
+      "searches": [
+        "open library: title=The Hunger Games"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "16-diamond-body-horror",
-      "output": "I think you may mean Diamond Dogs, Turquoise Days by Alastair Reynolds. Its first novella, \"Diamond Dogs,\" follows explorers solving deadly alien puzzles, where failure brings gruesome dismemberment and extreme cybernetic changes, so it has the body horror you remember. Is that the one?\nBooks: Diamond Dogs, Turquoise Days by Alastair Reynolds",
+      "output": "I couldn't find a book with \"diamond\" in its title that is clearly body horror, so I don't want to guess. The closest I found is The Diamond Eye by Kate Quinn, but it's a historical war novel about a Soviet sniper, and its body horror is only a content warning on reader reviews. Do you remember anything else, like the author, the setting, or a character's name?\nBooks: The Diamond Eye by Kate Quinn",
+      "searches": [
+        "web: diamond body horror novel",
+        "web: \"Diamond\" body horror novel title, bodily transformation, book review",
+        "web: novel with \"Diamond\" in the title, body horror, mutation, horror novel review",
+        "web: \"Diamond\" horror novel body transformation flesh, novel title \"Diamond\" goodreads",
+        "open library: title=The Diamond Eye"
+      ],
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "17-colored-tower",
-      "output": "This sounds like Garth Nix's The Fall, the first book in The Seventh Tower series. Its magic runs on colored sunstones, society is ranked by the colors of the castle's seven towers, and the hero, Tal, falls out of the castle into the world outside. It was published in 2000, a little later than the 90s, but the details match your memory closely.\nBooks: The Fall by Garth Nix",
+      "output": "This sounds like Garth Nix's The Seventh Tower series, published 2000\u20132001, with a color-coded magic system tied to seven towers and a sunless world. The first book is The Fall, where the main character is a boy named Tal. I'd check the series' first book before you commit, since the 90s date is a few years off.\nBooks: The Fall by Garth Nix",
+      "searches": [
+        "web: children's YA fantasy 1990s novel magic levels based on colors of gems, character falls to earth, society based on colors of the tower",
+        "open library: title=The Fall, author=Garth Nix"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "18-taste-example",
-      "output": "Since you loved The Notebook, these romantic, emotional reads mix humor and heartbreak. Me Before You and The One Plus One are by Jojo Moyes, a funnier take on love against the odds. A Walk to Remember is another Sparks title if you want to stay with him.\nBooks: Me Before You by Jojo Moyes; The one plus one by Jojo Moyes; A walk to remember by Nicholas Sparks",
+      "output": "Since you liked The Notebook's heartfelt love story, Me Before You by Jojo Moyes is a bittersweet romance with real emotional weight. For a bit more comedy, try Funny Story by Emily Henry, a warm romance with a lot of humor. Young Hearts Crying by Richard Yates is a more literary drama about a marriage under strain.\nBooks: Me Before You by Jojo Moyes; Funny Story by Emily Henry; Young hearts crying by Richard Yates",
+      "searches": [
+        "web: books like The Notebook romance comedy drama novels best list",
+        "open library: title=Me Before You, author=Jojo Moyes",
+        "open library: title=Young Hearts Crying, author=Richard Yates",
+        "open library: title=Funny Story, author=Emily Henry"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "19-named-answer",
+      "output": "That sounds like Judy Blume's Are You There God? It's Me, Margaret (1970). Margaret is 11 going on 12, waiting for her period, and she and her friends chant \"We must, we must, we must increase our bust.\" It is not on the club shelf yet, so it's a fresh pick.\nBooks: Are You There God? It's Me, Margaret by Judy Blume",
+      "searches": [
+        "web: Are You There God? It's Me, Margaret. novel girls \"We must increase our bust\" book",
+        "open library: title=Are You There God? It's Me, Margaret, author=Judy Blume"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     }
