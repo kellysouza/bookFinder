@@ -119,6 +119,18 @@ def test_an_author_without_the_middle_initial_keeps_the_record():
     assert [hit.title for hit in kept_hits(books, hits)] == ["The Adventures of Amina Al-Sirafi"]
 
 
+def test_initials_without_spaces_keep_the_record():
+    hits = [CatalogHit("The Fifth Season", "N. K. Jemisin", 2015, (), None, None, None)]
+    books = [BookOption(title="The Fifth Season", author="N.K. Jemisin", year=2015, reason="Fits.")]
+    assert [hit.title for hit in kept_hits(books, hits)] == ["The Fifth Season"]
+
+
+def test_an_author_without_accents_keeps_the_record():
+    hits = [CatalogHit("Tinker Tailor Soldier Spy", "John le Carré", 1974, (), None, None, None)]
+    books = [BookOption(title="Tinker Tailor Soldier Spy", author="John le Carre", year=1974, reason="Spies.")]
+    assert [hit.title for hit in kept_hits(books, hits)] == ["Tinker Tailor Soldier Spy"]
+
+
 def test_a_different_author_with_the_same_title_is_dropped():
     hits = [CatalogHit("The Terraformers", "Annalee Newitz", 2023, (), None, None, None)]
     books = [BookOption(title="The Terraformers", author="Greg Bear", year=2023, reason="Wrong author.")]
