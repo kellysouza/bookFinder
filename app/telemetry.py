@@ -21,9 +21,18 @@ STEP_CHARS = 80
 
 
 def configure_tracing() -> None:
-    """Record agent runs, HTTP calls, and database queries."""
+    """Record agent runs, HTTP calls, and database queries.
+
+    Cloud Run's front end puts its own trace header on each request, and marks some
+    requests as not sampled. Logfire would follow that mark and drop those requests,
+    so the header is ignored and every request starts its own trace.
+    """
     load_dotenv()
-    logfire.configure(service_name="bookfinder", send_to_logfire="if-token-present")
+    logfire.configure(
+        service_name="bookfinder",
+        send_to_logfire="if-token-present",
+        distributed_tracing=False,
+    )
     logfire.instrument_pydantic_ai()
     logfire.instrument_httpx()
     logfire.instrument_psycopg()

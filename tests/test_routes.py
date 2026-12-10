@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from opentelemetry import trace
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models import Model, override_allow_model_requests
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -1091,6 +1092,19 @@ def test_traces_are_flushed_when_the_app_stops(monkeypatch):
     with TestClient(stopping):
         pass
     assert flushed == [True]
+
+
+def test_a_request_marked_not_sampled_upstream_is_still_traced():
+    traced = FastAPI()
+
+    @traced.get("/")
+    def home() -> dict[str, bool]:
+        return {"recording": trace.get_current_span().is_recording()}
+
+    telemetry.instrument_app(traced)
+    unsampled = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00"
+    response = TestClient(traced).get("/", headers={"traceparent": unsampled})
+    assert response.json() == {"recording": True}
 
 
 def test_a_reply_that_says_a_dropped_book_is_shown_loses_that_sentence(use_model):
