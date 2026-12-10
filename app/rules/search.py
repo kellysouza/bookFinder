@@ -12,13 +12,17 @@ SIMILARITY_THRESHOLD = 0.38
 # space operas 0.74 and 0.70, and the next book 0.45; that book is dropped.
 CLOSE_TO_BEST = 0.25
 
-# Once the best book passes the threshold, a book this close to it is shown even when it is
+# The best book is shown from this score, lower than the threshold, because one-word searches
+# score lower: "society" scored Stand on Zanzibar 0.349 and the next book 0.256 (Dec 10).
+BEST_MATCH_MIN = 0.34
+
+# Once the best book is shown, a book this close to it is shown even when it is
 # under the threshold. One-word searches score lower: "magic" scored The Way of Kings 0.393,
 # The Quantum Thief 0.364 and The Seventh Tower 0.359, then the rest 0.283 or less (Dec 10).
 NEAR_BEST = 0.04
 
 # The lowest score that can be shown, so the database can leave out the rest.
-LOWEST_SHOWN = SIMILARITY_THRESHOLD - NEAR_BEST
+LOWEST_SHOWN = BEST_MATCH_MIN - NEAR_BEST
 
 # Fewer letters than this match too many titles ("a", "th"), so they search by meaning only.
 NAME_MATCH_MIN_LENGTH = 3
@@ -47,13 +51,18 @@ def passes_threshold(score: float) -> bool:
     return score >= SIMILARITY_THRESHOLD
 
 
-def close_to_best[Book](scored: list[tuple[float, Book]]) -> list[Book]:
-    """Return the books that score near the best one, best first, when the best passes the threshold.
+def close_to_best[Book](scored: list[tuple[float, Book]], named: list[Book] | None = None) -> list[Book]:
+    """Return the books that score near the best one, best first, when the best scores BEST_MATCH_MIN.
 
     A book under the threshold is shown only when it is within NEAR_BEST of the best book.
+    Books in named already matched by title or author, so they are left out and do not set
+    the best score: The Adventures of Sherlock Holmes would otherwise push out Encyclopedia
+    Brown for "sherlock holmes".
     """
-    ranked = sorted(scored, key=lambda pair: pair[0], reverse=True)
-    if not ranked or not passes_threshold(ranked[0][0]):
+    ranked = sorted(
+        (pair for pair in scored if pair[1] not in (named or [])), key=lambda pair: pair[0], reverse=True
+    )
+    if not ranked or ranked[0][0] < BEST_MATCH_MIN:
         return []
     best = ranked[0][0]
     return [
