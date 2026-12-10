@@ -10,12 +10,14 @@ The public app is https://bookfinder-69962332758.us-central1.run.app/. The three
 flowchart LR
   browser[Browser] --> cloudRun[FastAPI on Cloud Run]
   cloudRun --> agent[Pydantic AI agent]
+  agent --> webSearch[Tavily web search]
   agent --> openLibrary[Open Library]
   cloudRun --> neon[Neon Postgres and pgvector]
   cloudRun --> gateway[Course model gateway]
+  cloudRun -. traces .-> logfire[Logfire]
 ```
 
-The browser posts the conversation to FastAPI. The agent names likely books. Open Library has to return the same book before a card is shown, and the card shows that record. A summary is drafted from the Open Library description when that description is usable. Save writes the session, the book, and the nomination in Postgres. Search the shelf embeds the stored descriptions and orders them with pgvector.
+The browser posts the conversation to FastAPI. The agent searches the web when the member gives only a thin clue, such as a word from the title or a plot memory, and uses the pages to learn the real title and author. It names likely books. Open Library has to return the same book before a card is shown, and the card shows that record. A summary is drafted from the Open Library description when that description is usable. Save writes the session, the book, and the nomination in Postgres. Search the shelf embeds the stored descriptions and orders them with pgvector. Each member line, with every search, its reason, and what came back, is traced to Logfire when `LOGFIRE_TOKEN` is set.
 
 ## Run it locally
 
