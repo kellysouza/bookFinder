@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Protocol
 
 import logfire
+import psycopg
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
@@ -106,6 +107,27 @@ def _session(store: FinderStore, request: FinderRequest) -> tuple[int, str]:
     return session_id, member_text
 
 
+def shelf_query(request: FinderRequest) -> str:
+    """Return every line the member typed, the words the shelf is searched by meaning with."""
+    return "\n".join(turn.text for turn in request.turns if turn.speaker == "member")
+
+
+async def _near_on_shelf(store: FinderStore, request: FinderRequest) -> list[str]:
+    """Return the shelf books closest in meaning to the member's words, as "Title by Author".
+
+    A failed shelf search (the embeddings call or the database) leaves the list empty,
+    so the turn still runs.
+    """
+    try:
+        books = await asyncio.to_thread(store.search_nominations, shelf_query(request))
+    except (OSError, ValueError, KeyError, psycopg.Error) as error:
+        logfire.warn("Shelf check failed: {error}", error=str(error))
+        return []
+    near = [f"{book.title} by {book.author}" for book in books]
+    logfire.info("Shelf books near the member's words: {books}", books=" | ".join(near))
+    return near
+
+
 def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
     """Return the record. A failed description fetch still keeps the card."""
     try:
@@ -158,6 +180,7 @@ async def prepare(
         session_id=session_id,
         hits=[],
         report=report,
+        on_shelf=await _near_on_shelf(store, request),
     )
     found = await run_harness(request, model, deps)
     usable = drop_unusable_books(found.books)
