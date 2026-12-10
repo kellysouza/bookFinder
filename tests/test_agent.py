@@ -15,6 +15,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 
 from app.agent import (
+    GUIDE_VOICES,
     HARNESS_INSTRUCTIONS,
     HARNESS_SETTINGS,
     BookOption,
@@ -79,6 +80,17 @@ def test_prompt_shows_none_without_books_and_leaves_out_an_unknown_year():
     assert "Books shown now:\n(none)" in prompt_for(request_with(member("hi")))
     request = FinderRequest(path="suggest", turns=[member("hi")], books=[book("Dead Wake")])
     assert "- Dead Wake, Author\n" in prompt_for(request)
+
+
+def test_the_chosen_guide_sets_the_voice_in_the_prompt_not_the_instructions():
+    assert "Voice:" not in prompt_for(request_with(member("hi")))
+    wizard = prompt_for(FinderRequest(path="find", turns=[member("hi")], guide="wizard"))
+    librarian = prompt_for(FinderRequest(path="find", turns=[member("hi")], guide="librarian"))
+    assert wizard.endswith(GUIDE_VOICES["wizard"]) and "wizard" in wizard
+    assert librarian.endswith(GUIDE_VOICES["librarian"]) and "librarian" in librarian
+    assert "Voice:" not in HARNESS_INSTRUCTIONS
+    with pytest.raises(ValidationError):
+        FinderRequest(path="find", turns=[member("hi")], guide="pirate")
 
 
 def test_shelf_lines_list_the_shelf_books_or_none():

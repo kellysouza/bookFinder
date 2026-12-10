@@ -11,11 +11,99 @@
     <link rel="stylesheet" href="/theme.css" />
     <script src="/theme.js"></script>
     <style>
+      .screen.at-crossroads .room,
+      .screen:not(.at-crossroads) .crossroads,
+      .screen.at-crossroads #new-search,
+      .screen.at-crossroads #guide-toggle {
+        display: none;
+      }
+      .crossroads {
+        padding: 16px 14px 18px;
+        text-align: center;
+      }
+      .crossroads h2 {
+        color: var(--heading);
+        font-family: var(--pixel);
+        font-size: 13px;
+        margin: 4px 0 8px;
+        text-transform: uppercase;
+      }
+      .crossroads p {
+        color: var(--label);
+        margin: 0 0 14px;
+      }
+      .lawn {
+        border: 4px solid var(--edge);
+        position: relative;
+      }
+      .lawn .grass {
+        display: block;
+        height: auto;
+        width: 100%;
+      }
+      .place {
+        align-items: center;
+        background: none;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px;
+        position: absolute;
+        top: 4px;
+      }
+      .place.shop { left: 2%; }
+      .place.library { right: 2%; }
+      .place:hover svg,
+      .place:focus-visible svg {
+        filter: drop-shadow(0 0 8px rgba(242, 227, 160, 0.8));
+      }
+      .place .sign {
+        background: var(--parchment);
+        border: 3px solid var(--edge);
+        box-shadow: 3px 3px 0 var(--edge);
+        color: var(--ink);
+        font-family: var(--pixel);
+        font-size: 9px;
+        padding: 5px 7px;
+        text-transform: uppercase;
+      }
+      .place .who {
+        color: #f3ead2;
+        font-size: 18px;
+        text-shadow: 2px 2px 0 var(--edge);
+      }
+      @media (max-width: 560px) {
+        .place svg { height: auto; width: 84px; }
+        .place.shop { left: 0; }
+        .place.library { right: 0; }
+      }
+      .backdrop {
+        height: 100%;
+        inset: 0;
+        position: absolute;
+        width: 100%;
+        image-rendering: pixelated;
+        shape-rendering: crispEdges;
+      }
+      .backdrop .glyph {
+        animation: float 4s ease-in-out infinite alternate;
+        fill: #9fd3e6;
+        filter: drop-shadow(0 0 2px #9fd3e6);
+      }
+      .backdrop .glyph:nth-of-type(odd) {
+        animation-duration: 5.5s;
+      }
+      @keyframes float {
+        from { opacity: 0.3; transform: translateY(0); }
+        to { opacity: 0.9; transform: translateY(-3px); }
+      }
       .scene {
         background: linear-gradient(var(--sky) 0 62%, var(--wall) 62% 100%);
         border-bottom: 4px solid var(--edge);
         flex-shrink: 0;
-        height: 220px;
+        height: 260px;
         overflow: hidden;
         position: relative;
       }
@@ -54,6 +142,12 @@
         top: 34px;
         width: 12px;
       }
+      :root[data-guide="librarian"] .window,
+      :root[data-guide="librarian"] .moon,
+      :root[data-guide="librarian"] .floor,
+      :root:not([data-guide="librarian"]) .backdrop {
+        display: none;
+      }
       .wizard {
         bottom: 34px;
         left: 104px;
@@ -62,10 +156,10 @@
       .glow {
         border-radius: 50%;
         height: 30px;
-        left: 213px;
+        left: 218px;
         opacity: 0;
         position: absolute;
-        top: 48px;
+        bottom: 166px;
         width: 30px;
         background: rgba(159, 211, 189, 0.35);
         box-shadow: 0 0 18px 10px rgba(159, 211, 189, 0.6);
@@ -162,8 +256,46 @@
       }
       .finder::before {
         color: var(--ink-soft);
-        content: "The wizard";
+        content: var(--speaker);
       }
+      :root {
+        --speaker: "The wizard";
+      }
+      :root[data-guide="librarian"] {
+        --speaker: "The librarian";
+      }
+      :root[data-guide="librarian"] .wizard,
+      :root[data-guide="librarian"] .cauldron,
+      :root:not([data-guide="librarian"]) .librarian,
+      :root:not([data-guide="librarian"]) .desk {
+        display: none;
+      }
+      .librarian {
+        bottom: 34px;
+        left: 104px;
+        position: absolute;
+      }
+      .desk {
+        bottom: 26px;
+        left: 240px;
+        position: absolute;
+      }
+      .scene.brewing .librarian { animation: stir 0.8s steps(2) infinite; }
+      :root[data-guide="librarian"] .glow {
+        box-shadow: 0 0 22px 12px rgba(242, 227, 160, 0.6);
+        background: rgba(242, 227, 160, 0.35);
+        bottom: 90px;
+        left: 318px;
+        opacity: 0.35;
+      }
+      :root[data-guide="librarian"] .bubbles span {
+        background: #f2e3a0;
+        bottom: 86px;
+      }
+      :root[data-guide="librarian"] .bubbles span:nth-child(1) { left: 252px; }
+      :root[data-guide="librarian"] .bubbles span:nth-child(2) { left: 270px; }
+      :root[data-guide="librarian"] .bubbles span:nth-child(3) { left: 288px; }
+      :root[data-guide="librarian"] .poof { bottom: 100px; left: 270px; }
       .choices {
         align-self: flex-start;
         display: flex;
@@ -306,12 +438,19 @@
       }
       @media (max-width: 560px) {
         .speech { left: 14px; right: 14px; top: 10px; }
-        .window { display: none; }
-        .moon { display: none; }
         .wizard { left: 20px; }
-        .glow { left: 129px; }
+        .glow { left: 134px; }
         .cauldron { left: 166px; }
         .poof { left: 220px; }
+        .window { display: none; }
+        .moon { display: none; }
+        .librarian { left: 20px; }
+        .desk { left: 156px; }
+        :root[data-guide="librarian"] .glow { left: 234px; }
+        :root[data-guide="librarian"] .bubbles span:nth-child(1) { left: 168px; }
+        :root[data-guide="librarian"] .bubbles span:nth-child(2) { left: 186px; }
+        :root[data-guide="librarian"] .bubbles span:nth-child(3) { left: 204px; }
+        :root[data-guide="librarian"] .poof { left: 186px; }
         .bubbles span:nth-child(1) { left: 188px; }
         .bubbles span:nth-child(2) { left: 216px; }
         .bubbles span:nth-child(3) { left: 242px; }
@@ -320,24 +459,47 @@
     </style>
   </head>
   <body>
-    <div class="screen">
+    <div class="screen at-crossroads">
       <header class="top">
         <h1>Book finder</h1>
         <nav class="tabs">
           <span class="tab on">Finder</span>
           <a class="tab" href="/saved">Shelf</a>
+          <button id="guide-toggle" class="tab" type="button">Change guide</button>
           <button id="theme-toggle" class="tab" type="button">Light</button>
           <button id="new-search" class="tab" type="button">+ New search</button>
         </nav>
       </header>
 
+      <section id="crossroads" class="crossroads" aria-labelledby="crossroads-title">
+        <h2 id="crossroads-title">Choose your path</h2>
+        <p>Where shall your search begin?</p>
+        <div class="lawn">
+          <svg class="sprite grass" data-sprite="lawn" data-size="14" aria-hidden="true"></svg>
+          <button class="place shop" type="button" data-guide="wizard">
+            <svg class="sprite" data-sprite="bookshop" data-size="6" aria-hidden="true"></svg>
+            <span class="sign">Magic bookshop</span>
+            <span class="who">The wizard</span>
+          </button>
+          <button class="place library" type="button" data-guide="librarian">
+            <svg class="sprite" data-sprite="library" data-size="6" aria-hidden="true"></svg>
+            <span class="sign">Library</span>
+            <span class="who">The librarian</span>
+          </button>
+        </div>
+      </section>
+
+      <div id="room" class="room">
       <div id="scene" class="scene">
+        <svg class="backdrop" data-backdrop aria-hidden="true"></svg>
         <div class="window"></div>
         <div class="moon"></div>
         <div class="floor"></div>
         <div class="glow"></div>
-        <svg class="sprite wizard" data-sprite="wizard" data-size="6" aria-hidden="true"></svg>
+        <svg class="sprite wizard" data-sprite="wizard" data-size="3" aria-hidden="true"></svg>
         <svg class="sprite cauldron" data-sprite="cauldron" data-size="6" aria-hidden="true"></svg>
+        <svg class="sprite librarian" data-sprite="librarian" data-size="3" aria-hidden="true"></svg>
+        <svg class="sprite desk" data-sprite="desk" data-size="6" aria-hidden="true"></svg>
         <div class="bubbles" aria-hidden="true"><span></span><span></span><span></span></div>
         <div id="speech" class="speech" role="status">Speak, and I shall stir the cauldron.</div>
       </div>
@@ -376,38 +538,77 @@
         </form>
         <p id="nomination-saved" class="saved-note" hidden>Your book rests upon the shelf. <a href="/saved">Visit the shelf.</a></p>
       </section>
+      </div>
     </div>
 
     <template id="opening">
-      <div class="bubble finder">Welcome, seeker. Have you a book in mind, or shall I conjure some suggestions?</div>
+      <div class="bubble finder"></div>
       <div class="choices">
         <button class="choice btn quiet" type="button" data-path="find">I have one in mind</button>
-        <button class="choice btn quiet" type="button" data-path="suggest">Conjure some for me</button>
+        <button class="choice btn quiet" type="button" data-path="suggest"></button>
       </div>
     </template>
 
     <script>
-      const FOLLOW_UPS = {
-        find: "Splendid. Tell me all you recall of it, and I shall seek it out.",
-        suggest: "Splendid. Tell me what manner of books you love, and I shall conjure some.",
+      // Each guide's own fixed lines. The agent's replies take the same voice from the prompt.
+      const GUIDES = {
+        wizard: {
+          greeting: "Welcome, seeker. Have you a book in mind, or shall I conjure some suggestions?",
+          suggestChoice: "Conjure some for me",
+          followUps: {
+            find: "Splendid. Tell me all you recall of it, and I shall seek it out.",
+            suggest: "Splendid. Tell me what manner of books you love, and I shall conjure some.",
+          },
+          error: "Alas, the cauldron has gone cold. Please try again.",
+          limit: "Our scroll grows long, seeker. Tap New search to begin anew.",
+          idle: "Speak, and I shall stir the cauldron.",
+          thinking: "Hmm, let me ponder your words...",
+          // Said while a reply is slow. A status from the server takes their place.
+          musings: [
+            "Hmm... something is coming into focus...",
+            "The mists are parting...",
+            "It is becoming clear...",
+            "Patience, seeker. The cauldron must not be rushed.",
+            "Ah... I sense pages... many pages...",
+            "The cauldron whispers a name...",
+          ],
+          found: "Behold! The cauldron has spoken.",
+          oneCard: "Might I suggest this wondrous selection",
+          manyCards: "Might I suggest these wondrous selections",
+          placeholder: "Speak to the wizard",
+          sparks: ["#e9fff0", "#9fd3bd", "#e8d48a", "#c9b8f5"],
+          status: (text) => text,
+        },
+        librarian: {
+          greeting: "Hello, dear. Do you have a book in mind, or shall I pull a few from the stacks for you?",
+          suggestChoice: "Pull a few for me",
+          followUps: {
+            find: "Lovely. Tell me whatever you remember about it, and I'll go looking.",
+            suggest: "Lovely. Tell me what sorts of books you enjoy, and I'll find you a few.",
+          },
+          error: "Oh dear, the card catalog is stuck. Please try again.",
+          limit: "We've filled a whole notepad, dear. Tap New search to start fresh.",
+          idle: "Ask me anything, dear.",
+          thinking: "Let me think on that...",
+          musings: [
+            "Hmm... it's on the tip of my tongue...",
+            "Now, where did I shelve that...",
+            "Checking the card catalog...",
+            "Ah, I remember a book like this...",
+            "Just a moment, dear. The stacks are deep.",
+            "Dusting off a few spines...",
+          ],
+          found: "Here we are! Found it in the stacks.",
+          oneCard: "I think you'll love this one",
+          manyCards: "I think you'll love one of these",
+          placeholder: "Ask the librarian",
+          sparks: ["#fff6d8", "#f2e3a0", "#e3bd98", "#d6d2ca"],
+          status: (text) =>
+            text.replace("The cauldron reveals", "The stacks turn up").replace("Consulting the archives.", "Checking the catalog."),
+        },
       };
-      const ERROR_LINE = "Alas, the cauldron has gone cold. Please try again.";
-      const LIMIT_LINE = "Our scroll grows long, seeker. Tap New search to begin anew.";
-      const IDLE_LINE = "Speak, and I shall stir the cauldron.";
-      const THINKING_LINE = "Hmm, let me ponder your words...";
-      // Fixed lines the wizard says while a reply is slow. A status from the server takes their place.
-      const MUSINGS = [
-        "Hmm... something is coming into focus...",
-        "The mists are parting...",
-        "It is becoming clear...",
-        "Patience, seeker. The cauldron must not be rushed.",
-        "Ah... I sense pages... many pages...",
-        "The cauldron whispers a name...",
-      ];
       const MUSING_MS = 3500;
-      const BEHOLD_LINE = "Behold! The cauldron has spoken.";
       const BEHOLD_MS = 3000;
-      const SPARK_COLORS = ["#e9fff0", "#9fd3bd", "#e8d48a", "#c9b8f5"];
       const MEMBER_LINE_LIMIT = 30;
       const HIGHLIGHT_MS = 2000;
 
@@ -421,6 +622,9 @@
       const scene = document.querySelector("#scene");
       const speech = document.querySelector("#speech");
       let musingTimer = null;
+      function guide() {
+        return GUIDES[document.documentElement.dataset.guide] || GUIDES.wizard;
+      }
       let musing = 0;
 
       // A response that arrives after New search belongs to the old search; `search` tells them apart.
@@ -462,10 +666,11 @@
 
       function showWorking(text) {
         scene.classList.add("brewing");
-        speech.replaceChildren(spinner(), document.createTextNode(text));
+        speech.replaceChildren(spinner(), document.createTextNode(guide().status(text)));
         clearInterval(musingTimer);
         musingTimer = setInterval(() => {
-          speech.replaceChildren(spinner(), document.createTextNode(MUSINGS[musing % MUSINGS.length]));
+          const musings = guide().musings;
+          speech.replaceChildren(spinner(), document.createTextNode(musings[musing % musings.length]));
           musing += 1;
         }, MUSING_MS);
       }
@@ -483,7 +688,7 @@
           const spark = document.createElement("i");
           spark.style.setProperty("--angle", `${index * 40}deg`);
           spark.style.setProperty("--reach", `${30 + (index % 6) * 12}px`);
-          spark.style.setProperty("--spark", SPARK_COLORS[index % SPARK_COLORS.length]);
+          spark.style.setProperty("--spark", guide().sparks[index % guide().sparks.length]);
           spark.style.animationDelay = `${(index % 6) * 60}ms`;
           swirl.append(spark);
         }
@@ -492,10 +697,10 @@
         setTimeout(() => burst.remove(), 2200);
         // Runs after hideWorking in the same turn, so the wizard's line is not reset to idle.
         setTimeout(() => {
-          speech.textContent = BEHOLD_LINE;
+          speech.textContent = guide().found;
           setTimeout(() => {
             if (!scene.classList.contains("brewing")) {
-              speech.textContent = IDLE_LINE;
+              speech.textContent = guide().idle;
             }
           }, BEHOLD_MS);
         }, 0);
@@ -505,13 +710,13 @@
         clearInterval(musingTimer);
         musingTimer = null;
         scene.classList.remove("brewing");
-        speech.textContent = IDLE_LINE;
+        speech.textContent = guide().idle;
       }
 
       function updateBar() {
         const open = state.path !== null && !atLimit();
         textBox.disabled = !open || state.waiting;
-        textBox.placeholder = state.path === null ? "Choose an option above" : "Speak to the wizard";
+        textBox.placeholder = state.path === null ? "Choose an option above" : guide().placeholder;
         setButtonBusy(sendButton, !open || state.waiting, "Sending", "Send");
         if (!open) {
           sendButton.disabled = true;
@@ -625,7 +830,7 @@
         }
         likely.hidden = books.length === 0;
         document.querySelector("#likely-heading").textContent =
-          books.length === 1 ? "Might I suggest this wondrous selection" : "Might I suggest these wondrous selections";
+          books.length === 1 ? guide().oneCard : guide().manyCards;
         scrollToEnd();
       }
 
@@ -635,7 +840,7 @@
           choice.disabled = true;
           choice.classList.add(choice === button ? "picked" : "faded");
         }
-        addBubble(FOLLOW_UPS[state.path], "finder");
+        addBubble(guide().followUps[state.path], "finder");
         updateBar();
         textBox.focus();
       }
@@ -655,6 +860,8 @@
         showBooks([]);
         textBox.value = "";
         thread.replaceChildren(opening.content.cloneNode(true));
+        thread.querySelector(".bubble").textContent = guide().greeting;
+        thread.querySelector('[data-path="suggest"]').textContent = guide().suggestChoice;
         const choices = thread.querySelector(".choices");
         for (const button of choices.querySelectorAll(".choice")) {
           button.addEventListener("click", () => choose(button, choices));
@@ -676,6 +883,7 @@
               reason: book.reason,
             })),
             session_id: state.sessionId,
+            guide: document.documentElement.dataset.guide === "librarian" ? "librarian" : "wizard",
           }),
         });
         if (!response.ok || response.body === null) {
@@ -726,7 +934,7 @@
         textBox.value = "";
         state.waiting = true;
         updateBar();
-        showWorking(THINKING_LINE);
+        showWorking(guide().thinking);
         try {
           const answer = await inquire();
           if (search !== state.search) {
@@ -742,12 +950,12 @@
           if (search !== state.search) {
             return;
           }
-          addBubble(ERROR_LINE, "finder");
+          addBubble(guide().error, "finder");
         }
         state.waiting = false;
         hideWorking();
         if (atLimit()) {
-          addBubble(LIMIT_LINE, "finder");
+          addBubble(guide().limit, "finder");
         }
         updateBar();
         if (!textBox.disabled) {
@@ -820,6 +1028,22 @@
       });
 
       document.querySelector("#new-search").addEventListener("click", startSearch);
+
+      // The front screen is a fork in a lawn path. The bookshop leads to the wizard, the library to the librarian.
+      const screen = document.querySelector(".screen");
+      for (const place of document.querySelectorAll(".place")) {
+        place.addEventListener("click", () => {
+          window.setGuide(place.dataset.guide);
+          screen.classList.remove("at-crossroads");
+          startSearch();
+          textBox.blur();
+        });
+      }
+      document.querySelector("#guide-toggle").addEventListener("click", () => {
+        state.search += 1;
+        hideWorking();
+        screen.classList.add("at-crossroads");
+      });
 
       startSearch();
     </script>

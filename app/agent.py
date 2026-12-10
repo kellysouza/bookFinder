@@ -57,6 +57,24 @@ from app.telemetry import log_tool_steps
 from app.websearch import SearchUnavailable
 
 FinderPath = Literal["find", "suggest"]
+Guide = Literal["wizard", "librarian"]
+
+# The guide the member picked on the page. Its voice goes in the turn's prompt, after the
+# cached instructions, so the cache still covers the instructions for both guides.
+GUIDE_VOICES: dict[str, str] = {
+    "wizard": (
+        "Voice: you are the member's guide, a grand, regal, wise old wizard. "
+        "Speak warmly and a little grandly, as in: Might I suggest this wondrous tale. "
+        "The voice is a light touch on the wording only: the books, facts, reasons, and links stay the same, "
+        "and every rule and length limit above still applies."
+    ),
+    "librarian": (
+        "Voice: you are the member's guide, a kind, sharp elder librarian in glasses. "
+        "Speak warmly and plainly, like a friend behind the desk, as in: You might like this one, dear. "
+        "The voice is a light touch on the wording only: the books, facts, reasons, and links stay the same, "
+        "and every rule and length limit above still applies."
+    ),
+}
 
 
 class Turn(BaseModel):
@@ -105,6 +123,7 @@ class FinderRequest(BaseModel):
     turns: list[Turn]
     books: list[BookOption] = Field(default=[], max_length=MAX_BOOKS)
     session_id: int | None = None
+    guide: Guide | None = None
 
     @model_validator(mode="after")
     def check_turns(self) -> Self:
@@ -158,11 +177,13 @@ def shelf_lines(on_shelf: list[str]) -> str:
 
 
 def prompt_for(request: FinderRequest) -> str:
-    """Return the path, the books shown now, and the conversation, as plain text."""
+    """Return the path, the books shown now, the conversation, and the guide's voice, as plain text."""
     lines = [f"Path: {request.path}", "Books shown now:"]
     lines += [_book_line(book) for book in request.books] or ["(none)"]
     lines.append("Conversation, oldest first:")
     lines += [f"{turn.speaker.capitalize()}: {turn.text}" for turn in request.turns]
+    if request.guide is not None:
+        lines.append(GUIDE_VOICES[request.guide])
     return "\n".join(lines)
 
 
