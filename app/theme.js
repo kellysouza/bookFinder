@@ -15,7 +15,7 @@
     root.dataset.theme = theme;
     const button = document.querySelector("#theme-toggle");
     if (button) {
-      button.textContent = theme === "dark" ? "Light" : "Dark";
+      button.title = theme === "dark" ? "Light theme" : "Dark theme";
       button.setAttribute("aria-label", theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme");
     }
   }
@@ -53,6 +53,39 @@
   };
 
   const SPRITES = {
+    sun: `
+      ....U....
+      .U..U..U.
+      ..UUUUU..
+      .UUUUUUU.
+      UUUUUUUUU
+      .UUUUUUU.
+      ..UUUUU..
+      .U..U..U.
+      ....U....
+    `,
+    moonicon: `
+      ...YYY...
+      ..YY.....
+      .YY......
+      .YY......
+      .YY......
+      .YYY.....
+      ..YYYY..Y
+      ...YYYYY.
+      .........
+    `,
+    signpost: `
+      ....W....
+      fffffff..
+      ffffffff.
+      fffffff..
+      ....W....
+      ..fffffff
+      .ffffffff
+      ..fffffff
+      ....W....
+    `,
     wizard: `
       ......................HHH...........................
       .....................HHH............................

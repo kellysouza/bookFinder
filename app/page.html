@@ -211,6 +211,14 @@
       @keyframes stir {
         to { transform: translateY(-3px); }
       }
+      .new-search {
+        bottom: 12px;
+        font-size: 8px;
+        padding: 6px 8px;
+        position: absolute;
+        right: 14px;
+        z-index: 2;
+      }
       .speech {
         background: var(--parchment);
         border: 4px solid var(--edge);
@@ -455,6 +463,7 @@
       }
       @media (max-width: 560px) {
         .speech { left: 14px; right: 14px; top: 10px; }
+        .new-search { bottom: 8px; font-size: 7px; right: 8px; }
         .wizard { left: 20px; }
         .glow { left: 134px; }
         .cauldron { left: 166px; }
@@ -480,12 +489,14 @@
       <header class="top">
         <h1>Book finder</h1>
         <nav class="tabs">
-          <span class="tab on">Finder</span>
+          <span class="tab on">Guide</span>
           <a class="tab" href="/saved">Shelf</a>
-          <button id="guide-toggle" class="tab" type="button">Change guide</button>
-          <button id="theme-toggle" class="tab" type="button">Light</button>
-          <button id="new-search" class="tab" type="button">+ New search</button>
         </nav>
+        <div class="tools">
+          <button id="guide-toggle" class="tool" type="button" title="Change guide" aria-label="Change guide">
+            <svg class="sprite" data-sprite="signpost" data-size="2" aria-hidden="true"></svg>
+          </button>
+        </div>
       </header>
 
       <section id="crossroads" class="crossroads" aria-labelledby="crossroads-title">
@@ -520,6 +531,7 @@
         <svg class="sprite librarian" data-sprite="librarian" data-size="3" aria-hidden="true"></svg>
         <svg class="sprite desk" data-sprite="desk" data-size="6" aria-hidden="true"></svg>
         <div class="bubbles" aria-hidden="true"><span></span><span></span><span></span></div>
+        <button id="new-search" class="btn quiet new-search" type="button">New search</button>
         <div id="speech" class="speech" role="status">Speak, and I shall stir the cauldron.</div>
       </div>
 
@@ -1049,10 +1061,31 @@
       document.querySelector("#new-search").addEventListener("click", startSearch);
 
       // The front screen is a fork in a lawn path. The bookshop leads to the wizard, the library to the librarian.
+      // Within one browser tab, coming back from the shelf returns to the chosen guide, not the path.
+      const ROOM_KEY = "bookfinder-in-room";
       const screen = document.querySelector(".screen");
+      const remember = (inRoom) => {
+        try {
+          if (inRoom) {
+            sessionStorage.setItem(ROOM_KEY, "1");
+          } else {
+            sessionStorage.removeItem(ROOM_KEY);
+          }
+        } catch {
+          // Storage can be blocked; the path then shows on every visit.
+        }
+      };
+      try {
+        if (sessionStorage.getItem(ROOM_KEY)) {
+          screen.classList.remove("at-crossroads");
+        }
+      } catch {
+        // Storage can be blocked; start at the path.
+      }
       for (const place of document.querySelectorAll(".lawn [data-guide]")) {
         place.addEventListener("click", () => {
           window.setGuide(place.dataset.guide);
+          remember(true);
           screen.classList.remove("at-crossroads");
           startSearch();
           textBox.blur();
@@ -1061,10 +1094,15 @@
       document.querySelector("#guide-toggle").addEventListener("click", () => {
         state.search += 1;
         hideWorking();
+        remember(false);
         screen.classList.add("at-crossroads");
       });
 
       startSearch();
     </script>
+    <button id="theme-toggle" class="tool corner" type="button">
+      <svg class="sprite sun" data-sprite="sun" data-size="2" aria-hidden="true"></svg>
+      <svg class="sprite moon-icon" data-sprite="moonicon" data-size="2" aria-hidden="true"></svg>
+    </button>
   </body>
 </html>
