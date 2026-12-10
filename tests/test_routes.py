@@ -209,7 +209,7 @@ def test_postgres_health_reports_an_answer():
     "Splendid. Tell me what manner of books you love, and I shall conjure some.",
     "Alas, the cauldron has gone cold. Please try again.",
     "Our scroll grows long, seeker. Tap New search to begin anew.",
-    "Might I suggest these wondrous selections", "New search", "Shelf", "Add to shelf",
+    "Might I suggest these wondrous selections", "Might I suggest this wondrous selection", "New search", "Shelf", "Add to shelf",
     "Hmm... something is coming into focus...", "Speak, and I shall stir the cauldron.",
 ])
 def test_page_contains_the_fixed_copy(copy):

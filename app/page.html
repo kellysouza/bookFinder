@@ -309,7 +309,7 @@
       </form>
 
       <section id="likely" class="likely" hidden>
-        <h2>Might I suggest these wondrous selections</h2>
+        <h2 id="likely-heading">Might I suggest these wondrous selections</h2>
         <div id="cards" class="cards"></div>
       </section>
 
@@ -535,6 +535,8 @@
           cards.append(card);
         }
         likely.hidden = books.length === 0;
+        document.querySelector("#likely-heading").textContent =
+          books.length === 1 ? "Might I suggest this wondrous selection" : "Might I suggest these wondrous selections";
         scrollToEnd();
       }
 
