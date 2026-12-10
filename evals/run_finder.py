@@ -9,22 +9,29 @@ The judge is gpt-4.1-nano on both runs, so it is not the model being scored.
 
 The first command is the baseline, claude-haiku-5.5. The second changes only
 the model. claude-haiku-5.5 accepts only temperature 1, so temperature is not
-the factor. Both write a JSON report under evals/results/.
+the factor. Both write a JSON report under evals/results/. The report records the git
+commit the run used and, for each case, the searches the agent made, in order.
 """
 
 import argparse
 import json
+import subprocess
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from pydantic_ai.models import Model
 from pydantic_evals import Case, Dataset
+from pydantic_evals.dataset import set_eval_attribute
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext, LLMJudge
+from pydantic_evals.reporting import EvaluationReport
 
 from app.agent import FinderRequest, Turn, gateway_model
-from app.finder import prepare
+from app.finder import Catalog, WebSearch, prepare
 from app.library import MemoryLibrary
 from app.openlibrary import OpenLibraryCatalog
-from app.rules.catalog import claims_a_card
+from app.rules.catalog import CatalogHit, CatalogRecord, claims_a_card
+from app.rules.web import SearchHit
 from app.summary import write_summary
 from app.telemetry import configure_tracing
 from app.websearch import TavilySearch
@@ -83,6 +90,59 @@ CASES: list[tuple[str, str, str, str]] = [
 ]
 TASTE_AUTHORS = {"18-taste-example": "nicholas sparks"}
 """A book named as the member's taste: at most one card may be by its author."""
+WEB = "web"
+OPEN_LIBRARY = "open library"
+FIRST_SEARCH = {
+    "2-controlled-society": WEB,
+    "6-space": WEB,
+    "7-martian": OPEN_LIBRARY,
+    "15-typo": OPEN_LIBRARY,
+    "16-diamond-body-horror": WEB,
+    "17-colored-tower": WEB,
+    "18-taste-example": WEB,
+    "19-named-answer": WEB,
+}
+"""The tool the agent's first search should use, where the instructions say which.
+
+A title is looked up in Open Library first. A thin clue, a plot memory, a kind of book,
+or a book the member liked as an example of their taste goes to the web first.
+"""
+
+
+class SearchTrail:
+    """The searches the agent made on one case, in order, as "web: phrase" or "open library: fields"."""
+
+    def __init__(self, catalog: Catalog, web: WebSearch) -> None:
+        self.steps: list[str] = []
+        self.catalog = _RecordedCatalog(catalog, self.steps)
+        self.web = _RecordedWeb(web, self.steps)
+
+
+class _RecordedCatalog:
+    def __init__(self, catalog: Catalog, steps: list[str]) -> None:
+        self._catalog = catalog
+        self._steps = steps
+
+    def search_fields(
+        self, *, title: str | None = None, author: str | None = None, subject: str | None = None
+    ) -> list[CatalogHit]:
+        fields = {"title": title, "author": author, "subject": subject}
+        sent = ", ".join(f"{name}={value}" for name, value in fields.items() if value)
+        self._steps.append(f"{OPEN_LIBRARY}: {sent}")
+        return self._catalog.search_fields(title=title, author=author, subject=subject)
+
+    def describe(self, hit: CatalogHit) -> CatalogRecord:
+        return self._catalog.describe(hit)
+
+
+class _RecordedWeb:
+    def __init__(self, web: WebSearch, steps: list[str]) -> None:
+        self._web = web
+        self._steps = steps
+
+    def search(self, query: str) -> list[SearchHit]:
+        self._steps.append(f"{WEB}: {query}")
+        return self._web.search(query)
 
 
 @dataclass
@@ -119,6 +179,25 @@ class CardForClaim(Evaluator):
         return cards != "(none)" or not claims_a_card(reply)
 
 
+@dataclass
+class SearchOrder(Evaluator):
+    """A trajectory check: the first search used the tool the instructions call for.
+
+    A case with no rule in FIRST_SEARCH passes. A case with a rule fails when no search was made.
+    """
+
+    def evaluate(self, ctx: EvaluatorContext) -> bool:
+        expected = (ctx.metadata or {}).get("first_search", "")
+        return first_search_matches(ctx.attributes.get("searches", []), expected)
+
+
+def first_search_matches(steps: list[str], expected: str) -> bool:
+    """Return whether the first search used the expected tool, or there is no rule."""
+    if not expected:
+        return True
+    return bool(steps) and steps[0].startswith(f"{expected}: ")
+
+
 def _shows(option: str, output: str) -> bool:
     """Return whether the output has no cards, for "(none)", or names this title."""
     if option == "(none)":
@@ -129,6 +208,8 @@ def _shows(option: str, output: str) -> bool:
 def dataset() -> Dataset[str, str, dict[str, str]]:
     """Return the versioned cases. The proposal's examples are the first eight.
 
+    finder-v6 adds a SearchOrder check: on the cases in FIRST_SEARCH, the agent's first search
+    must use the tool its instructions call for. The cases themselves are the same as finder-v5.
     finder-v5 adds case 19: a plot memory whose answer is Are You There God? It's Me, Margaret,
     and a CardForClaim check: a reply that says a book is shown must come with a card.
     finder-v4 adds case 18: genres plus a book the member liked, The Notebook. Cards must
@@ -141,17 +222,23 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             name=name,
             inputs=f"{path}\n{line}",
             expected_output=expected,
-            metadata={"path": path, "set": "finder-v5", "taste_author": TASTE_AUTHORS.get(name, "")},
+            metadata={
+                "path": path,
+                "set": "finder-v6",
+                "taste_author": TASTE_AUTHORS.get(name, ""),
+                "first_search": FIRST_SEARCH.get(name, ""),
+            },
         )
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v5",
+        name="finder-v6",
         cases=cases,
         evaluators=[
             ExpectedBooks(),
             RangeOfAuthors(),
             CardForClaim(),
+            SearchOrder(),
             LLMJudge(rubric=RUBRIC, include_input=True, model=gateway_model(JUDGE_MODEL)),
         ],
     )
@@ -164,20 +251,40 @@ def _request(case_input: str) -> FinderRequest:
     return FinderRequest(path=path, turns=[Turn(speaker="member", text=line)])
 
 
-async def _ask(case_input: str, model_name: str) -> str:
-    result = await prepare(
-        _request(case_input),
-        gateway_model(model_name),
-        OpenLibraryCatalog(),
-        MemoryLibrary(),
-        write_summary,
-        TavilySearch(),
-    )
-    if not result.books:
-        titles = "(none)"
-    else:
-        titles = "; ".join(f"{book.title} by {book.author}" for book in result.books)
-    return f"{result.reply}\nBooks: {titles}"
+def finder_task(
+    model: Model,
+    catalog: Callable[[], Catalog] = OpenLibraryCatalog,
+    web: Callable[[], WebSearch] = TavilySearch,
+) -> Callable[[str], Awaitable[str]]:
+    """Return the task: one finder reply, with the case's searches kept as the "searches" attribute."""
+
+    async def task(case_input: str) -> str:
+        trail = SearchTrail(catalog(), web())
+        try:
+            result = await prepare(
+                _request(case_input), model, trail.catalog, MemoryLibrary(), write_summary, trail.web
+            )
+        finally:
+            set_eval_attribute("searches", trail.steps)
+        if not result.books:
+            titles = "(none)"
+        else:
+            titles = "; ".join(f"{book.title} by {book.author}" for book in result.books)
+        return f"{result.reply}\nBooks: {titles}"
+
+    return task
+
+
+def commit_id(run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run) -> str:
+    """Return the commit the run used, with "-dirty" when tracked files were changed, else "unknown"."""
+    try:
+        head = run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        changed = run(
+            ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return f"{head}-dirty" if changed else head
 
 
 def _score_value(result: object) -> object:
@@ -190,21 +297,25 @@ def main() -> None:
     parser.add_argument("--model", default=BASELINE_MODEL)
     args = parser.parse_args()
     model_name = str(args.model)
+    commit = commit_id()
 
-    async def task(case_input: str) -> str:
-        return await _ask(case_input, model_name)
-
-    report = dataset().evaluate_sync(task, name=model_name, max_concurrency=1)
+    report = dataset().evaluate_sync(finder_task(gateway_model(model_name)), name=model_name, max_concurrency=1)
     report.print(include_output=True, include_reasons=True)
+    RESULTS.mkdir(exist_ok=True)
+    path = RESULTS / f"{model_name}.json"
+    path.write_text(json.dumps(saved_results(report, model_name, commit), indent=2))
+    print(f"Wrote {path}")
+
+
+def saved_results(report: EvaluationReport, model_name: str, commit: str) -> dict[str, object]:
+    """Return what is written to evals/results: the model, the commit, and each case."""
     saved = []
     for case in report.cases:
         scores = {name: _score_value(result) for name, result in case.assertions.items()}
         scores.update({name: _score_value(result) for name, result in case.scores.items()})
-        saved.append({"name": case.name, "output": case.output, "scores": scores})
-    RESULTS.mkdir(exist_ok=True)
-    path = RESULTS / f"{model_name}.json"
-    path.write_text(json.dumps({"model": model_name, "cases": saved}, indent=2))
-    print(f"Wrote {path}")
+        searches = case.attributes.get("searches", [])
+        saved.append({"name": case.name, "output": case.output, "searches": searches, "scores": scores})
+    return {"model": model_name, "commit": commit, "cases": saved}
 
 
 if __name__ == "__main__":
