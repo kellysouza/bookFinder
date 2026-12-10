@@ -1157,3 +1157,10 @@ def test_the_finder_tab_is_called_guide_and_remembers_the_guide_in_the_tab():
     finder = client.get("/").text
     assert 'sessionStorage.getItem(ROOM_KEY)' in finder
     assert 'id="new-search" class="btn quiet new-search"' in finder
+
+
+def test_the_message_box_grows_and_enter_sends():
+    page = client.get("/").text
+    assert '<textarea\n          id="text"' in page
+    assert 'event.key === "Enter" && !event.shiftKey' in page
+    assert "bar.requestSubmit()" in page

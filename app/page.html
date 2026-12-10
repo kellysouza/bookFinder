@@ -457,9 +457,16 @@
         gap: 10px;
         padding: 12px 14px 16px;
       }
+      .bar {
+        align-items: flex-end;
+      }
       .bar .field {
         flex: 1;
+        line-height: 1.15;
+        max-height: calc(5 * 1.15em + 20px);
         min-width: 0;
+        overflow-y: auto;
+        resize: none;
       }
       @media (max-width: 560px) {
         .speech { left: 14px; right: 14px; top: 10px; }
@@ -538,16 +545,16 @@
       <main id="thread" class="thread" aria-live="polite"></main>
 
       <form id="bar" class="bar">
-        <input
+        <textarea
           id="text"
           class="field"
-          type="text"
+          rows="1"
           maxlength="500"
           autocomplete="off"
           aria-label="Your message"
           placeholder="Choose an option above"
           disabled
-        />
+        ></textarea>
         <button id="send" class="btn" type="submit" disabled>Send</button>
       </form>
 
@@ -890,6 +897,7 @@
         resetSave();
         showBooks([]);
         textBox.value = "";
+        fitTextBox();
         thread.replaceChildren(opening.content.cloneNode(true));
         thread.querySelector(".bubble").textContent = guide().greeting;
         thread.querySelector('[data-path="suggest"]').textContent = guide().suggestChoice;
@@ -963,6 +971,7 @@
         addBubble(text, "member");
         state.turns.push({ speaker: "member", text });
         textBox.value = "";
+        fitTextBox();
         state.waiting = true;
         updateBar();
         showWorking(guide().thinking);
@@ -994,6 +1003,19 @@
         }
       }
 
+      // The message box grows with the text, up to five lines, then scrolls.
+      // Enter sends; Shift+Enter starts a new line.
+      function fitTextBox() {
+        textBox.style.height = "auto";
+        textBox.style.height = `${textBox.scrollHeight + 8}px`;
+      }
+      textBox.addEventListener("input", fitTextBox);
+      textBox.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          bar.requestSubmit();
+        }
+      });
       bar.addEventListener("submit", (event) => {
         event.preventDefault();
         send();
