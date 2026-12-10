@@ -31,6 +31,12 @@ Gemini gave no reply on case 19. The gateway stopped the reply with a content-fi
 
 Case 17 passes on both with *The Fall*. On every case that replied, both models made their first search with the tool the instructions call for, and no reply said a book was shown without a card. The judge passed every reply it saw.
 
+## Limitations and future work
+
+The code check is stricter than a reader would be on some cases. Case 2 accepts only *1984* or *Fahrenheit 451*, but many books share the themes of *Brave New World*, and Gemini's picks (*We*, *Never Let Me Go*, *Island*) are fair answers. Case 14 expects no card, but showing the author's real book after saying the asked-for title was not found is arguably the better reply. Case 12 expects a question, but offering a few book-club picks is also a reasonable answer to "what should our club read next?". The scores above are left as the code check gave them, so these runs stay comparable with the earlier ones. A future set could accept any reply that fits the request on such cases, for example by asking the judge, instead of a fixed list of titles.
+
+Each model ran each case once. Case 16 passed on Haiku in `finder-v4` and failed here with the same instructions, so a single run is a small sample. Running each case several times would show how much the results vary. Gemini's content filter blocked a plain plot memory about puberty in case 19. The app could show the member a clear message when a model refuses, and this is one more reason the page uses Haiku.
+
 On the earlier `finder-v1` runs, the student read the `claude-haiku-5.5` replies and agreed with the judge on every case, including the Dead Wake reply, which says the Lusitania sank in 1915, and the train reply, which says a murder happens on the train. Both are premise deaths, which `docs/proposal.md` allows, so the judge was right to pass them.
 
 ## Logs
