@@ -1146,3 +1146,14 @@ def test_the_front_screen_forks_to_a_guide_with_its_own_lines():
         assert line in page
     assert 'guide: document.documentElement.dataset.guide === "librarian" ? "librarian" : "wizard"' in page
     assert "bookfinder-guide" in client.get("/theme.js").text
+
+
+def test_the_finder_tab_is_called_guide_and_remembers_the_guide_in_the_tab():
+    for path in ("/", "/saved"):
+        page = client.get(path).text
+        assert ">Guide</" in page
+        assert ">Finder</" not in page
+        assert 'class="tool corner"' in page
+    finder = client.get("/").text
+    assert 'sessionStorage.getItem(ROOM_KEY)' in finder
+    assert 'id="new-search" class="btn quiet new-search"' in finder
