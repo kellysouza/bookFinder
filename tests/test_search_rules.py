@@ -46,8 +46,8 @@ def test_a_book_far_below_the_best_match_is_not_shown():
     assert close_to_best(scored) == ["first", "second"]
 
 
-def test_books_under_the_threshold_are_not_shown_even_when_best():
-    assert close_to_best([(0.37, "near miss"), (0.10, "unrelated")]) == []
+def test_books_under_the_best_match_minimum_are_not_shown_even_when_best():
+    assert close_to_best([(0.33, "near miss"), (0.10, "unrelated")]) == []
     assert close_to_best([]) == []
 
 
@@ -63,3 +63,14 @@ def test_a_book_just_under_the_threshold_shows_when_it_is_near_the_best():
 def test_a_book_under_the_threshold_and_not_near_the_best_is_not_shown():
     sherlock = [(0.421, "Encyclopedia Brown"), (0.298, "Ancillary Justice")]
     assert close_to_best(sherlock) == ["Encyclopedia Brown"]
+
+
+def test_a_one_word_search_shows_its_clear_best_book_under_the_threshold():
+    society = [(0.349, "Stand on Zanzibar"), (0.256, "The Stars Are Legion")]
+    assert close_to_best(society) == ["Stand on Zanzibar"]
+
+
+def test_a_title_match_does_not_set_the_best_score_for_meaning_matches():
+    scored = [(0.80, "The Adventures of Sherlock Holmes"), (0.421, "Encyclopedia Brown")]
+    assert close_to_best(scored) == ["The Adventures of Sherlock Holmes"]
+    assert close_to_best(scored, ["The Adventures of Sherlock Holmes"]) == ["Encyclopedia Brown"]

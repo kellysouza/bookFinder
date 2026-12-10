@@ -198,9 +198,10 @@ class MemoryLibrary:
     def search_nominations(self, query: str) -> list[SavedBook]:
         if not query.strip():
             return []
-        return name_matches_first(_by_name(self.nominations(), query), self._by_meaning(query))
+        named = _by_name(self.nominations(), query)
+        return name_matches_first(named, self._by_meaning(query, named))
 
-    def _by_meaning(self, query: str) -> list[SavedBook]:
+    def _by_meaning(self, query: str, named: list[SavedBook]) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
         scored: list[tuple[float, SavedBook]] = []
         for (_id, session_id, work_id, _description), book in zip(self._nominations, self.nominations(), strict=True):
@@ -211,7 +212,7 @@ class MemoryLibrary:
             ]
             if scores:
                 scored.append((max(scores), book))
-        return close_to_best(scored)[:5]
+        return close_to_best(scored, named)[:5]
 
     def _work_id(self, record: CatalogRecord) -> int:
         for index, stored in enumerate(self.works, start=1):
@@ -293,15 +294,16 @@ class PostgresLibrary:
     def search_nominations(self, query: str) -> list[SavedBook]:
         if not query.strip():
             return []
-        return name_matches_first(_by_name(self.nominations(), query), self._by_meaning(query))
+        named = _by_name(self.nominations(), query)
+        return name_matches_first(named, self._by_meaning(query, named))
 
-    def _by_meaning(self, query: str) -> list[SavedBook]:
+    def _by_meaning(self, query: str, named: list[SavedBook]) -> list[SavedBook]:
         vector = self.embedder.embed([query])[0]
         rows = queries.similar_nominations(self._connection, vector, LOWEST_SHOWN, 5)
         return close_to_best([
             (score, SavedBook(nomination_id, title, author, pages, description))
             for nomination_id, title, author, pages, description, score in rows
-        ])
+        ], named)
 
     def embed_missing_descriptions(self) -> list[str]:
         """Store the descriptions of shelf books that have none stored, and return their titles.
