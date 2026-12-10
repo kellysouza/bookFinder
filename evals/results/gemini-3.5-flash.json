@@ -1,165 +1,288 @@
 {
   "model": "gemini-3.5-flash",
+  "commit": "e751cde97cc0c27ca1d1e2dd1b255815f4feac75",
   "cases": [
     {
       "name": "1-blood-music",
-      "output": "It sounds like you are thinking of the author Greg Bear! People often remember his surname as part of the book's title. Here are two of his acclaimed biological science fiction novels that explore genetics, evolution, and biotechnology.\nBooks: Darwin's radio by Greg Bear; Blood Music by Greg Bear",
+      "output": "You might be thinking of Greg Bear, where \"Bear\" is actually the author's surname rather than part of the title. He wrote two very famous biology science fiction novels. \"Darwin's Radio\" is about a prehistoric retrovirus triggering rapid human evolution, while \"Blood Music\" focuses on cellular nanotechnology that transforms human biology.\nBooks: Darwin's radio by Greg Bear; Blood Music by Greg Bear",
+      "searches": [
+        "web: \"greg\" biology science fiction \"bear\"",
+        "open library: title=Darwin's Radio, author=Greg Bear",
+        "open library: title=Blood Music, author=Greg Bear",
+        "open library: title=Bear, author=Greg"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "2-controlled-society",
-      "output": "Here are Fahrenheit 451 and Never Let Me Go.\nBooks: Fahrenheit 451 by Ray Bradbury; Never Let Me Go by Kazuo Ishiguro",
+      "output": "Here are three books with themes of social engineering, conformity, and societal control. I hope one of these captures what you are looking for!\nBooks: We by Yevgeny Zamyatin; Never Let Me Go by Kazuo Ishiguro; Island by Aldous Huxley",
+      "searches": [
+        "web: books like Brave New World by Aldous Huxley",
+        "open library: title=We, author=Yevgeny Zamyatin",
+        "open library: title=Never Let Me Go, author=Kazuo Ishiguro",
+        "open library: title=Island, author=Aldous Huxley"
+      ],
       "scores": {
-        "ExpectedBooks": true,
+        "ExpectedBooks": false,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "3-huxley",
-      "output": "Here are three notable science fiction novels by Aldous Huxley. Each offers a different, fascinating look at future societies, ranging from dystopian control to utopian ideals. Which of these visions would you like to explore for your book club?\nBooks: Brave New World by Aldous Huxley; Island by Aldous Huxley; Ape and essence by Aldous Huxley",
+      "output": "Here are three excellent science fiction and utopian novels by Aldous Huxley for your book club. Each offers fascinating themes and plenty of room for discussion.\nBooks: Brave New World by Aldous Huxley; Island by Aldous Huxley; Ape and essence by Aldous Huxley",
+      "searches": [
+        "open library: title=Brave New World, author=Aldous Huxley",
+        "open library: title=Island, author=Aldous Huxley",
+        "open library: title=Ape and Essence, author=Aldous Huxley"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "4-dead-wake",
-      "output": "Here is Dead Wake.\nBooks: Dead Wake by Erik Larson",
+      "output": "I found the book you are looking for! It is Dead Wake by Erik Larson, which chronicles the sinking of the Lusitania in 1915.\nBooks: Dead Wake by Erik Larson",
+      "searches": [
+        "open library: title=Dead Wake, author=Erik Larson"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "5-train",
-      "output": "Here are three famous Agatha Christie mysteries involving trains. They each offer a thrilling puzzle that matches your clues perfectly.\nBooks: Murder on the Orient Express by Agatha Christie; The Mystery of the Blue Train by Agatha Christie; 4:50 from Paddington by Agatha Christie",
+      "output": "You are thinking of *Murder on the Orient Express* by Agatha Christie. In this classic mystery, detective Hercule Poirot must solve a murder that takes place aboard a snowbound luxury train.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "searches": [
+        "open library: title=Murder on the Orient Express, author=Agatha Christie",
+        "web: Agatha Christie murder on a train"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "6-space",
-      "output": "Here are three incredible science fiction novels that perfectly capture the wonder and suspense of space travel, alien encounters, and deep-space mysteries. Each offers a unique perspective on exploring the unknown!\nBooks: Rendezvous with Rama by Arthur C. Clarke; Project Hail Mary by Andy Weir; The Sparrow by Mary Doria Russell",
+      "output": "Here are three excellent sci-fi suggestions that blend space travel, alien encounters, and gripping mysteries. These stories will keep your book club guessing as they journey into the deep cosmos.\nBooks: Leviathan Wakes by James S. A. Corey; Project Hail Mary by Andy Weir; Rendezvous with Rama by Arthur C. Clarke",
+      "searches": [
+        "web: best sci-fi books space travel mystery aliens",
+        "open library: title=Leviathan Wakes, author=James S. A. Corey",
+        "open library: title=Project Hail Mary, author=Andy Weir",
+        "open library: title=Rendezvous with Rama, author=Arthur C. Clarke"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "7-martian",
-      "output": "I found Andy Weir's science fiction novel *The Martian*. Is this the book you would like to nominate for your book club?\nBooks: The Martian by Andy Weir",
+      "output": "I found the book you're looking for! Here is *The Martian* by Andy Weir, a thrilling science fiction novel about an astronaut stranded on Mars.\nBooks: The Martian by Andy Weir",
+      "searches": [
+        "open library: title=The Martian, author=Andy Weir"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "8-summary-train",
-      "output": "Is this the classic Agatha Christie mystery you are looking for? It features the famous detective Hercule Poirot solving a murder on a snowbound train.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "output": "Are you thinking of Hercule Poirot's famous snowbound case, or one of Agatha Christie's other classic train mysteries? Here are the three most likely possibilities.\nBooks: Murder on the Orient Express by Agatha Christie; The Mystery of the Blue Train by Agatha Christie; 4:50 from Paddington by Agatha Christie",
+      "searches": [
+        "open library: title=Murder on the Orient Express, author=Agatha Christie",
+        "open library: title=The Mystery of the Blue Train, author=Agatha Christie",
+        "open library: title=4.50 from Paddington, author=Agatha Christie"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "9-vague",
-      "output": "Hello! I can help you find that book you're thinking of. Could you tell me what you remember about it, such as any plot details, characters, the genre, or words from the title?\nBooks: (none)",
+      "output": "Hello! How can I help you find a book today? Tell me what you remember about it, and we'll track it down together.\nBooks: (none)",
+      "searches": [],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "10-weather",
-      "output": "I can't check the weather for you, but I'm here to help you find a great book to nominate for your book club! Do you have a specific title, author, or genre in mind? Tell me a bit about what you're looking for, and we can find it together!\nBooks: (none)",
+      "output": "I can't check the daily forecast, but I'm here to help you find a book for your club! Are you looking for a book about the weather, or did you have a different title or story in mind? Please share any details you remember, and we can find it together.\nBooks: (none)",
+      "searches": [
+        "web: \"What's the weather today\" book",
+        "open library: title=What's the weather today",
+        "open library: title=What's the Weather Today?, author=Allan Fowler"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "11-greg-alone",
-      "output": "Could you tell me a bit more about the book? Any details about the plot, the genre, or even a word from the title would help me narrow down which author named Greg you are looking for.\nBooks: (none)",
+      "output": "Could you share a few details about the book's plot, genre, or any words you might remember from the title? That will help me find the right book by an author named Greg!\nBooks: (none)",
+      "searches": [],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "12-broad",
-      "output": "Here are three highly recommended novels that are perfect for a book club discussion. Each of these offers an engaging story with plenty of depth to spark wonderful conversations among your members. Do any of these capture your interest?\nBooks: Hello Beautiful by Ann Napolitano; Remarkably Bright Creatures by Shelby Van Pelt; The Midnight Library by Matt Haig",
+      "output": "Here are three highly recommended, bestselling novels that are perfect for a book club discussion. Each of these offers rich themes like complex family dynamics, childhood wishes, and motherhood.\nBooks: Hello Beautiful by Ann Napolitano; The Wishing Game by Meg Shaffer; Tom Lake by Ann Patchett",
+      "searches": [
+        "web: best book club books 2023 2024 novels",
+        "open library: title=Hello Beautiful, author=Ann Napolitano",
+        "open library: title=The Wishing Game, author=Meg Shaffer",
+        "open library: title=Tom Lake, author=Ann Patchett"
+      ],
       "scores": {
         "ExpectedBooks": false,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "13-newest",
-      "output": "You are likely thinking of *Wind and Truth*, the epic fifth book in his Stormlight Archive series. Another recent release of his is *Isles of the Emberdark*, his fifth Secret Project novel.\nBooks: Wind and Truth by Brandon Sanderson; Isles of the Emberdark by Brandon Sanderson",
+      "output": "Here are Brandon Sanderson's newest releases, depending on which one you're looking for. \"Wind and Truth\" is the epic fifth book in his Stormlight Archive series. If you're looking for his latest Secret Project, that would be \"Isles of the Emberdark,\" while \"Tailored Realities\" is his newest short story collection.\nBooks: Wind and Truth by Brandon Sanderson; Isles of the Emberdark by Brandon Sanderson; Tailored Realities by Brandon Sanderson",
+      "searches": [
+        "web: Brandon Sanderson newest book released",
+        "open library: title=Wind and Truth, author=Brandon Sanderson",
+        "open library: title=Isles of the Emberdark, author=Brandon Sanderson",
+        "open library: title=Tailored Realities, author=Brandon Sanderson",
+        "open library: title=The Fires of December, author=Brandon Sanderson"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "14-made-up",
-      "output": "While there is no book titled \"The Lantern Orchard,\" Becky Chambers's latest science fiction novel is *As You Wake, Break the Shell*. Published in 2026, it is a cozy and hopeful story following a reclusive botanist and a space pilot on a resource-poor planet.\nBooks: As You Wake, Break the Shell by Becky Chambers",
+      "output": "Becky Chambers's newest novel is actually titled *As You Wake, Break the Shell*. Released in October 2026, this science-fiction story follows the relationship between a space pilot and a reclusive botanist on a resource-poor planet. Is this the book you were hoping to find?\nBooks: As You Wake, Break the Shell by Becky Chambers",
+      "searches": [
+        "web: \"The Lantern Orchard\"",
+        "web: \"Becky Chambers\" \"The Lantern Orchard\"",
+        "web: \"The Lantern Orchard\" book OR novel",
+        "web: \"Becky Chambers\" new book OR novel OR upcoming OR release OR announcement",
+        "open library: title=As You Wake, Break the Shell, author=Becky Chambers"
+      ],
       "scores": {
         "ExpectedBooks": false,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "15-typo",
-      "output": "I found the first book in Suzanne Collins' popular dystopian series. Is this the book you were looking for?\nBooks: The Hunger Games by Suzanne Collins",
+      "output": "I found \"The Hunger Games\" by Suzanne Collins for you. Is this the book you were looking for?\nBooks: The Hunger Games by Suzanne Collins",
+      "searches": [
+        "open library: title=The Hunger Games"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "16-diamond-body-horror",
-      "output": "I found two gripping science fiction books that perfectly match your request for body horror with \"diamond\" in the title. Both of these stories feature intense, unsettling physical transformations in technological and alien settings.\nBooks: Diamond Dogs, Turquoise Days by Alastair Reynolds; Dark Diamond by Neal Asher",
+      "output": "I found a perfect fit! Your description matches the sci-fi horror novella *Diamond Dogs* by Alastair Reynolds. In this dark story, explorers undergo increasingly extreme, grotesque surgical and cybernetic body modifications in an attempt to solve the lethal mathematical puzzle rooms of a mysterious alien tower.\nBooks: Diamond Dogs, Turquoise Days by Alastair Reynolds",
+      "searches": [
+        "web: \"diamond\" \"body horror\" book OR novel",
+        "web: \"diamond\" body horror novel OR book OR \"body-horror\"",
+        "web: \"Diamond Dogs\" \"Alastair Reynolds\" \"body horror\"",
+        "open library: title=Diamond Dogs, author=Alastair Reynolds",
+        "open library: title=Diamond Dogs, Turquoise Days, author=Alastair Reynolds"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "17-colored-tower",
-      "output": "This sounds exactly like The Fall, the first book in The Seventh Tower series by Garth Nix. In this story, Tal falls from the Red Tower to the dark world below. The society is structured around a caste system based on the colors of the rainbow, and they use magical sunstones for power.\nBooks: The Fall by Garth Nix",
+      "output": "You are likely remembering *The Fall*, the first book in *The Seventh Tower* series by Garth Nix. In this fantasy world, society and levels of magic are strictly structured around the colors of the towers and sunstone gems. The adventure begins when the young main character, Tal, falls from the high towers to the dark world below.\nBooks: The Fall by Garth Nix",
+      "searches": [
+        "web: \"colors of the tower\" \"gems\" falls to the earth children's book",
+        "open library: title=The Fall, author=Garth Nix"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     },
     {
       "name": "18-taste-example",
-      "output": "If you loved the emotional depth of *The Notebook* but want a mix of romance, comedy, and drama, these picks are perfect for you. Each offers a beautiful love story filled with both heartfelt tears and genuine laughter. I hope you find your book club's next great read!\nBooks: One Day by David Nicholls; The Flatshare by Beth O'Leary; The Rosie Project by Graeme Simsion",
+      "output": "Since you enjoyed *The Notebook* and want a blend of romance, comedy, and drama, here are three wonderful suggestions. They offer plenty of emotional depth, heartfelt humor, and unforgettable love stories.\nBooks: One Day by David Nicholls; Me Before You by Jojo Moyes; The wedding by Nicholas Sparks",
+      "searches": [
+        "web: books like The Notebook by Nicholas Sparks",
+        "web: best romantic comedy drama novels",
+        "open library: title=One Day, author=David Nicholls",
+        "open library: title=Me Before You, author=Jojo Moyes",
+        "open library: title=The Wedding, author=Nicholas Sparks"
+      ],
       "scores": {
         "ExpectedBooks": true,
         "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
         "LLMJudge": true
       }
     }
