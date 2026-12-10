@@ -11,7 +11,7 @@ from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
 
 from app.agent import BookOption, FinderRequest, SearchDeps, run_harness
-from app.library import FinderStore
+from app.library import FinderStore, SavedBook
 from app.openlibrary import CatalogUnavailable
 from app.rules.books import drop_books_already_shown, drop_unusable_books
 from app.rules.catalog import (
@@ -21,6 +21,7 @@ from app.rules.catalog import (
     CatalogRecord,
     kept_hits,
     names_hit,
+    off_the_shelf,
     open_library_url,
     reply_for_cards,
     reply_without_cards,
@@ -112,8 +113,8 @@ def shelf_query(request: FinderRequest) -> str:
     return "\n".join(turn.text for turn in request.turns if turn.speaker == "member")
 
 
-async def _near_on_shelf(store: FinderStore, request: FinderRequest) -> list[str]:
-    """Return the shelf books closest in meaning to the member's words, as "Title by Author".
+async def _near_on_shelf(store: FinderStore, request: FinderRequest) -> list[SavedBook]:
+    """Return the shelf books closest in meaning to the member's words.
 
     A failed shelf search (the embeddings call or the database) leaves the list empty,
     so the turn still runs.
@@ -125,7 +126,7 @@ async def _near_on_shelf(store: FinderStore, request: FinderRequest) -> list[str
         return []
     near = [f"{book.title} by {book.author}" for book in books]
     logfire.info("Shelf books near the member's words: {books}", books=" | ".join(near))
-    return near
+    return books
 
 
 def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
@@ -173,6 +174,7 @@ async def prepare(
     if search is None:
         return await _suggestion_without_search(request, store)
     session_id, member_text = _session(store, request)
+    shelf = await _near_on_shelf(store, request)
     deps = SearchDeps(
         catalog=catalog,
         web=search,
@@ -180,7 +182,8 @@ async def prepare(
         session_id=session_id,
         hits=[],
         report=report,
-        on_shelf=await _near_on_shelf(store, request),
+        on_shelf=[f"{book.title} by {book.author}" for book in shelf],
+        shelf_titles=[book.title for book in shelf],
     )
     found = await run_harness(request, model, deps)
     usable = drop_unusable_books(found.books)
@@ -189,7 +192,7 @@ async def prepare(
     chosen = kept_hits(books, deps.hits)
     if not chosen:
         ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
-        reply = reply_without_cards(found.reply, [book.title for book in books], ask)
+        reply = reply_without_cards(found.reply, off_the_shelf([book.title for book in books], deps.shelf_titles), ask)
         if unbacked_card_claim(reply, [], [book.title for book in request.books]):
             reply = without_card_claims(reply) or ask
         logfire.info("Reply shown, no new cards: {reply}", reply=reply, model_reply=found.reply)
@@ -203,7 +206,7 @@ async def prepare(
     logfire.info("Cards shown: {titles}", titles=" | ".join(book.title for book in shown))
     reply = reply_for_cards(
         found.reply,
-        [book.title for book in found.books],
+        off_the_shelf([book.title for book in found.books], deps.shelf_titles),
         [book.title for book in shown],
     )
     logfire.info("Reply shown: {reply}", reply=reply, model_reply=found.reply)

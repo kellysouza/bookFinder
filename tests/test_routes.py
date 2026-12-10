@@ -493,6 +493,40 @@ def test_the_finder_is_told_a_book_near_the_clue_is_on_the_shelf(use_model, libr
     assert "Already on the shelf, closest to the member's words:\n- Dead Wake by Erik Larson" in seen[0]
 
 
+def test_a_reply_that_names_a_shelf_book_without_a_card_is_kept(use_model, library):
+    sparrow = CatalogRecord("The Sparrow", "Mary Doria Russell", 1996, 408, None, None)
+    library.save_nomination(None, sparrow, "A priest goes to an alien world for first contact.")
+    faber = CatalogRecord("The Book of Strange New Things", "Michel Faber", 2014, 500, None, USABLE)
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({("faber", "faber"): faber})
+    reply = "Try The Book of Strange New Things. The Sparrow is already on the shelf."
+    use_model(answers({
+        "reply": reply,
+        "books": [
+            {"title": "The Book of Strange New Things", "author": "Michel Faber", "year": 2014, "reason": "r"},
+            {"title": "The Sparrow", "author": "Mary Doria Russell", "year": 1996, "reason": "On the shelf."},
+        ],
+    }))
+    turns = [{"speaker": "member", "text": "a priest goes to an alien world for first contact"}]
+    body = client.post("/inquire", json={"path": "suggest", "turns": turns, "books": []}).json()
+    assert [book["title"] for book in body["books"]] == ["The Book of Strange New Things"]
+    assert body["reply"] == reply
+
+
+def test_a_reply_about_a_shelf_book_alone_is_kept(use_model, library):
+    sparrow = CatalogRecord("The Sparrow", "Mary Doria Russell", 1996, 408, None, None)
+    library.save_nomination(None, sparrow, "A priest goes to an alien world for first contact.")
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    reply = "That sounds like The Sparrow, and it is already on the shelf."
+    use_model(answers({
+        "reply": reply,
+        "books": [{"title": "The Sparrow", "author": "Mary Doria Russell", "year": 1996, "reason": "r"}],
+    }))
+    turns = [{"speaker": "member", "text": "a priest goes to an alien world for first contact"}]
+    body = client.post("/inquire", json={"path": "find", "turns": turns, "books": []}).json()
+    assert body["books"] == []
+    assert body["reply"] == reply
+
+
 def test_a_failed_shelf_check_still_answers(use_model, library, monkeypatch):
     def broken(query: str) -> list[object]:
         raise ValueError("embeddings are down")

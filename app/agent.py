@@ -24,6 +24,7 @@ from app.rules.catalog import (
     CatalogHit,
     kept_hits,
     names_hit,
+    off_the_shelf,
     reply_for_cards,
     unbacked_card_claim,
     uncarded_titles,
@@ -270,6 +271,7 @@ class SearchDeps:
     pages: list[SearchHit] = field(default_factory=list)
     shown: list[str] = field(default_factory=list)
     on_shelf: list[str] = field(default_factory=list)
+    shelf_titles: list[str] = field(default_factory=list)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -324,7 +326,7 @@ def check_harness_reply(ctx: RunContext[SearchDeps], output: FinderAnswer) -> Fi
 def _card_note(deps: SearchDeps, output: FinderAnswer) -> str:
     """Return a note when the reply names or promises a book that will have no card, else ""."""
     cards = [book.title for book in output.books]
-    named = uncarded_titles(output.reply, [hit.title for hit in deps.hits], cards + deps.shown)
+    named = uncarded_titles(output.reply, [hit.title for hit in deps.hits], cards + deps.shown + deps.shelf_titles)
     if named:
         return (
             f"Your reply names {named[0]}, but it is not in books, so the member sees no card for it. "
@@ -634,8 +636,9 @@ async def run_harness(
         kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
         _log_choices(named, kept)
         new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
-        reply = reply_for_cards(output.reply, [book.title for book in new], [book.title for book in kept])
-        if new and not kept:
+        new_titles = off_the_shelf([book.title for book in new], deps.shelf_titles)
+        reply = reply_for_cards(output.reply, new_titles, [book.title for book in kept])
+        if new_titles and not kept:
             reply = ""
         if unbacked_card_claim(reply, [book.title for book in kept], deps.shown):
             logfire.warn("Reply said a book is shown with no card; claim removed: {reply}", reply=reply)

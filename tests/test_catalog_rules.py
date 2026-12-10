@@ -6,6 +6,7 @@ from app.rules.catalog import (
     claims_a_card,
     description_is_usable,
     kept_hits,
+    off_the_shelf,
     open_library_url,
     reply_for_cards,
     reply_without_cards,
@@ -186,3 +187,8 @@ def test_a_short_common_title_is_not_counted_as_named():
 def test_a_reply_naming_the_card_by_the_models_shorter_title_is_kept():
     reply = "You're right, I had that wrong. Hidden Empire comes first in the series."
     assert reply_for_cards(reply, ["Hidden Empire"], ["Hidden Empires"]) == reply
+
+
+def test_a_shelf_book_is_not_counted_as_a_dropped_book():
+    assert off_the_shelf(["Dead Wake", "the sparrow"], ["The Sparrow"]) == ["Dead Wake"]
+    assert off_the_shelf(["Dead Wake"], []) == ["Dead Wake"]
