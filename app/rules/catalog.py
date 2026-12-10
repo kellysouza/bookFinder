@@ -164,6 +164,15 @@ def reply_without_cards(reply: str, named_titles: list[str], ask_for_more: str) 
     return reply
 
 
+def off_the_shelf(titles: list[str], shelf_titles: Sequence[str]) -> list[str]:
+    """Return the titles that are not books already on the shelf.
+
+    The finder may tell the member a book is already on the shelf without showing a card for it,
+    so a shelf book the reply names is not a dropped book.
+    """
+    return [title for title in titles if not _listed(title, list(shelf_titles))]
+
+
 def reply_for_cards(reply: str, named_titles: list[str], kept_titles: list[str]) -> str:
     """Return a reply that names only the cards that will be shown.
 
