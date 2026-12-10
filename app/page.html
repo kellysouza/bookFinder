@@ -33,71 +33,88 @@
         margin: 0 0 14px;
       }
       .lawn {
+        aspect-ratio: 16 / 9;
         border: 4px solid var(--edge);
+        overflow: hidden;
         position: relative;
       }
-      .lawn .grass {
+      .lawn .fork {
         display: block;
-        height: auto;
+        height: 100%;
+        image-rendering: pixelated;
+        shape-rendering: crispEdges;
         width: 100%;
       }
       .place {
         align-items: center;
         background: none;
         border: none;
+        bottom: 54%;
         cursor: pointer;
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        padding: 6px;
+        gap: 2px;
+        padding: 0;
         position: absolute;
-        top: 4px;
+        transform: translateX(-50%);
       }
-      .place.shop { left: 2%; }
-      .place.library { right: 2%; }
-      .place:hover svg,
-      .place:focus-visible svg {
-        filter: drop-shadow(0 0 8px rgba(242, 227, 160, 0.8));
-      }
-      .place .sign {
-        background: var(--parchment);
-        border: 3px solid var(--edge);
-        box-shadow: 3px 3px 0 var(--edge);
-        color: var(--ink);
-        font-family: var(--pixel);
-        font-size: 9px;
-        padding: 5px 7px;
-        text-transform: uppercase;
-      }
+      .place.shop { left: 20%; }
+      .place.library { left: 80%; }
       .place .who {
         color: #f3ead2;
         font-size: 18px;
+        order: -1;
         text-shadow: 2px 2px 0 var(--edge);
       }
-      @media (max-width: 560px) {
-        .place svg { height: auto; width: 84px; }
-        .place.shop { left: 0; }
-        .place.library { right: 0; }
+      .place:hover svg,
+      .place:focus-visible svg,
+      .lawn:has(.board.left:hover) .shop svg,
+      .lawn:has(.board.right:hover) .library svg {
+        filter: drop-shadow(0 0 8px rgba(242, 227, 160, 0.9));
       }
-      .backdrop {
-        height: 100%;
-        inset: 0;
+      .signpost {
+        align-items: center;
+        bottom: 10%;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        left: 50%;
         position: absolute;
-        width: 100%;
-        image-rendering: pixelated;
-        shape-rendering: crispEdges;
+        transform: translateX(-50%);
       }
-      .backdrop .glyph {
-        animation: float 4s ease-in-out infinite alternate;
-        fill: #9fd3e6;
-        filter: drop-shadow(0 0 2px #9fd3e6);
+      .signpost::after {
+        background: #6b4a2f;
+        border: 3px solid var(--edge);
+        content: "";
+        height: 34px;
+        order: 3;
+        width: 10px;
       }
-      .backdrop .glyph:nth-of-type(odd) {
-        animation-duration: 5.5s;
+      .board {
+        background: #8a6240;
+        border: 3px solid var(--edge);
+        box-shadow: 3px 3px 0 var(--edge);
+        color: #f3ead2;
+        cursor: pointer;
+        font-family: var(--pixel);
+        font-size: 9px;
+        padding: 6px 8px;
+        text-transform: uppercase;
+        white-space: nowrap;
       }
-      @keyframes float {
-        from { opacity: 0.3; transform: translateY(0); }
-        to { opacity: 0.9; transform: translateY(-3px); }
+      .board.left { transform: translateX(-24px) rotate(-3deg); }
+      .board.right { transform: translateX(24px) rotate(2deg); }
+      .board:hover,
+      .board:focus-visible {
+        background: #a07450;
+      }
+      @media (max-width: 560px) {
+        .place svg { height: auto; width: 48px; }
+        .place .who { font-size: 15px; }
+        .board { font-size: 7px; padding: 4px 5px; }
+        .board.left { transform: translateX(-10px) rotate(-3deg); }
+        .board.right { transform: translateX(10px) rotate(2deg); }
+        .signpost::after { height: 16px; }
       }
       .scene {
         background: linear-gradient(var(--sky) 0 62%, var(--wall) 62% 100%);
@@ -475,17 +492,19 @@
         <h2 id="crossroads-title">Choose your path</h2>
         <p>Where shall your search begin?</p>
         <div class="lawn">
-          <svg class="sprite grass" data-sprite="lawn" data-size="14" aria-hidden="true"></svg>
-          <button class="place shop" type="button" data-guide="wizard">
-            <svg class="sprite" data-sprite="bookshop" data-size="6" aria-hidden="true"></svg>
-            <span class="sign">Magic bookshop</span>
+          <svg class="fork" data-fork aria-hidden="true"></svg>
+          <button class="place shop" type="button" data-guide="wizard" aria-label="Magic bookshop: the wizard">
+            <svg class="sprite" data-sprite="bookshop" data-size="2" aria-hidden="true"></svg>
             <span class="who">The wizard</span>
           </button>
-          <button class="place library" type="button" data-guide="librarian">
-            <svg class="sprite" data-sprite="library" data-size="6" aria-hidden="true"></svg>
-            <span class="sign">Library</span>
+          <button class="place library" type="button" data-guide="librarian" aria-label="Library: the librarian">
+            <svg class="sprite" data-sprite="library" data-size="2" aria-hidden="true"></svg>
             <span class="who">The librarian</span>
           </button>
+          <div class="signpost">
+            <button class="board left" type="button" data-guide="wizard">&#9664; Magic bookshop</button>
+            <button class="board right" type="button" data-guide="librarian">Library &#9654;</button>
+          </div>
         </div>
       </section>
 
@@ -1031,7 +1050,7 @@
 
       // The front screen is a fork in a lawn path. The bookshop leads to the wizard, the library to the librarian.
       const screen = document.querySelector(".screen");
-      for (const place of document.querySelectorAll(".place")) {
+      for (const place of document.querySelectorAll(".lawn [data-guide]")) {
         place.addEventListener("click", () => {
           window.setGuide(place.dataset.guide);
           screen.classList.remove("at-crossroads");
