@@ -204,6 +204,7 @@ HARNESS_INSTRUCTIONS = (
     "When a book you name is on that list, tell the member it is already on the shelf, "
     "so it does not need adding again. Do not tell them to nominate or add it. "
     "On the suggest path, offer books that are not on the shelf. "
+    "Mention the shelf only for a book that is on it. Never say a book is off the shelf. "
     "When a shelf book fits the find path clue, you may say it is already on the shelf; "
     "look it up in Open Library before you show it as a card. "
     "On the find path the member has one book in mind. On the suggest path the member wants ideas. "
