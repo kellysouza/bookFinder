@@ -21,6 +21,7 @@ from app.main import (
     get_catalog,
     get_connection,
     get_model,
+    get_new_summarizer,
     get_search,
     get_store,
     get_summarizer,
@@ -1178,3 +1179,72 @@ def test_the_message_box_grows_and_enter_sends():
     assert '<textarea\n          id="text"' in page
     assert 'event.key === "Enter" && !event.shiftKey' in page
     assert "bar.requestSubmit()" in page
+
+
+def _new_summary(text: str) -> Callable[..., object]:
+    async def fake(title: str, author: str, description: str | None, previous: str, model: Model) -> tuple[str, str]:
+        return text, "open_library"
+
+    return fake
+
+
+def test_the_form_can_ask_for_a_new_description():
+    app.dependency_overrides[get_model] = lambda: TestModel()
+    app.dependency_overrides[get_new_summarizer] = lambda: _new_summary("A fresh jacket.")
+    try:
+        response = client.post(
+            "/summary/new",
+            json={"title": "Dead Wake", "author": "Erik Larson", "open_library_description": USABLE, "previous": "Old."},
+        )
+    finally:
+        app.dependency_overrides.pop(get_model, None)
+        app.dependency_overrides.pop(get_new_summarizer, None)
+    assert response.status_code == 200
+    assert response.json() == {"summary": "A fresh jacket."}
+
+
+def test_no_new_description_is_a_502_that_keeps_the_box():
+    app.dependency_overrides[get_model] = lambda: TestModel()
+    app.dependency_overrides[get_new_summarizer] = lambda: _new_summary("")
+    try:
+        response = client.post("/summary/new", json={"title": "Dead Wake", "author": "Erik Larson"})
+    finally:
+        app.dependency_overrides.pop(get_model, None)
+        app.dependency_overrides.pop(get_new_summarizer, None)
+    assert response.status_code == 502
+    assert response.json()["detail"] == "No new description this time. Yours is unchanged."
+
+
+def test_the_new_description_route_uses_the_summary_agent_with_a_fake_model():
+    app.dependency_overrides[get_model] = lambda: TestModel(custom_output_args={"summary": "A ship's last crossing."})
+    with override_allow_model_requests(False):
+        try:
+            response = client.post(
+                "/summary/new",
+                json={"title": "Dead Wake", "author": "Erik Larson", "open_library_description": USABLE},
+            )
+        finally:
+            app.dependency_overrides.pop(get_model, None)
+    assert response.json() == {"summary": "A ship's last crossing."}
+
+
+def test_a_book_without_an_open_library_description_gets_no_new_description():
+    app.dependency_overrides[get_model] = lambda: TestModel()
+    with override_allow_model_requests(False):
+        try:
+            response = client.post("/summary/new", json={"title": "Hidden Empire", "author": "Kevin J. Anderson"})
+        finally:
+            app.dependency_overrides.pop(get_model, None)
+    assert response.status_code == 422
+    assert response.json()["detail"].startswith("Open Library has no description")
+
+
+def test_the_description_box_has_a_regenerate_icon():
+    page = client.get("/").text
+    assert 'id="regenerate"' in page
+    assert 'aria-label="Regenerate description"' in page
+    assert 'title="Regenerate description"' in page
+    assert page.index('id="nomination-summary"') < page.index('id="regenerate"') < page.index('id="nomination-error"')
+    assert "Stirring the cauldron" in page
+    assert "regenerateButton.hidden = !book.open_library_description;" in page
+    assert "brew" not in page.lower().replace("brewing", "")

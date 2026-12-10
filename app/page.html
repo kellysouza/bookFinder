@@ -440,6 +440,46 @@
         margin-top: 4px;
         width: 100%;
       }
+      .form label[for="nomination-summary"] {
+        margin-bottom: 4px;
+      }
+      .desc-box {
+        position: relative;
+      }
+      .desc-box .field {
+        padding-bottom: 34px;
+      }
+      /* Sits left of the resize handle so both stay usable. */
+      .regen {
+        align-items: center;
+        background: var(--accent);
+        border: 3px solid var(--edge);
+        bottom: 10px;
+        box-shadow: 2px 2px 0 var(--edge);
+        color: var(--accent-ink);
+        cursor: pointer;
+        display: flex;
+        height: 28px;
+        justify-content: center;
+        padding: 0;
+        position: absolute;
+        right: 30px;
+        width: 28px;
+      }
+      .regen[hidden] {
+        display: none;
+      }
+      .regen:active {
+        box-shadow: none;
+        transform: translate(2px, 2px);
+      }
+      .regen:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+      .regen .spinner {
+        margin: 0;
+      }
       .saved-note,
       .saved-note a {
         color: var(--heading);
@@ -568,9 +608,17 @@
         <form id="nomination" class="form">
           <label>Title <input id="nomination-title" class="field" name="title" readonly /></label>
           <label>Author <input id="nomination-author" class="field" name="author" readonly /></label>
-          <label>Description (keep this summary or write your own)
+          <label for="nomination-summary">Description (keep this summary or write your own)</label>
+          <div class="desc-box">
             <textarea id="nomination-summary" class="field" name="member_description" required rows="6"
-              placeholder="A sentence or two: why do you want to read this book?"></textarea></label>
+              placeholder="A sentence or two: why do you want to read this book?"></textarea>
+            <button id="regenerate" class="regen" type="button" hidden title="Regenerate description"
+              aria-label="Regenerate description">
+              <svg class="sprite" viewBox="0 0 10 8" width="20" height="16" aria-hidden="true">
+                <path fill="currentColor" d="M6 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM7 6h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z"/>
+              </svg>
+            </button>
+          </div>
           <p id="nomination-error" class="error" role="alert"></p>
           <button id="save" class="btn" type="submit">Add to shelf</button>
         </form>
@@ -845,6 +893,8 @@
         document.querySelector("#nomination-title").value = book.title;
         document.querySelector("#nomination-author").value = book.author;
         document.querySelector("#nomination-summary").value = book.summary || "";
+        // A new description is written only from the catalog description, so a book without one has no icon.
+        regenerateButton.hidden = !book.open_library_description;
         document.querySelector("#nomination-error").textContent = "";
         resetSave();
       }
@@ -1028,12 +1078,61 @@
         document.querySelector("#nomination-summary").disabled = false;
         document.querySelector("#nomination-saved").hidden = true;
         setButtonBusy(saveButton, false, "Adding", "Add to shelf");
+        regenerateButton.disabled = false;
       }
+
+      // The small icon in the description box asks for a fresh summary. The box keeps its text until one arrives.
+      const regenerateButton = document.querySelector("#regenerate");
+      const regenerateIcon = regenerateButton.querySelector("svg");
+      let regenerating = false;
+
+      function setRegenerateBusy(busy) {
+        regenerating = busy;
+        regenerateButton.disabled = busy || saving;
+        regenerateButton.setAttribute("aria-busy", busy ? "true" : "false");
+        regenerateButton.title = busy ? "Stirring the cauldron for a new description" : "Regenerate description";
+        regenerateButton.replaceChildren(busy ? spinner() : regenerateIcon);
+        document.querySelector("#nomination-summary").readOnly = busy;
+        saveButton.disabled = busy || saving;
+      }
+
+      regenerateButton.addEventListener("click", async () => {
+        const selected = state.selected;
+        const error = document.querySelector("#nomination-error");
+        if (!selected || regenerating || saving) {
+          return;
+        }
+        error.textContent = "";
+        const box = document.querySelector("#nomination-summary");
+        setRegenerateBusy(true);
+        try {
+          const response = await fetch("/summary/new", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: selected.title,
+              author: selected.author,
+              open_library_description: selected.open_library_description || null,
+              previous: box.value.slice(0, 2000),
+            }),
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.summary) {
+            error.textContent = payload.detail || "No new description this time. Yours is unchanged.";
+            return;
+          }
+          box.value = payload.summary;
+        } catch {
+          error.textContent = "No new description this time. Yours is unchanged.";
+        } finally {
+          setRegenerateBusy(false);
+        }
+      });
 
       document.querySelector("#nomination").addEventListener("submit", async (event) => {
         event.preventDefault();
         const error = document.querySelector("#nomination-error");
-        if (saving) {
+        if (saving || regenerating) {
           return;
         }
         error.textContent = "";
@@ -1042,6 +1141,7 @@
           return;
         }
         saving = true;
+        regenerateButton.disabled = true;
         document.querySelector("#nomination-summary").disabled = true;
         setButtonBusy(saveButton, true, "Adding", "Add to shelf");
         try {

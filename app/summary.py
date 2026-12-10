@@ -43,6 +43,13 @@ REWRITE = (
     "Write it again in at most 500 characters, and end on a complete sentence."
 )
 
+ANOTHER = (
+    "The member asked for a different summary. "
+    "Write a new one with different wording, under the same rules. "
+    "Use only the Open Library description. "
+    "Do not add plot, characters, or events that it does not mention."
+)
+
 
 async def write_summary(
     title: str,
@@ -67,6 +74,41 @@ async def write_summary(
         f"Title: {title}\nAuthor: {author}\nMember: {member_text}\n"
         f"Open Library description ({note}): {description or '(none)'}"
     )
+    return await _written(prompt, source, model)
+
+
+class NoDescription(Exception):
+    """The book has no usable Open Library description to write a new summary from."""
+
+
+async def write_new_summary(
+    title: str,
+    author: str,
+    description: str | None,
+    previous: str,
+    model: Model,
+) -> tuple[str, SummarySource]:
+    """Return a fresh summary for the Add to shelf form, and where it came from.
+
+    It follows the same rules as `write_summary`, and the prompt also carries
+    the summary the member did not want, so the new one is worded differently.
+    It is written only from a usable Open Library description, so it never
+    makes up a plot from what the model thinks it knows; without one it raises
+    `NoDescription` and the model is not called.
+    There is no member text, because the form does not keep the chat.
+    """
+    if not description_is_usable(description):
+        raise NoDescription
+    prompt = (
+        f"Title: {title}\nAuthor: {author}\n"
+        f"Open Library description (usable): {description}\n\n"
+        f"{ANOTHER}\nSummary to replace: {previous.strip() or '(none)'}"
+    )
+    return await _written(prompt, "open_library", model)
+
+
+async def _written(prompt: str, source: SummarySource, model: Model) -> tuple[str, SummarySource]:
+    """Draft a summary, rewrite it once when too long, and apply the shown rules."""
     first = await _draft(prompt, model)
     if first is None:
         return "", "member"

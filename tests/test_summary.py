@@ -7,7 +7,7 @@ from pydantic_ai.models import override_allow_model_requests
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 
-from app.summary import write_summary
+from app.summary import NoDescription, write_new_summary, write_summary
 
 pytestmark = pytest.mark.anyio
 
@@ -153,3 +153,60 @@ async def test_an_unusable_description_is_marked_as_the_model():
         TestModel(custom_output_args={"summary": "What the model knew."}),
     )
     assert source == "model"
+
+
+def _asked(messages: list[ModelMessage]) -> str:
+    return " ".join(
+        part.content
+        for message in messages
+        for part in message.parts
+        if isinstance(getattr(part, "content", None), str)
+    )
+
+
+async def test_a_new_summary_is_grounded_in_the_description_and_replaces_the_old_one():
+    seen: list[str] = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.append(_asked(messages))
+        return ModelResponse(
+            parts=[ToolCallPart(tool_name=info.output_tools[0].name, args={"summary": "A man's cells awaken."})]
+        )
+
+    summary, source = await write_new_summary(
+        "Blood Music", "Greg Bear", USABLE, "Cells remake a man.", FunctionModel(answer)
+    )
+    assert summary == "A man's cells awaken."
+    assert source == "open_library"
+    assert USABLE in seen[0]
+    assert "(usable)" in seen[0]
+    assert "Summary to replace: Cells remake a man." in seen[0]
+    assert "Do not add plot" in seen[0]
+
+
+async def test_a_new_summary_needs_a_usable_description_and_never_calls_the_model():
+    def never(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        raise AssertionError("the model was called")
+
+    for description in (None, "", "Too short."):
+        with pytest.raises(NoDescription):
+            await write_new_summary("Hidden Empire", "Kevin J. Anderson", description, "", FunctionModel(never))
+
+
+async def test_a_new_summary_that_gives_away_the_ending_is_empty():
+    summary, source = await write_new_summary(
+        "Murder on the Orient Express",
+        "Agatha Christie",
+        USABLE,
+        "A murder on a train.",
+        TestModel(custom_output_args={"summary": "They all did it.", "gives_away_the_ending": True}),
+    )
+    assert (summary, source) == ("", "member")
+
+
+async def test_a_failed_new_summary_call_is_empty():
+    def fail(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        raise UnexpectedModelBehavior("summary failed")
+
+    summary, source = await write_new_summary("Contact", "Carl Sagan", USABLE, "Old.", FunctionModel(fail))
+    assert (summary, source) == ("", "member")

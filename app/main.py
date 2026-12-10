@@ -1,7 +1,7 @@
 """FastAPI routes and the page. No business rules here."""
 
 import json
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Annotated
 
@@ -20,7 +20,7 @@ from app.finder import InquireResult, Summarize, WebSearch, prepare, watch
 from app.library import PassageHit, PostgresLibrary, SavedBook, SaveRejected, save_book
 from app.openlibrary import OpenLibraryCatalog
 from app.rules.catalog import CatalogRecord
-from app.summary import write_summary
+from app.summary import NoDescription, SummarySource, write_new_summary, write_summary
 from app.telemetry import configure_tracing, instrument_app
 from app.websearch import TavilySearch
 
@@ -62,6 +62,28 @@ class SaveRequest(BaseModel):
     member_description: str
 
 
+class NewSummaryRequest(BaseModel):
+    """The book on the Add to shelf form and the description the member wants replaced."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(max_length=500)
+    author: str = Field(max_length=500)
+    open_library_description: str | None = Field(default=None, max_length=10000)
+    previous: str = Field(default="", max_length=2000)
+
+
+class NewSummary(BaseModel):
+    """A fresh summary for the description box."""
+
+    summary: str
+
+
+NewSummarize = Callable[[str, str, str | None, str, Model], Awaitable[tuple[str, SummarySource]]]
+NO_NEW_SUMMARY = "No new description this time. Yours is unchanged."
+NO_DESCRIPTION = "Open Library has no description of this book to write from. Yours is unchanged."
+
+
 class SearchRequest(BaseModel):
     """A search by meaning over stored descriptions."""
 
@@ -101,6 +123,11 @@ def get_connection() -> Iterator[Connection]:
 def get_summarizer() -> Summarize:
     """Return the summary call. Tests replace it so they do not need a second model shape."""
     return write_summary
+
+
+def get_new_summarizer() -> NewSummarize:
+    """Return the call that writes a fresh summary for the Add to shelf form."""
+    return write_new_summary
 
 
 def get_store(
@@ -190,6 +217,27 @@ async def inquire_progress(
             yield json.dumps(event) + "\n"
 
     return StreamingResponse(body(), media_type="application/x-ndjson")
+
+
+@app.post("/summary/new")
+async def new_summary(
+    body: NewSummaryRequest,
+    model: Annotated[Model, Depends(get_model)],
+    summarize: Annotated[NewSummarize, Depends(get_new_summarizer)],
+) -> NewSummary:
+    """Write a fresh summary for the form.
+
+    422 when Open Library has no usable description, and 502 when none comes back.
+    """
+    try:
+        text, _source = await summarize(
+            body.title, body.author, body.open_library_description, body.previous, model
+        )
+    except NoDescription as error:
+        raise HTTPException(status_code=422, detail=NO_DESCRIPTION) from error
+    if not text:
+        raise HTTPException(status_code=502, detail=NO_NEW_SUMMARY)
+    return NewSummary(summary=text)
 
 
 @app.get("/nominations")
