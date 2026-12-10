@@ -1066,6 +1066,13 @@ def test_a_follow_up_about_a_book_already_on_the_page_shows_the_model_reply(use_
 
 
 def test_a_blank_description_is_not_saved(use_model, library):
+    first = client.post("/nominations", json={
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "page_count": 448,
+        "member_description": "The club should read how that ship went down.",
+    })
+    assert first.status_code == 200
     response = client.post("/nominations", json={
         "title": "See Me",
         "author": "Nicholas Sparks",
@@ -1074,7 +1081,13 @@ def test_a_blank_description_is_not_saved(use_model, library):
     })
     assert response.status_code == 400
     assert "your own words" in response.json()["detail"]
-    assert library.nominations() == []
+    assert client.get("/nominations").json() == [{
+        "id": 1,
+        "title": "Dead Wake",
+        "author": "Erik Larson",
+        "page_count": 448,
+        "member_description": "The club should read how that ship went down.",
+    }]
 
 
 def test_the_description_box_starts_with_the_summary_to_keep_or_rewrite():
