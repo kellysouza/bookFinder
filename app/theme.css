@@ -274,6 +274,12 @@ svg.sprite {
 }
 
 @media (max-width: 520px) {
+  /* Ends the page above the corner theme button so it never covers Send. */
+  .screen {
+    margin-bottom: 66px;
+    min-height: calc(100vh - 82px);
+  }
+
   .top {
     flex-wrap: nowrap;
     padding: 10px;
