@@ -53,7 +53,6 @@ def test_each_guide_speaks_with_its_own_voice():
         ("Hello.", VOICE_IDS["wizard"], SPEEDS["wizard"]),
         ("Hello, dear.", VOICE_IDS["librarian"], SPEEDS["librarian"]),
     ]
-    assert SPEEDS["librarian"] > SPEEDS["wizard"]
     assert all(0.7 <= speed <= 1.2 for speed in SPEEDS.values())
     assert VOICE_IDS["wizard"] != VOICE_IDS["librarian"]
 

@@ -21,9 +21,9 @@ VOICE_IDS: dict[Guide, str] = {
     "wizard": "JoYo65swyP8hH6fVMeTO",
     "librarian": "I4QqkXKz2um0EjR5ideY",
 }
-# ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. The librarian is a little brisker.
+# ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. Both guides are a little brisker.
 SPEEDS: dict[Guide, float] = {
-    "wizard": 1.0,
+    "wizard": 1.1,
     "librarian": 1.1,
 }
 

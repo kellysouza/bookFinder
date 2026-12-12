@@ -1309,3 +1309,6 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(text);' in page
     assert "voice.speak(guide().greeting);" in page
     assert page.count("startSearch(true)") == 2
+    skip = page[page.index('id="voice-skip"'):page.index("</button>", page.index('id="voice-skip"'))]
+    assert "hidden" in skip
+    assert 'skipButton.addEventListener("click", quiet);' in page

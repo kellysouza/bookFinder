@@ -86,6 +86,17 @@
       ....W....
       ..WWWWW..
     `,
+    stop: `
+      .........
+      .WWWWWWW.
+      .WfffffW.
+      .WfffffW.
+      .WfffffW.
+      .WfffffW.
+      .WfffffW.
+      .WWWWWWW.
+      .........
+    `,
     speaker: `
       ....f....
       ...ff.W..

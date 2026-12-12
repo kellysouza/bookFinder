@@ -578,6 +578,10 @@
           <button id="guide-toggle" class="tool" type="button" title="Change guide" aria-label="Change guide">
             <svg class="sprite" data-sprite="signpost" data-size="2" aria-hidden="true"></svg>
           </button>
+          <button id="voice-skip" class="tool" type="button" hidden title="Stop talking (Esc)"
+            aria-label="Stop the guide talking">
+            <svg class="sprite" data-sprite="stop" data-size="2" aria-hidden="true"></svg>
+          </button>
           <button id="voice-mute" class="tool" type="button" hidden aria-pressed="false"
             title="Mute the guide" aria-label="Mute the guide">
             <svg class="sprite sound-on" data-sprite="speaker" data-size="2" aria-hidden="true"></svg>
@@ -1401,8 +1405,17 @@
         let muted = read(MUTE_KEY) === "1";
         let listening = null;
 
+        // The stop button shows while a line is playing or waiting to play, and skips them all.
+        const skipButton = document.querySelector("#voice-skip");
+        let pending = 0;
+        function showSkip() {
+          skipButton.hidden = pending === 0;
+        }
+
         function quiet() {
           spoken += 1;
+          pending = 0;
+          showSkip();
           player.pause();
         }
 
@@ -1422,6 +1435,8 @@
             return;
           }
           const turn = spoken;
+          pending += 1;
+          showSkip();
           const audio = fetch("/speak", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1431,7 +1446,12 @@
             .catch(() => null);
           line = line.then(async () => {
             const clip = await audio;
-            if (clip === null || turn !== spoken) {
+            if (turn !== spoken) {
+              return;
+            }
+            if (clip === null) {
+              pending -= 1;
+              showSkip();
               return;
             }
             URL.revokeObjectURL(player.src);
@@ -1442,6 +1462,10 @@
               player.onerror = done;
               player.play().catch(done);
             });
+            if (turn === spoken) {
+              pending -= 1;
+              showSkip();
+            }
           });
         }
 
@@ -1494,6 +1518,12 @@
           credit.hidden = false;
           muteButton.hidden = false;
           showMute();
+          skipButton.addEventListener("click", quiet);
+          document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && pending > 0) {
+              quiet();
+            }
+          });
           muteButton.addEventListener("click", () => {
             muted = !muted;
             write(MUTE_KEY, muted ? "1" : null);
