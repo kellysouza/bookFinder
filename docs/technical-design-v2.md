@@ -59,7 +59,7 @@ Session, search (one tool call and how it ended), work, author, authorship, offe
 
 ## Deployment
 
-A merge to `main` triggers a Cloud Build that deploys the `bookfinder` Cloud Run service in `us-central1`. GitHub Actions only runs ruff, mypy, and pytest. Secrets (`DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, `TAVILY_API_KEY`) come from Secret Manager. The database is Neon Postgres with pgvector, and the app connects as the restricted `bookfinder_app` role from `db/app_role.sql`. `[skip ci]` in a commit message skips both the checks and the deploy.
+A merge to `main` triggers a Cloud Build that deploys the `bookfinder` Cloud Run service in `us-central1`. GitHub Actions only runs ruff, mypy, and pytest. Secrets (`DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, `TAVILY_API_KEY`) come from Secret Manager. The database is Neon Postgres with pgvector, and the app connects as the restricted `bookfinder_app` role from `db/app_role.sql`. That role can read and insert, update a session, and delete a nomination and its saved description. Its delete on `passages` is narrowed by a row-level policy: it can delete only a `member_saved` passage, never an Open Library description or a line the member typed. The delete statement picks the one saved description that belongs to the nomination. `[skip ci]` in a commit message skips both the checks and the deploy.
 
 ## Evaluations and known gaps
 
