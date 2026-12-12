@@ -355,6 +355,19 @@
         background: var(--parchment-light);
         border: 4px solid var(--edge);
         padding: 10px 12px;
+        position: relative;
+      }
+      /* Read-aloud for a card, top right; the title leaves room for it. */
+      .card .read-card {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+      }
+      .card .read-card[hidden] {
+        display: none;
+      }
+      .card:has(.read-card:not([hidden])) .cardtitle {
+        padding-right: 36px;
       }
       .card.new {
         animation: shimmer 2s ease-out;
@@ -988,6 +1001,7 @@
           card.append(summary);
         }
         card.append(makeSource(book), use);
+        card.append(voice.readButton(book));
         return card;
       }
 
@@ -1430,8 +1444,9 @@
         // Each line is fetched at once and played in order, so a short aside never cuts off the reply.
         // quiet() drops everything queued: a new message, New search, or Change guide.
         let line = Promise.resolve();
-        function speak(text) {
-          if (!enabled || muted) {
+        // `asked` is a read the member asked for, so it plays even when the guide is muted.
+        function speak(text, asked = false) {
+          if (!enabled || (muted && !asked)) {
             return;
           }
           const turn = spoken;
@@ -1544,7 +1559,50 @@
           }
           bar.addEventListener("submit", () => stopListening(true));
         }
-        return { speak, quiet };
+        // Reads a card aloud: title, author, why it fits and the summary, in chunks /speak accepts.
+        // The source line is not read. Hidden unless voice chat is on.
+        const CHUNK_CHARS = 380;
+        function readButton(book) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "tool read-card";
+          button.title = "Read this card aloud";
+          button.setAttribute("aria-label", `Read the card for ${book.title} aloud`);
+          const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          icon.classList.add("sprite");
+          icon.setAttribute("aria-hidden", "true");
+          window.drawSprite(icon, "speaker", 2);
+          button.append(icon);
+          button.hidden = !enabled;
+          button.addEventListener("click", () => {
+            const by = book.year === null ? `by ${book.author}` : `by ${book.author}, ${book.year}`;
+            const text = [`${book.title}, ${by}.`, book.reason, book.summary].filter(Boolean).join(" ");
+            quiet();
+            for (const chunk of chunks(text)) {
+              speak(chunk, true);
+            }
+          });
+          return button;
+        }
+
+        function chunks(text) {
+          const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+          const out = [];
+          let current = "";
+          for (const sentence of sentences) {
+            if (current && (current + sentence).length > CHUNK_CHARS) {
+              out.push(current.trim());
+              current = "";
+            }
+            current += sentence;
+          }
+          if (current.trim()) {
+            out.push(current.trim());
+          }
+          return out;
+        }
+
+        return { speak, quiet, readButton };
       })();
 
       startSearch();

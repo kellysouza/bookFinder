@@ -1312,3 +1312,5 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     skip = page[page.index('id="voice-skip"'):page.index("</button>", page.index('id="voice-skip"'))]
     assert "hidden" in skip
     assert 'skipButton.addEventListener("click", quiet);' in page
+    assert "card.append(voice.readButton(book));" in page
+    assert "button.hidden = !enabled;" in page

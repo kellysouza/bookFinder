@@ -387,6 +387,9 @@
     });
   }
 
+  // The finder page draws sprites for buttons it makes later, such as read-aloud on a card.
+  window.drawSprite = drawSprite;
+
   // A library room drawn in pixels: bookcases on both sides, an arch of shelves in the
   // middle, a plank floor and a rug. A fixed seed keeps the same books on every visit.
   const BOOK_COLORS = ["#7a3b34", "#3d4f6b", "#4f6b4b", "#8a6a3a", "#6b4a5a", "#a88560", "#2f4a4a", "#8c7ca3"];
