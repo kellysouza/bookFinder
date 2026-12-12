@@ -1,5 +1,7 @@
 # Book finder: technical design and project plan
 
+> **v1 (Nov 28), superseded** by `docs/technical-design-v2.md` and `docs/proposal.md`. Kept for history. Its cutoffs, plan, and "Not done" list are out of date.
+
 This is the design of the app as it works now, what is finished, and the work still left for the Module 12 final. `docs/proposal.md` is the product spec. This file records the design and the remaining plan. If the two disagree, the proposal wins until that section is changed.
 
 The last commit on `final-project-requirements` is `07d5288`. The nominations screen, the search box on that screen, the source labels, the spinners, and the form leaving the chat after save are local changes and are not in that commit.

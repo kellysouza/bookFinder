@@ -1,5 +1,7 @@
 # Suggest from a web search
 
+> **Superseded on web search and the card source line.** This design searched the web first on every suggest line and kept the page silent about where a summary came from. `docs/proposal.md` now decides both: the model chooses which tool to call, and each card ends with a source line linking the Open Library record and saying where the summary came from. Follow the proposal, and do not remove the source line.
+
 ## Intent
 
 A member who needs a suggestion types a kind of book, such as "space romance," and gets cards that are that kind. The model naming books from memory, then dropping some, produced the wrong books and a reply that counted books the page did not show.
