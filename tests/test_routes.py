@@ -1326,5 +1326,6 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
 
 def test_a_card_read_starts_with_the_title_line_alone():
     page = client.get("/").text
-    assert "for (const chunk of [`${book.title}, ${by}.`, ...chunks(rest)]) {" in page
+    assert "for (const chunk of [titleLine, ...chunks(rest)]) {" in page
+    assert 'prefetch(titleLine, document.documentElement.dataset.guide || "wizard");' in page
     assert "const CHUNK_CHARS = 200;" in page

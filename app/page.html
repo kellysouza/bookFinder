@@ -1634,7 +1634,7 @@
           bar.addEventListener("submit", () => stopListening(true));
         }
         // Reads a card aloud: title, author, why it fits and the summary. Hidden unless voice chat is on.
-        // The title line is its own short clip so reading starts fast; the rest goes in short pieces,
+        // The title line is its own short clip, fetched when the card appears; the rest goes in short pieces,
         // all fetched at once, so each is ready before the one ahead of it ends. The source line is not read.
         const CHUNK_CHARS = 200;
         function readButton(book) {
@@ -1649,11 +1649,14 @@
           window.drawSprite(icon, "speaker", 2);
           button.append(icon);
           button.hidden = !enabled;
+          const by = book.year === null ? `by ${book.author}` : `by ${book.author}, ${book.year}`;
+          const titleLine = `${book.title}, ${by}.`;
+          // The title line is fetched when the card appears, so she starts reading at once.
+          prefetch(titleLine, document.documentElement.dataset.guide || "wizard");
           button.addEventListener("click", () => {
-            const by = book.year === null ? `by ${book.author}` : `by ${book.author}, ${book.year}`;
             const rest = [book.reason, book.summary].filter(Boolean).join(" ");
             quiet();
-            for (const chunk of [`${book.title}, ${by}.`, ...chunks(rest)]) {
+            for (const chunk of [titleLine, ...chunks(rest)]) {
               speak(chunk, true, button.closest(".card"));
             }
           });
