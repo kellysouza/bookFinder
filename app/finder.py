@@ -13,6 +13,7 @@ from pydantic_ai.models import Model
 from app.agent import BookOption, FinderRequest, SearchDeps, run_harness
 from app.library import FinderStore, SavedBook
 from app.openlibrary import CatalogUnavailable
+from app.page_reader import page_reader
 from app.rules.books import drop_books_already_shown, drop_unusable_books
 from app.rules.catalog import (
     ASK_FOR_MORE,
@@ -184,6 +185,8 @@ async def prepare(
         report=report,
         on_shelf=[f"{book.title} by {book.author}" for book in shelf],
         shelf_titles=[book.title for book in shelf],
+        read_pages=page_reader(),
+        clue=shelf_query(request),
     )
     found = await run_harness(request, model, deps)
     usable = drop_unusable_books(found.books)

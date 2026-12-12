@@ -30,6 +30,7 @@ The full proposal is in docs/proposal.md.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.
 - `app/voice.py`: the ElevenLabs voice that reads the guide's reply aloud. Tests pass in a fake post.
 - `app/summary.py`: the summary call.
+- `app/page_reader.py`: the chunks of a web page closest to the member's clue, used when `PAGE_READ=chunks`.
 - `app/finder.py`: confirm the model's books, then store the search.
 - `app/embeddings.py`: the gateway embedder and the fake embedder.
 - `app/telemetry.py`: Logfire tracing for the app and the evaluations.

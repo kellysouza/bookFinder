@@ -1,11 +1,19 @@
 """One page a web search returned, and the part of its text the model reads."""
 
+import math
+import os
+from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 PAGES_WITH_TEXT = 3
 MAX_PAGE_TEXT_CHARS = 4000
 MIN_TEXT_LINE_CHARS = 40
+CHUNK_CHARS = 800
+CHUNK_OVERLAP_CHARS = 150
+MAX_CHUNKS_PER_PAGE = 40
+"""40 chunks of 800 characters is about the first 26,000 characters of a page's prose."""
+CHUNK_GAP = " … "
 
 
 @dataclass(frozen=True)
@@ -25,9 +33,70 @@ def page_excerpt(text: str) -> str:
     member-like question first and the answers that name the book after it, so the excerpt
     keeps going past the snippet.
     """
+    return page_prose(text)[:MAX_PAGE_TEXT_CHARS]
+
+
+def page_prose(text: str) -> str:
+    """Return the page's lines of at least 40 characters, joined into one line."""
     lines = [" ".join(line.split()) for line in text.splitlines()]
-    prose = " ".join(line for line in lines if len(line) >= MIN_TEXT_LINE_CHARS)
-    return prose[:MAX_PAGE_TEXT_CHARS]
+    return " ".join(line for line in lines if len(line) >= MIN_TEXT_LINE_CHARS)
+
+
+def page_reading_mode() -> str:
+    """Return how the model reads a page's text: "first" or "chunks".
+
+    `PAGE_READ=chunks` splits the page into chunks and gives the model the chunks closest in
+    meaning to the member's clue. Anything else, or no value, keeps the first 4,000 characters.
+    """
+    return "chunks" if os.environ.get("PAGE_READ", "").strip().lower() == "chunks" else "first"
+
+
+def page_chunks(text: str) -> list[str]:
+    """Split the page's prose into chunks of about 800 characters that overlap by about 150.
+
+    A chunk ends at a space, so no word is cut. At most 40 chunks are kept.
+    """
+    prose = page_prose(text)
+    chunks: list[str] = []
+    start = 0
+    while start < len(prose) and len(chunks) < MAX_CHUNKS_PER_PAGE:
+        end = min(start + CHUNK_CHARS, len(prose))
+        if end < len(prose):
+            space = prose.rfind(" ", start + CHUNK_OVERLAP_CHARS + 1, end)
+            end = space if space > 0 else end
+        chunks.append(prose[start:end].strip())
+        if end == len(prose):
+            break
+        next_start = prose.find(" ", end - CHUNK_OVERLAP_CHARS, end)
+        start = next_start + 1 if next_start > start else end
+    return [chunk for chunk in chunks if chunk]
+
+
+def _cosine(left: Sequence[float], right: Sequence[float]) -> float:
+    dot = sum(a * b for a, b in zip(left, right, strict=True))
+    norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
+    return dot / norm if norm else 0.0
+
+
+def closest_chunks(
+    chunks: Sequence[str], vectors: Sequence[Sequence[float]], clue: Sequence[float]
+) -> str:
+    """Return the chunks closest to the clue that fit in 4,000 characters, in page order.
+
+    The first chunk is always kept, because it says what the page is, such as the question on
+    a question page. The rest are picked by closeness to the clue.
+    """
+    if not chunks:
+        return ""
+    ranked = sorted(range(1, len(chunks)), key=lambda index: -_cosine(vectors[index], clue))
+    picked = [0]
+    used = len(chunks[0])
+    for index in ranked:
+        cost = len(CHUNK_GAP) + len(chunks[index])
+        if used + cost <= MAX_PAGE_TEXT_CHARS:
+            picked.append(index)
+            used += cost
+    return CHUNK_GAP.join(chunks[index] for index in sorted(picked))[:MAX_PAGE_TEXT_CHARS]
 
 
 def _site(address: str) -> str:

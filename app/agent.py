@@ -312,6 +312,9 @@ class SearchDeps:
     shown: list[str] = field(default_factory=list)
     on_shelf: list[str] = field(default_factory=list)
     shelf_titles: list[str] = field(default_factory=list)
+    # Set when PAGE_READ=chunks: returns the parts of each page closest to `clue`, the member's lines.
+    read_pages: Callable[[str, list[str]], list[str]] | None = None
+    clue: str = ""
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -540,17 +543,30 @@ async def search_web(
     _remember(deps, words, outcome)
     deps.pages.extend(hits)
     _log_web(words, why, hits, outcome)
-    return [_page_row(hit, index) for index, hit in enumerate(hits)]
+    excerpts = await _excerpts(deps, words, hits[:PAGES_WITH_TEXT])
+    return [_page_row(hit, excerpts[index] if index < len(excerpts) else "") for index, hit in enumerate(hits)]
 
 
 TOOL_NAMES = (search_open_library.__name__, search_web.__name__)
 
 
-def _page_row(hit: SearchHit, index: int) -> dict[str, str]:
+async def _excerpts(deps: SearchDeps, words: str, top: list[SearchHit]) -> list[str]:
+    """Return the text the model reads of each top page.
+
+    The first 4,000 characters of prose, or with PAGE_READ=chunks, the chunks closest to the
+    member's lines and the search phrase.
+    """
+    texts = [hit.page_text for hit in top]
+    if deps.read_pages is None:
+        return [page_excerpt(text) for text in texts]
+    return await asyncio.to_thread(deps.read_pages, f"{deps.clue}\n{words}", texts)
+
+
+def _page_row(hit: SearchHit, excerpt: str) -> dict[str, str]:
     """Return what the model reads of one page: the top pages also carry their own text."""
     row = {"title": hit.title, "url": hit.url, "snippet": hit.snippet}
-    if index < PAGES_WITH_TEXT and hit.page_text:
-        row["page_text"] = page_excerpt(hit.page_text)
+    if excerpt:
+        row["page_text"] = excerpt
     return row
 
 
