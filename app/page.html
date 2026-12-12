@@ -527,6 +527,15 @@
       @keyframes listen {
         50% { box-shadow: 3px 3px 0 var(--edge), 0 0 0 3px var(--accent); }
       }
+      .voice-credit {
+        color: var(--label);
+        font-size: 16px;
+        margin: -10px 14px 10px;
+        text-align: right;
+      }
+      .voice-credit[hidden] {
+        display: none;
+      }
       .tool .sound-off,
       .tool.muted .sound-on {
         display: none;
@@ -632,6 +641,7 @@
         </button>
         <button id="send" class="btn" type="submit" disabled>Send</button>
       </form>
+      <p id="voice-credit" class="voice-credit" hidden>Guide voices by elevenlabs.io</p>
 
       <section id="likely" class="likely" hidden>
         <h2 id="likely-heading">Might I suggest these wondrous selections</h2>
@@ -698,7 +708,6 @@
           manyCards: "Might I suggest these wondrous selections",
           placeholder: "Speak to the wizard",
           sparks: ["#e9fff0", "#9fd3bd", "#e8d48a", "#c9b8f5"],
-          voice: { pitch: 0.6, rate: 0.85 },
           status: (text) => text,
         },
         librarian: {
@@ -725,7 +734,6 @@
           manyCards: "I think you'll love one of these",
           placeholder: "Ask the librarian",
           sparks: ["#fff6d8", "#f2e3a0", "#e3bd98", "#d6d2ca"],
-          voice: { pitch: 1.2, rate: 0.95 },
           status: (text) =>
             text.replace("The cauldron reveals", "The stacks turn up").replace("Consulting the archives.", "Checking the catalog."),
         },
@@ -1261,8 +1269,8 @@
         screen.classList.add("at-crossroads");
       });
 
-      // Voice chat: a microphone fills the message box, and the guide reads its replies aloud.
-      // Both run in the browser (Web Speech API); the server never sees audio.
+      // Voice chat: a microphone fills the message box (the browser's speech recognition), and the
+      // guide reads its reply aloud in its own ElevenLabs voice from /speak. Any failure stays silent.
       // Off unless the page is opened with ?voice=on, which this browser then remembers;
       // ?voice=off turns it off again.
       const voice = (() => {
@@ -1291,16 +1299,17 @@
           write(ON_KEY, asked === "on" ? "on" : null);
         }
         const enabled = asked === "on" || (asked !== "off" && read(ON_KEY) === "on");
-        const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+        const player = new Audio();
+        let spoken = 0;
         const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
         const muteButton = document.querySelector("#voice-mute");
+        const credit = document.querySelector("#voice-credit");
         let muted = read(MUTE_KEY) === "1";
         let listening = null;
 
         function quiet() {
-          if (synth) {
-            synth.cancel();
-          }
+          spoken += 1;
+          player.pause();
         }
 
         function showMute() {
@@ -1311,23 +1320,31 @@
           muteButton.setAttribute("aria-label", label);
         }
 
-        // Chrome stops a long utterance part way, so each sentence is its own utterance.
-        function speak(text) {
-          if (!enabled || muted || !synth) {
+        // Only the reply text is sent, once per reply. A newer reply or New search wins.
+        async function speak(text) {
+          if (!enabled || muted) {
             return;
           }
           quiet();
-          const english = synth.getVoices().find((option) => option.lang.startsWith("en"));
-          const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
-          for (const sentence of sentences) {
-            const utterance = new SpeechSynthesisUtterance(sentence.trim());
-            utterance.lang = "en-US";
-            if (english) {
-              utterance.voice = english;
+          const turn = spoken;
+          try {
+            const response = await fetch("/speak", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard" }),
+            });
+            if (!response.ok || turn !== spoken) {
+              return;
             }
-            utterance.pitch = guide().voice.pitch;
-            utterance.rate = guide().voice.rate;
-            synth.speak(utterance);
+            const audio = await response.blob();
+            if (turn !== spoken) {
+              return;
+            }
+            URL.revokeObjectURL(player.src);
+            player.src = URL.createObjectURL(audio);
+            await player.play();
+          } catch {
+            // No voice this time; the reply is still on the page.
           }
         }
 
@@ -1377,18 +1394,17 @@
         }
 
         if (enabled) {
-          if (synth) {
-            muteButton.hidden = false;
+          credit.hidden = false;
+          muteButton.hidden = false;
+          showMute();
+          muteButton.addEventListener("click", () => {
+            muted = !muted;
+            write(MUTE_KEY, muted ? "1" : null);
+            if (muted) {
+              quiet();
+            }
             showMute();
-            muteButton.addEventListener("click", () => {
-              muted = !muted;
-              write(MUTE_KEY, muted ? "1" : null);
-              if (muted) {
-                quiet();
-              }
-              showMute();
-            });
-          }
+          });
           // Browsers without speech recognition, such as Firefox, get no microphone.
           if (Recognition) {
             micButton.hidden = false;

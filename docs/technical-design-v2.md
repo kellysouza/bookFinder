@@ -37,6 +37,7 @@ flowchart LR
 | Store | `app/library.py`, `db/queries.py` | Postgres in production, an in-memory store in tests. |
 | Embeddings | `app/embeddings.py` | `text-embedding-3-small`, 1536 dimensions, stored in pgvector. |
 | Clients | `app/openlibrary.py`, `app/websearch.py` | Open Library (no key) and Tavily basic search (`TAVILY_API_KEY`). |
+| Voice | `app/voice.py`, `app/rules/voice.py` | ElevenLabs text to speech for the guide's reply (`ELEVENLABS_API_KEY`), at most 400 characters. |
 | Tracing | `app/telemetry.py` | Logfire span per member line, with each tool call, its reason, what came back, and each dropped book. |
 
 ### Routes
@@ -55,7 +56,7 @@ A search of three or more letters first matches part of a title or author name. 
 
 ### Voice chat
 
-Off unless the page is opened with `?voice=on`, which the browser then remembers; `?voice=off` turns it off. When on, a microphone button beside Send fills the message box from speech (the browser's speech recognition; the member still presses Send), and the guide reads its reply aloud (the browser's speech synthesis), the wizard low and slow, the librarian a little higher. Only the reply is read, never the cards. A speaker button in the header mutes it. Browsers without speech recognition, such as Firefox, get no microphone. It is page-only: no route, prompt, or evaluation changes, and Chrome sends the audio to Google to transcribe.
+Off unless the page is opened with `?voice=on`, which the browser then remembers; `?voice=off` turns it off. When on, a microphone button beside Send fills the message box from speech (the browser's speech recognition; the member still presses Send, and Chrome sends the audio to Google to transcribe). The guide reads its reply aloud through `POST /speak`, which calls ElevenLabs (Flash v2.5 model) with the default voice George for the wizard and Lily for the librarian. Only the reply is read, never the cards, once per reply, and at most 400 characters, ending at a full sentence. Without `ELEVENLABS_API_KEY`, or on any ElevenLabs error, `/speak` returns 503 and the page stays silent. A speaker button in the header mutes it, and "Guide voices by elevenlabs.io" shows under the message box, as the free plan requires. Browsers without speech recognition, such as Firefox, get no microphone. The agent prompt and evaluations are unchanged.
 
 ### Records
 
@@ -63,7 +64,7 @@ Session, search (one tool call and how it ended), work, author, authorship, offe
 
 ## Deployment
 
-A merge to `main` triggers a Cloud Build that deploys the `bookfinder` Cloud Run service in `us-central1`. GitHub Actions only runs ruff, mypy, and pytest. Secrets (`DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, `TAVILY_API_KEY`) come from Secret Manager. The database is Neon Postgres with pgvector, and the app connects as the restricted `bookfinder_app` role from `db/app_role.sql`. That role can read and insert, update a session, and delete a nomination and its saved description. Its delete on `passages` is narrowed by a row-level policy: it can delete only a `member_saved` passage, never an Open Library description or a line the member typed. The delete statement picks the one saved description that belongs to the nomination. `[skip ci]` in a commit message skips both the checks and the deploy.
+A merge to `main` triggers a Cloud Build that deploys the `bookfinder` Cloud Run service in `us-central1`. GitHub Actions only runs ruff, mypy, and pytest. Secrets (`DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, `TAVILY_API_KEY`, and the optional `ELEVENLABS_API_KEY`) come from Secret Manager. The database is Neon Postgres with pgvector, and the app connects as the restricted `bookfinder_app` role from `db/app_role.sql`. That role can read and insert, update a session, and delete a nomination and its saved description. Its delete on `passages` is narrowed by a row-level policy: it can delete only a `member_saved` passage, never an Open Library description or a line the member typed. The delete statement picks the one saved description that belongs to the nomination. `[skip ci]` in a commit message skips both the checks and the deploy.
 
 ## Evaluations and known gaps
 

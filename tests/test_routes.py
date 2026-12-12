@@ -1291,4 +1291,8 @@ def test_voice_chat_is_off_unless_switched_on():
     assert 'asked === "on" || (asked !== "off" && read(ON_KEY) === "on")' in page
     assert "window.SpeechRecognition || window.webkitSpeechRecognition" in page
     assert "voice.speak(answer.reply)" in page
-    assert page.count("voice: { pitch:") == 2
+    assert 'fetch("/speak"' in page
+    assert "speechSynthesis" not in page
+    credit = page[page.index('id="voice-credit"'):page.index("</p>", page.index('id="voice-credit"'))]
+    assert "hidden" in credit
+    assert "Guide voices by elevenlabs.io" in credit

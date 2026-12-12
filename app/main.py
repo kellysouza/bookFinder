@@ -22,6 +22,7 @@ from app.openlibrary import OpenLibraryCatalog
 from app.rules.catalog import CatalogRecord
 from app.summary import NoDescription, SummarySource, write_new_summary, write_summary
 from app.telemetry import configure_tracing, instrument_app
+from app.voice import ElevenLabsVoice, Guide, VoiceUnavailable
 from app.websearch import TavilySearch
 
 configure_tracing()
@@ -92,6 +93,15 @@ class SearchRequest(BaseModel):
     query: str = Field(max_length=500)
 
 
+class SpeakRequest(BaseModel):
+    """One guide reply to read aloud. Only the first 400 characters are spoken."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(max_length=2000)
+    guide: Guide
+
+
 def get_model() -> Model:
     """Return the model the finder agent uses."""
     return gateway_model()
@@ -100,6 +110,11 @@ def get_model() -> Model:
 def get_search() -> TavilySearch:
     """Return the web search used when the member wants a suggestion."""
     return TavilySearch()
+
+
+def get_voice() -> ElevenLabsVoice:
+    """Return the voice that reads the guide's replies aloud."""
+    return ElevenLabsVoice()
 
 
 def get_catalog() -> OpenLibraryCatalog:
@@ -238,6 +253,16 @@ async def new_summary(
     if not text:
         raise HTTPException(status_code=502, detail=NO_NEW_SUMMARY)
     return NewSummary(summary=text)
+
+
+@app.post("/speak")
+def speak(body: SpeakRequest, voice: Annotated[ElevenLabsVoice, Depends(get_voice)]) -> Response:
+    """Return the reply read aloud as MP3, or 503 when there is no voice. The page then stays silent."""
+    try:
+        audio = voice.speak(body.text, body.guide)
+    except VoiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="The guide has no voice right now.") from error
+    return Response(content=audio, media_type="audio/mpeg")
 
 
 @app.get("/nominations")
