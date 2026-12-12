@@ -1168,7 +1168,7 @@ def test_the_front_screen_forks_to_a_guide_with_its_own_lines():
     assert 'data-guide="wizard"' in page and 'data-guide="librarian"' in page
     assert "Magic bookshop" in page and "Library" in page
     for line in (
-        "Hello, dear. Do you have a book in mind, or shall I pull a few from the stacks for you?",
+        "Oh, hello, dear! A reader, how wonderful! Do you have a book in mind, or shall I pull a few of my favorites for you?",
         "I think you'll love this one", "I think you'll love one of these",
         "Here we are! Found it in the stacks.", "Hmm... it's on the tip of my tongue...",
     ):
@@ -1299,7 +1299,7 @@ def test_voice_chat_is_off_unless_switched_on():
 
 def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     page = html.unescape(client.get("/").text)
-    assert "Oh, excellent! Let me pull some books from the shelf for you." in page
+    assert "Oh, excellent! Let me pull some books from the shelf for you!" in page
     assert "Oh, excellent! Let me conjure a few books for you." in page
     aside = page[page.index("function aside(text)"):page.index("function sayHeard()")]
     assert "state.turns" not in aside

@@ -20,3 +20,12 @@ def spoken_text(reply: str) -> str:
     if ends:
         return head[: ends[-1]]
     return head.rsplit(" ", 1)[0]
+
+
+def acted_text(text: str) -> str:
+    """Put one acting cue in front of a line, for a model that reads cues as direction.
+
+    The librarian is thrilled to help: a line that ends with "!" is excited, any other line is cheerful.
+    """
+    cue = "[excited]" if text.endswith("!") else "[cheerfully]"
+    return f"{cue} {text}"
