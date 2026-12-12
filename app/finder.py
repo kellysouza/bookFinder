@@ -230,7 +230,7 @@ async def watch(
     summarize: Summarize,
     search: WebSearch | None,
 ) -> AsyncIterator[dict[str, object]]:
-    """Yield each status line, then the finished search. A model failure is an error line."""
+    """Yield each status line, then the finished search. Any failure is an error line."""
     queue: asyncio.Queue[object] = asyncio.Queue()
 
     async def report(message: str) -> None:
@@ -244,6 +244,11 @@ async def watch(
         except AgentRunError:
             await queue.put(AgentRunError("The book finder model is unavailable."))
             return
+        except Exception as error:
+            # Anything else, such as a database error, still ends the stream with an error line.
+            logfire.exception("The search failed: {error}", error=str(error))
+            await queue.put(error)
+            raise
         await queue.put(result)
 
     task = asyncio.create_task(run())
@@ -259,7 +264,8 @@ async def watch(
             yield {"error": "unavailable"}
             return
     finally:
-        await task
+        # The failure is already logged and shown as an error line, so do not raise it again here.
+        await asyncio.gather(task, return_exceptions=True)
 
 
 async def _suggestion_without_search(request: FinderRequest, store: FinderStore) -> InquireResult:
