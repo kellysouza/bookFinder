@@ -15,16 +15,16 @@ MODEL_ID = "eleven_flash_v2_5"
 
 Guide = Literal["wizard", "librarian"]
 
-# The wizard is "Old Wizard" from the ElevenLabs voice library. The librarian is
-# "BookFinder Librarian 2", a voice designed for this app. Both must be in the key owner's My Voices.
+# Both are recorded voices from the ElevenLabs voice library: "Old Wizard" and, for the librarian,
+# "Maria Moody | Grandmotherly Storykeeper". Recorded voices read more naturally than designed ones.
 VOICE_IDS: dict[Guide, str] = {
     "wizard": "JoYo65swyP8hH6fVMeTO",
-    "librarian": "I4QqkXKz2um0EjR5ideY",
+    "librarian": "wGcFBfKz5yUQqhqr0mVy",
 }
-# ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. Both guides are a little brisker.
+# ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. Both guides are a little brisker; the librarian's voice is slow by nature.
 SPEEDS: dict[Guide, float] = {
     "wizard": 1.1,
-    "librarian": 1.1,
+    "librarian": 1.2,
 }
 
 UrlOpen = Callable[..., Any]
