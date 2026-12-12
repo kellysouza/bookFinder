@@ -51,17 +51,16 @@ def test_each_guide_speaks_with_its_own_voice():
     voice.speak("Hello, dear.", "librarian")
     assert post.calls == [
         ("Hello.", VOICE_IDS["wizard"], "eleven_flash_v2_5", SPEEDS["wizard"]),
-        ("[warmly] Hello, dear.", VOICE_IDS["librarian"], "eleven_v3", SPEEDS["librarian"]),
+        ("[cheerfully] Hello, dear.", VOICE_IDS["librarian"], "eleven_v3", SPEEDS["librarian"]),
     ]
     assert all(0.7 <= speed <= 1.2 for speed in SPEEDS.values())
     assert VOICE_IDS["wizard"] != VOICE_IDS["librarian"]
 
 
 @pytest.mark.parametrize(("line", "cue"), [
-    ('Hmm... "a cozy mystery"... it\'s around here somewhere...', "[thoughtful, muttering to herself]"),
-    ('Let me check the catalog for "a cozy mystery"...', "[thoughtful, muttering to herself]"),
-    ("Oh, a mystery! How lovely!", "[delighted]"),
-    ("Can you tell me a little more, dear?", "[warmly]"),
+    ('Off to the catalog for "a cozy mystery"!', "[excited]"),
+    ("Can you tell me a little more, dear?", "[cheerfully]"),
+    ("Here we are...", "[cheerfully]"),
 ])
 def test_each_line_gets_one_acting_cue(line, cue):
     assert acted_text(line) == f"{cue} {line}"
@@ -117,7 +116,7 @@ def test_speak_route_returns_mp3():
     assert response.headers["content-type"] == "audio/mpeg"
     assert response.content == b"ID3audio"
     assert post.calls == [
-        ("[delighted] Behold!", VOICE_IDS["librarian"], MODEL_IDS["librarian"], SPEEDS["librarian"])
+        ("[excited] Behold!", VOICE_IDS["librarian"], MODEL_IDS["librarian"], SPEEDS["librarian"])
     ]
 
 
