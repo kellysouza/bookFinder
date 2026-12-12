@@ -1288,7 +1288,9 @@ def test_voice_chat_is_off_unless_switched_on():
     mute = page[page.index('id="voice-mute"'):page.index("</button>", page.index('id="voice-mute"'))]
     assert "hidden" in mute
     assert 'new URLSearchParams(window.location.search).get("voice")' in page
-    assert 'asked === "on" || (asked !== "off" && read(ON_KEY) === "on")' in page
+    assert 'const enabled = mode === "on" || mode === "test";' in page
+    assert 'const fast = mode === "test";' in page
+    assert 'guide: document.documentElement.dataset.guide || "wizard", fast }' in page
     assert "window.SpeechRecognition || window.webkitSpeechRecognition" in page
     assert 'fetch("/speak"' in page
     assert "speechSynthesis" not in page

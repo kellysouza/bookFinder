@@ -72,6 +72,23 @@ def test_the_wizard_gets_no_cue_because_flash_would_say_it_aloud():
     assert post.calls[0][0] == "Hmm... the archives..."
 
 
+def test_a_practice_run_uses_the_fast_model_with_no_cue():
+    post = Recorder()
+    ElevenLabsVoice(post, key="k").speak("Oh, hello, dear!", "librarian", fast=True)
+    assert post.calls == [("Oh, hello, dear!", VOICE_IDS["librarian"], "eleven_flash_v2_5", SPEEDS["librarian"])]
+
+
+def test_speak_route_passes_fast_through():
+    post = Recorder()
+    app.dependency_overrides[get_voice] = lambda: ElevenLabsVoice(post, key="k")
+    try:
+        response = client.post("/speak", json={"text": "Behold!", "guide": "librarian", "fast": True})
+    finally:
+        app.dependency_overrides.pop(get_voice, None)
+    assert response.status_code == 200
+    assert post.calls[0][2] == "eleven_flash_v2_5"
+
+
 def test_no_key_means_no_voice_and_no_call():
     post = Recorder()
     with pytest.raises(VoiceUnavailable):

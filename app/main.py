@@ -100,6 +100,8 @@ class SpeakRequest(BaseModel):
 
     text: str = Field(max_length=2000)
     guide: Guide
+    # True for practice runs (the page opened with ?voice=test): the cheaper fast model for every guide.
+    fast: bool = False
 
 
 def get_model() -> Model:
@@ -259,7 +261,7 @@ async def new_summary(
 def speak(body: SpeakRequest, voice: Annotated[ElevenLabsVoice, Depends(get_voice)]) -> Response:
     """Return the reply read aloud as MP3, or 503 when there is no voice. The page then stays silent."""
     try:
-        audio = voice.speak(body.text, body.guide)
+        audio = voice.speak(body.text, body.guide, fast=body.fast)
     except VoiceUnavailable as error:
         raise HTTPException(status_code=503, detail="The guide has no voice right now.") from error
     return Response(content=audio, media_type="audio/mpeg")
