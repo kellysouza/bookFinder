@@ -852,6 +852,7 @@
         selected: null,
         saved: false,
         readBack: false,
+        mused: false,
       };
 
       function memberLineCount() {
@@ -885,8 +886,14 @@
         clearInterval(musingTimer);
         musingTimer = setInterval(() => {
           const musings = guide().musings;
-          speech.replaceChildren(spinner(), document.createTextNode(musings[musing % musings.length]));
+          const line = musings[musing % musings.length];
+          speech.replaceChildren(spinner(), document.createTextNode(line));
           musing += 1;
+          // The first musing of a turn is read aloud too; the rest only show in the speech bubble.
+          if (state.waiting && !state.mused) {
+            state.mused = true;
+            voice.speak(line);
+          }
         }, MUSING_MS);
       }
 
@@ -1156,6 +1163,7 @@
         fitTextBox();
         state.waiting = true;
         state.readBack = false;
+        state.mused = false;
         updateBar();
         voice.quiet();
         sayHeard();

@@ -56,7 +56,7 @@ A search of three or more letters first matches part of a title or author name. 
 
 ### Guide asides
 
-While a reply is on its way, the guide says short fixed lines in its own voice, shown in the chat and spoken when voice chat is on: one right after the member sends (the first line of a search fits the path, later lines are general), and, on a turn that searches, one that reads back the first search phrase from the progress stream. The wizard talks of the cauldron and the archives, the librarian of the card catalog, the shelves and the stacks. A line is never the same twice in a row. The asides are not sent to the finder, so the agent prompt and the evaluations are unchanged.
+While a reply is on its way, the guide says short fixed lines in its own voice, shown in the chat and spoken when voice chat is on: one right after the member sends (the first line of a search fits the path, later lines are general), and, on a turn that searches, one that reads back the first search phrase from the progress stream. The wizard talks of the cauldron and the archives, the librarian of the card catalog, the shelves and the stacks. A line is never the same twice in a row. When voice chat is on, the first musing in the scene's speech bubble on a slow turn ("Hmm... it's on the tip of my tongue...") is read aloud too, once a turn. The asides are not sent to the finder, so the agent prompt and the evaluations are unchanged.
 
 ### Voice chat
 

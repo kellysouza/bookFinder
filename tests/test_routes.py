@@ -1307,3 +1307,4 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     assert "readBack(event.status);" in page
     assert 'const SEARCHING = "Searching for ";' in page
     assert page.index("sayHeard();") < page.index("const answer = await inquire();")
+    assert "if (state.waiting && !state.mused) {" in page
