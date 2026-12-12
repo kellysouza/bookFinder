@@ -7,25 +7,30 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any, Literal
 
-from app.rules.voice import spoken_text
+from app.rules.voice import acted_text, spoken_text
 
 SPEECH_URL = "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_64"
-# Flash costs half the credits of the other models for each character.
-MODEL_ID = "eleven_flash_v2_5"
-
 Guide = Literal["wizard", "librarian"]
 
+# Flash costs half the credits of v3 for each character. v3 is more expressive and takes acting
+# cues such as [warmly]; on Flash the librarian sounded flat, so only she uses v3.
+MODEL_IDS: dict[Guide, str] = {
+    "wizard": "eleven_flash_v2_5",
+    "librarian": "eleven_v3",
+}
 # Both are recorded voices from the ElevenLabs voice library: "Old Wizard" and, for the librarian,
-# "Maria Moody | Grandmotherly Storykeeper". Recorded voices read more naturally than designed ones.
+# "Beatrice - Mature, Gentle and Engaging". Recorded voices read more naturally than designed ones.
 VOICE_IDS: dict[Guide, str] = {
     "wizard": "JoYo65swyP8hH6fVMeTO",
-    "librarian": "wGcFBfKz5yUQqhqr0mVy",
+    "librarian": "kkPJzQOWz2Oz9cUaEaQd",
 }
-# ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. Both guides are a little brisker; the librarian's voice is slow by nature.
+# ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. The wizard is a little brisker.
 SPEEDS: dict[Guide, float] = {
     "wizard": 1.1,
-    "librarian": 1.2,
+    "librarian": 1.0,
 }
+# Only these models read a cue in square brackets as direction instead of saying it.
+CUED_MODELS = {"eleven_v3"}
 
 UrlOpen = Callable[..., Any]
 
@@ -34,18 +39,23 @@ class VoiceUnavailable(Exception):
     """No audio could be made. The page then stays silent."""
 
 
-def speech_body(text: str, speed: float = 1.0) -> dict[str, Any]:
+def speech_body(text: str, model_id: str, speed: float = 1.0) -> dict[str, Any]:
     """Return the JSON body for one reply. The key is not in the body."""
-    return {"text": text, "model_id": MODEL_ID, "voice_settings": {"speed": speed}}
+    return {"text": text, "model_id": model_id, "voice_settings": {"speed": speed}}
 
 
 def post_speech(
-    text: str, voice_id: str, key: str, speed: float = 1.0, urlopen: UrlOpen = urllib.request.urlopen
+    text: str,
+    voice_id: str,
+    model_id: str,
+    key: str,
+    speed: float = 1.0,
+    urlopen: UrlOpen = urllib.request.urlopen,
 ) -> bytes:
     """POST one reply and return the MP3 bytes."""
     request = urllib.request.Request(
         SPEECH_URL.format(voice_id=voice_id),
-        data=json.dumps(speech_body(text, speed)).encode(),
+        data=json.dumps(speech_body(text, model_id, speed)).encode(),
         headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
         method="POST",
     )
@@ -63,18 +73,23 @@ class ElevenLabsVoice:
     """The voice the guide speaks with. Off when ELEVENLABS_API_KEY is empty."""
 
     def __init__(
-        self, post: Callable[[str, str, float], bytes] | None = None, *, key: str | None = None
+        self, post: Callable[[str, str, str, float], bytes] | None = None, *, key: str | None = None
     ) -> None:
         self._key = os.environ.get("ELEVENLABS_API_KEY", "") if key is None else key
-        self._post = post or (lambda text, voice_id, speed: post_speech(text, voice_id, self._key, speed))
+        self._post = post or (
+            lambda text, voice_id, model_id, speed: post_speech(text, voice_id, model_id, self._key, speed)
+        )
 
     def speak(self, reply: str, guide: Guide) -> bytes:
         """Return MP3 audio of the reply in the guide's voice, or raise VoiceUnavailable."""
         text = spoken_text(reply)
         if not self._key.strip() or not text:
             raise VoiceUnavailable
+        model_id = MODEL_IDS[guide]
+        if model_id in CUED_MODELS:
+            text = acted_text(text)
         try:
-            return self._post(text, VOICE_IDS[guide], SPEEDS[guide])
+            return self._post(text, VOICE_IDS[guide], model_id, SPEEDS[guide])
         except VoiceUnavailable:
             raise
         except (urllib.error.URLError, TimeoutError) as error:

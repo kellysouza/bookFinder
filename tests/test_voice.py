@@ -7,9 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app, get_voice
-from app.rules.voice import MAX_SPOKEN_CHARS, spoken_text
+from app.rules.voice import MAX_SPOKEN_CHARS, acted_text, spoken_text
 from app.voice import (
-    MODEL_ID,
+    MODEL_IDS,
     SPEEDS,
     VOICE_IDS,
     ElevenLabsVoice,
@@ -37,10 +37,10 @@ def test_a_long_reply_with_no_sentence_end_stops_at_a_space():
 
 class Recorder:
     def __init__(self) -> None:
-        self.calls: list[tuple[str, str, float]] = []
+        self.calls: list[tuple[str, str, str, float]] = []
 
-    def __call__(self, text: str, voice_id: str, speed: float) -> bytes:
-        self.calls.append((text, voice_id, speed))
+    def __call__(self, text: str, voice_id: str, model_id: str, speed: float) -> bytes:
+        self.calls.append((text, voice_id, model_id, speed))
         return b"ID3audio"
 
 
@@ -50,11 +50,27 @@ def test_each_guide_speaks_with_its_own_voice():
     assert voice.speak("Hello.", "wizard") == b"ID3audio"
     voice.speak("Hello, dear.", "librarian")
     assert post.calls == [
-        ("Hello.", VOICE_IDS["wizard"], SPEEDS["wizard"]),
-        ("Hello, dear.", VOICE_IDS["librarian"], SPEEDS["librarian"]),
+        ("Hello.", VOICE_IDS["wizard"], "eleven_flash_v2_5", SPEEDS["wizard"]),
+        ("[warmly] Hello, dear.", VOICE_IDS["librarian"], "eleven_v3", SPEEDS["librarian"]),
     ]
     assert all(0.7 <= speed <= 1.2 for speed in SPEEDS.values())
     assert VOICE_IDS["wizard"] != VOICE_IDS["librarian"]
+
+
+@pytest.mark.parametrize(("line", "cue"), [
+    ('Hmm... "a cozy mystery"... it\'s around here somewhere...', "[thoughtful, muttering to herself]"),
+    ('Let me check the catalog for "a cozy mystery"...', "[thoughtful, muttering to herself]"),
+    ("Oh, a mystery! How lovely!", "[delighted]"),
+    ("Can you tell me a little more, dear?", "[warmly]"),
+])
+def test_each_line_gets_one_acting_cue(line, cue):
+    assert acted_text(line) == f"{cue} {line}"
+
+
+def test_the_wizard_gets_no_cue_because_flash_would_say_it_aloud():
+    post = Recorder()
+    ElevenLabsVoice(post, key="k").speak("Hmm... the archives...", "wizard")
+    assert post.calls[0][0] == "Hmm... the archives..."
 
 
 def test_no_key_means_no_voice_and_no_call():
@@ -65,7 +81,7 @@ def test_no_key_means_no_voice_and_no_call():
 
 
 def test_a_failed_call_means_no_voice():
-    def broken(_text: str, _voice_id: str, _speed: float) -> bytes:
+    def broken(_text: str, _voice_id: str, _model_id: str, _speed: float) -> bytes:
         raise urllib.error.URLError("down")
 
     with pytest.raises(VoiceUnavailable):
@@ -79,11 +95,15 @@ def test_the_request_sends_only_the_text_and_model_with_the_key_in_a_header():
         seen.append(request)
         return io.BytesIO(b"ID3audio")
 
-    assert post_speech("Hello.", "voice1", "secret", 1.1, urlopen) == b"ID3audio"
+    assert post_speech("Hello.", "voice1", "eleven_flash_v2_5", "secret", 1.1, urlopen) == b"ID3audio"
     request = seen[0]
     assert request.full_url.startswith("https://api.elevenlabs.io/v1/text-to-speech/voice1?")
     assert request.get_header("Xi-api-key") == "secret"
-    assert json.loads(request.data) == {"text": "Hello.", "model_id": MODEL_ID, "voice_settings": {"speed": 1.1}}
+    assert json.loads(request.data) == {
+        "text": "Hello.",
+        "model_id": "eleven_flash_v2_5",
+        "voice_settings": {"speed": 1.1},
+    }
 
 
 def test_speak_route_returns_mp3():
@@ -96,7 +116,9 @@ def test_speak_route_returns_mp3():
     assert response.status_code == 200
     assert response.headers["content-type"] == "audio/mpeg"
     assert response.content == b"ID3audio"
-    assert post.calls == [("Behold!", VOICE_IDS["librarian"], SPEEDS["librarian"])]
+    assert post.calls == [
+        ("[delighted] Behold!", VOICE_IDS["librarian"], MODEL_IDS["librarian"], SPEEDS["librarian"])
+    ]
 
 
 def test_speak_route_is_503_without_a_key():
