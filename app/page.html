@@ -993,7 +993,9 @@
         bubble.textContent = text;
         thread.append(bubble);
         scrollToEnd();
-        if (classes.split(" ").includes("finder")) {
+        if (classes.split(" ").includes("model")) {
+          voice.speakInParts(spoken, bubble);
+        } else if (classes.split(" ").includes("finder")) {
           voice.speak(spoken, false, bubble);
         }
       }
@@ -1515,7 +1517,8 @@
         let line = Promise.resolve();
         // `asked` is a read the member asked for, so it plays even when the guide is muted.
         // `holder` is the bubble or card being read: it shows a skip button while its line plays.
-        // Skip on a bubble skips that line; skip on a card stops the rest of the card too.
+        // Skip on a bubble skips the rest of that bubble; skip on a card stops the rest of the card too.
+        const skipped = new WeakSet();
         function speak(text, asked = false, holder = null) {
           if (!enabled || (muted && !asked)) {
             return;
@@ -1528,13 +1531,13 @@
             if (turn !== spoken) {
               return;
             }
-            if (sound === null) {
+            if (sound === null || skipped.has(holder)) {
               pending -= 1;
               return;
             }
             URL.revokeObjectURL(player.src);
             player.src = URL.createObjectURL(sound);
-            const skip = holder ? skipButton(asked ? quiet : () => player.pause()) : null;
+            const skip = holder ? skipButton(asked ? quiet : () => skipBubble(holder)) : null;
             holder?.append(skip);
             await new Promise((done) => {
               player.onended = done;
@@ -1547,6 +1550,47 @@
               pending -= 1;
             }
           });
+        }
+
+        function skipBubble(holder) {
+          skipped.add(holder);
+          player.pause();
+        }
+
+        // The answer is read a sentence at a time: every sentence is fetched at once, and the first,
+        // being short, is ready soonest, so she starts while the rest load. A very short sentence goes
+        // with the next one, unless that makes a long piece. At most MAX_SPOKEN_CHARS in all, ending at a full sentence, like the server.
+        const MAX_SPOKEN_CHARS = 400;
+        const SHORT_PART = 40;
+        const LONG_PART = 80;
+        function speakInParts(text, holder) {
+          for (const part of answerParts(text)) {
+            speak(part, false, holder);
+          }
+        }
+
+        function answerParts(text) {
+          // A sentence ends at . ! or ? (and any closing quote) before a space, but not at an ellipsis.
+          const sentences = text.split(/\s+/).filter(Boolean).join(" ").split(/(?<=[^.][.!?]["”')]?) /);
+          const kept = [];
+          let total = 0;
+          for (const sentence of sentences) {
+            if (kept.length && total + sentence.length + 1 > MAX_SPOKEN_CHARS) {
+              break;
+            }
+            kept.push(sentence);
+            total += sentence.length + 1;
+          }
+          const parts = [];
+          for (const sentence of kept) {
+            const last = parts.length - 1;
+            if (last >= 0 && parts[last].length < SHORT_PART && parts[last].length + sentence.length < LONG_PART) {
+              parts[last] = `${parts[last]} ${sentence}`;
+            } else {
+              parts.push(sentence);
+            }
+          }
+          return parts;
         }
 
         function skipButton(onSkip) {
@@ -1680,7 +1724,7 @@
           return out;
         }
 
-        return { speak, quiet, readButton, prefetch };
+        return { speak, speakInParts, quiet, readButton, prefetch };
       })();
 
       // Both greetings are ready before a guide is picked, so the first line plays at once.

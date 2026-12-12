@@ -35,6 +35,7 @@ from app.rules.catalog import (
     CatalogRecord,
 )
 from app.rules.nomination import CLOSED_MEETING
+from app.rules.voice import MAX_SPOKEN_CHARS
 from app.websearch import SearchHit, SearchUnavailable
 
 client = TestClient(app)
@@ -1312,16 +1313,24 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     assert "readBack(event.status);" in page
     assert 'const SEARCHING = "Searching for ";' in page
     assert page.index("sayHeard();") < page.index("const answer = await inquire();")
-    assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(spoken, false, bubble);' in page
+    assert 'if (classes.split(" ").includes("model")) {\n          voice.speakInParts(spoken, bubble);\n        } else if (classes.split(" ").includes("finder")) {\n          voice.speak(spoken, false, bubble);' in page
     assert 'addBubble(answer.reply, "finder model", spokenReply(answer.reply, answer.books));' in page
     assert "voice.speak(guide().greeting, false, greeting);" in page
     assert page.count("startSearch(true)") == 2
     assert 'id="voice-skip"' not in page
-    assert "const skip = holder ? skipButton(asked ? quiet : () => player.pause()) : null;" in page
+    assert "const skip = holder ? skipButton(asked ? quiet : () => skipBubble(holder)) : null;" in page
+    assert "if (sound === null || skipped.has(holder)) {" in page
     assert "skip?.remove();" in page
     assert 'speak(chunk, true, button.closest(".card"));' in page
     assert "card.append(voice.readButton(book));" in page
     assert "button.hidden = !enabled;" in page
+
+
+def test_the_answer_is_read_a_sentence_at_a_time_within_the_spoken_limit():
+    page = client.get("/").text
+    assert f"const MAX_SPOKEN_CHARS = {MAX_SPOKEN_CHARS};" in page
+    assert "for (const part of answerParts(text)) {\n            speak(part, false, holder);" in page
+    assert "if (kept.length && total + sentence.length + 1 > MAX_SPOKEN_CHARS) {" in page
 
 
 def test_a_card_read_starts_with_the_title_line_alone():
