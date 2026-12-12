@@ -893,8 +893,9 @@
         document.querySelector("#nomination-title").value = book.title;
         document.querySelector("#nomination-author").value = book.author;
         document.querySelector("#nomination-summary").value = book.summary || "";
-        // A new description is written only from the catalog description, so a book without one has no icon.
-        regenerateButton.hidden = !book.open_library_description;
+        // A new description is written only from a usable catalog description, so only a card whose
+        // summary came from that catalog description has the icon.
+        regenerateButton.hidden = book.summary_source !== "open_library";
         document.querySelector("#nomination-error").textContent = "";
         resetSave();
       }
