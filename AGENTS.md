@@ -28,6 +28,7 @@ The full proposal is in docs/proposal.md.
 - `app/openlibrary.py`: the Open Library HTTP client.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.
 - `app/summary.py`: the summary call.
+- `app/title_match.py`: the model's match or no match on a title, used when `TITLE_MATCH=model`.
 - `app/finder.py`: confirm the model's books, then store the search.
 - `app/embeddings.py`: the gateway embedder and the fake embedder.
 - `app/telemetry.py`: Logfire tracing for the app and the evaluations.

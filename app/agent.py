@@ -32,6 +32,7 @@ from app.rules.catalog import (
     names_hit,
     off_the_shelf,
     reply_for_cards,
+    title_match_mode,
     unbacked_card_claim,
     uncarded_titles,
     without_card_claims,
@@ -54,6 +55,7 @@ from app.rules.web import (
     page_for,
 )
 from app.telemetry import log_tool_steps
+from app.title_match import model_pairs
 from app.websearch import SearchUnavailable
 
 FinderPath = Literal["find", "suggest"]
@@ -302,6 +304,7 @@ class SearchDeps:
     shown: list[str] = field(default_factory=list)
     on_shelf: list[str] = field(default_factory=list)
     shelf_titles: list[str] = field(default_factory=list)
+    title_matches: dict[tuple[str, str], bool] = field(default_factory=dict)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -586,6 +589,13 @@ def _kept_books(books: list[BookOption], hits: list[CatalogHit]) -> list[BookOpt
     return kept
 
 
+async def _matched_books(books: list[BookOption], deps: SearchDeps, model: Model) -> list[BookOption]:
+    """Return the model's books that match a hit from this turn, by the rule or, with TITLE_MATCH=model, by the model."""
+    if title_match_mode() == "model":
+        return [book for book, _hit in await model_pairs(books, deps.hits, model, deps.title_matches)]
+    return _kept_books(books, deps.hits)
+
+
 def with_read_page(book: BookOption, pages: list[SearchHit]) -> BookOption:
     """Link a web page only when the search returned it this turn and the page names the book.
 
@@ -677,7 +687,7 @@ async def run_harness(
         )
         output = _without_unbacked_order(result.output, deps)
         named = output.books
-        kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
+        kept = [with_read_page(book, deps.pages) for book in await _matched_books(named, deps, model)]
         _log_choices(named, kept)
         new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
         new_titles = off_the_shelf([book.title for book in new], deps.shelf_titles)
