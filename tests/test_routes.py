@@ -1259,5 +1259,5 @@ def test_the_description_box_has_a_regenerate_icon():
     assert 'title="Regenerate description"' in page
     assert page.index('id="nomination-summary"') < page.index('id="regenerate"') < page.index('id="nomination-error"')
     assert "Stirring the cauldron" in page
-    assert "regenerateButton.hidden = !book.open_library_description;" in page
+    assert 'regenerateButton.hidden = book.summary_source !== "open_library";' in page
     assert "brew" not in page.lower().replace("brewing", "")
