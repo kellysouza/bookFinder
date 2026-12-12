@@ -750,8 +750,20 @@ async def test_the_tool_steps_are_logged_when_the_search_limit_stops_the_run(mon
     assert "HARNESS RAN : {tool} -> {detail}" in logged
 
 
-def test_the_turn_prompt_names_todays_date():
-    line = today_line(date(2026, 12, 12))
-    assert "2026-12-12" in line
+async def test_the_model_is_told_todays_date_each_turn():
+    deps, _store = _deps(_Catalog([]))
+    seen: list[str] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.extend(str(part.content) for message in messages for part in message.parts if part.part_kind == "user-prompt")
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reply": "Tell me more.", "books": []})])
+
+    await run_harness(request_with(member("something newer than 2020")), FunctionModel(respond), deps)
+    assert f"Today's date: {date.today().isoformat()}." in seen[0]
+    assert "Today's date" not in HARNESS_INSTRUCTIONS
+
+
+def test_the_date_line_asks_to_judge_recency_against_that_date():
+    line = today_line(date(2031, 1, 2))
+    assert line.startswith("Today's date: 2031-01-02.")
     assert "newer-than" in line
-    assert line not in HARNESS_INSTRUCTIONS
