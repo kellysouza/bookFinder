@@ -12,7 +12,7 @@ The task is one finder reply through the course gateway, with no temperature sen
 
 ## Results, December 10, 2026
 
-These are the final runs, made once after the feature freeze as `finder-v6`, on commit `e751cde` (main after PR 51), with the default guide. Neither run had uncommitted changes. The saved replies were then rescored with the `finder-v7` check on case 14, without a new run. That changed case 14 from a fail to a pass on both models and changed nothing else. Under the `finder-v6` check, the code check was 16 of 19 for Haiku and 15 of 19 for Gemini.
+These are the final runs, made once after the feature freeze as `finder-v6`, on commit `e751cde` (main after PR 51), with the default guide. Neither run had uncommitted changes. The saved replies were then rescored with the `finder-v7` check on case 14, without a new run. That changed case 14 from a fail to a pass on both models and changed nothing else. Under the `finder-v6` check, the code check was 16 of 19 for Haiku and 15 of 19 for Gemini. These runs came before PR 82, which adds one line naming today's date to each turn's prompt, after the cached instructions, so they used the prompt without that line. They were not run again.
 
 | Run | Code check | Range of authors | Card for claim | Search order | Judge | Seconds per case |
 | --- | --- | --- | --- | --- | --- | --- |
