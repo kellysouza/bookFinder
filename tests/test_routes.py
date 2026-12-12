@@ -1312,11 +1312,12 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     assert "readBack(event.status);" in page
     assert 'const SEARCHING = "Searching for ";' in page
     assert page.index("sayHeard();") < page.index("const answer = await inquire();")
-    assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(text);' in page
-    assert "voice.speak(guide().greeting);" in page
+    assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(text, false, bubble);' in page
+    assert "voice.speak(guide().greeting, false, greeting);" in page
     assert page.count("startSearch(true)") == 2
-    skip = page[page.index('id="voice-skip"'):page.index("</button>", page.index('id="voice-skip"'))]
-    assert "hidden" in skip
-    assert 'skipButton.addEventListener("click", quiet);' in page
+    assert 'id="voice-skip"' not in page
+    assert "const skip = holder ? skipButton(asked ? quiet : () => player.pause()) : null;" in page
+    assert "skip?.remove();" in page
+    assert 'speak(chunk, true, button.closest(".card"));' in page
     assert "card.append(voice.readButton(book));" in page
     assert "button.hidden = !enabled;" in page

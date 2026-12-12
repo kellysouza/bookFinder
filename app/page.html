@@ -363,6 +363,19 @@
         right: 6px;
         top: 6px;
       }
+      /* Skip shows on the bubble or card being read aloud, only while it plays. */
+      .skip-line {
+        float: right;
+        font-size: 9px;
+        margin: 4px -4px 0 10px;
+        padding: 3px 7px;
+        white-space: nowrap;
+      }
+      .card .skip-line {
+        position: absolute;
+        right: 6px;
+        top: 44px;
+      }
       .card .read-card[hidden] {
         display: none;
       }
@@ -590,10 +603,6 @@
         <div class="tools">
           <button id="guide-toggle" class="tool" type="button" title="Change guide" aria-label="Change guide">
             <svg class="sprite" data-sprite="signpost" data-size="2" aria-hidden="true"></svg>
-          </button>
-          <button id="voice-skip" class="tool" type="button" hidden title="Stop talking (Esc)"
-            aria-label="Stop the guide talking">
-            <svg class="sprite" data-sprite="stop" data-size="2" aria-hidden="true"></svg>
           </button>
           <button id="voice-mute" class="tool" type="button" hidden aria-pressed="false"
             title="Mute the guide" aria-label="Mute the guide">
@@ -964,7 +973,7 @@
         thread.append(bubble);
         scrollToEnd();
         if (classes.split(" ").includes("finder")) {
-          voice.speak(text);
+          voice.speak(text, false, bubble);
         }
       }
 
@@ -1113,9 +1122,10 @@
         textBox.value = "";
         fitTextBox();
         thread.replaceChildren(opening.content.cloneNode(true));
-        thread.querySelector(".bubble").textContent = guide().greeting;
+        const greeting = thread.querySelector(".bubble");
+        greeting.textContent = guide().greeting;
         if (aloud === true) {
-          voice.speak(guide().greeting);
+          voice.speak(guide().greeting, false, greeting);
         }
         thread.querySelector('[data-path="suggest"]').textContent = guide().suggestChoice;
         const choices = thread.querySelector(".choices");
@@ -1432,17 +1442,12 @@
         let muted = read(MUTE_KEY) === "1";
         let listening = null;
 
-        // The stop button shows while a line is playing or waiting to play, and skips them all.
-        const skipButton = document.querySelector("#voice-skip");
+        // Lines playing or waiting to play. Esc skips them all.
         let pending = 0;
-        function showSkip() {
-          skipButton.hidden = pending === 0;
-        }
 
         function quiet() {
           spoken += 1;
           pending = 0;
-          showSkip();
           player.pause();
         }
 
@@ -1488,37 +1493,49 @@
         // quiet() drops everything queued: a new message, New search, or Change guide.
         let line = Promise.resolve();
         // `asked` is a read the member asked for, so it plays even when the guide is muted.
-        function speak(text, asked = false) {
+        // `holder` is the bubble or card being read: it shows a skip button while its line plays.
+        // Skip on a bubble skips that line; skip on a card stops the rest of the card too.
+        function speak(text, asked = false, holder = null) {
           if (!enabled || (muted && !asked)) {
             return;
           }
           const turn = spoken;
           pending += 1;
-          showSkip();
           const audio = clip(text, document.documentElement.dataset.guide || "wizard");
           line = line.then(async () => {
-            const clip = await audio;
+            const sound = await audio;
             if (turn !== spoken) {
               return;
             }
-            if (clip === null) {
+            if (sound === null) {
               pending -= 1;
-              showSkip();
               return;
             }
             URL.revokeObjectURL(player.src);
-            player.src = URL.createObjectURL(clip);
+            player.src = URL.createObjectURL(sound);
+            const skip = holder ? skipButton(asked ? quiet : () => player.pause()) : null;
+            holder?.append(skip);
             await new Promise((done) => {
               player.onended = done;
               player.onpause = done;
               player.onerror = done;
               player.play().catch(done);
             });
+            skip?.remove();
             if (turn === spoken) {
               pending -= 1;
-              showSkip();
             }
           });
+        }
+
+        function skipButton(onSkip) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn quiet skip-line";
+          button.textContent = "Skip";
+          button.title = "Skip reading this aloud (Esc skips all)";
+          button.addEventListener("click", onSkip);
+          return button;
         }
 
         // Stop keeps what was heard; a sent message or a new search drops it.
@@ -1570,7 +1587,6 @@
           credit.hidden = false;
           muteButton.hidden = false;
           showMute();
-          skipButton.addEventListener("click", quiet);
           document.addEventListener("keydown", (event) => {
             if (event.key === "Escape" && pending > 0) {
               quiet();
@@ -1616,7 +1632,7 @@
             const text = [`${book.title}, ${by}.`, book.reason, book.summary].filter(Boolean).join(" ");
             quiet();
             for (const chunk of chunks(text)) {
-              speak(chunk, true);
+              speak(chunk, true, button.closest(".card"));
             }
           });
           return button;
