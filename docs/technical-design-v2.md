@@ -30,7 +30,7 @@ flowchart LR
 | Piece | Module | Job |
 | --- | --- | --- |
 | Routes and pages | `app/main.py`, `app/page.html`, `app/saved.html` | Pages and JSON routes only. No business rules. |
-| Agent | `app/agent.py` | One agent for find and suggest, with two tools: search Open Library and search the web. Default model `claude-haiku-5.5` through the course gateway, with prompt caching on the Claude route. At most 5 tool calls a turn (`SEARCH_STEP_LIMIT`). |
+| Agent | `app/agent.py` | One agent for find and suggest, with two tools: search Open Library and search the web. Default model `claude-haiku-5.5` through the course gateway, with prompt caching on the Claude route. At most 5 tool calls a turn (`SEARCH_STEP_LIMIT`). Each turn's prompt (after the cached instructions) names today's date, so "recent" and "newer than 2020" are judged against now, not the model's training cutoff. |
 | Finder | `app/finder.py` | Runs the agent, keeps only Open Library records from this turn that the model kept (at most three), writes summaries, stores the search, and streams status lines. Before each turn it searches the shelf by meaning so the model can say a book is already on it. |
 | Rules | `app/rules/` | Plain Python: save rules, cleaning the model's books, conversation limits, which record may be a card and its link, shelf search cutoffs, web pages, status lines, and series order. |
 | Summary | `app/summary.py` | One call per card. A usable Open Library description (at least 40 characters, mostly basic Latin letters) is rewritten in the model's words; otherwise the model may use what it knows. No endings, twists, or culprits. A failure leaves the summary empty and keeps the card. |

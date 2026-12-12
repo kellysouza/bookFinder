@@ -2,6 +2,7 @@ import asyncio
 import json
 import time
 from collections.abc import Iterator
+from datetime import date
 
 import httpx2
 import pytest
@@ -27,6 +28,7 @@ from app.agent import (
     search_open_library,
     search_web,
     shelf_lines,
+    today_line,
     with_read_page,
 )
 from app.openlibrary import CatalogUnavailable
@@ -746,3 +748,10 @@ async def test_the_tool_steps_are_logged_when_the_search_limit_stops_the_run(mon
     )
     assert logged.count("MODEL ASKED : {tool} {detail}") >= 2
     assert "HARNESS RAN : {tool} -> {detail}" in logged
+
+
+def test_the_turn_prompt_names_todays_date():
+    line = today_line(date(2026, 12, 12))
+    assert "2026-12-12" in line
+    assert "newer-than" in line
+    assert line not in HARNESS_INSTRUCTIONS

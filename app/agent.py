@@ -4,6 +4,7 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal, Protocol, Self
 
 import logfire
@@ -168,6 +169,14 @@ def _book_line(book: BookOption) -> str:
     if book.year is not None:
         parts.append(str(book.year))
     return "- " + ", ".join(parts)
+
+
+def today_line(today: date) -> str:
+    """Return today's date as a prompt line, so "recent" and "newer than" mean now, not the model's training year."""
+    return (
+        f"Today's date: {today.isoformat()}. Judge recent, new, latest, and newer-than requests against this date, "
+        "not against what you remember; a book can be newer than anything you know of."
+    )
 
 
 def shelf_lines(on_shelf: list[str]) -> str:
@@ -632,7 +641,11 @@ async def _traced_run(
     with capture_run_messages() as messages:
         try:
             return await harness_agent.run(
-                prompt_for(request) + "\n" + shelf_lines(deps.on_shelf) + f"\nUse at most {cap} searches.",
+                prompt_for(request)
+                + "\n"
+                + today_line(date.today())
+                + "\n"
+                + shelf_lines(deps.on_shelf) + f"\nUse at most {cap} searches.",
                 model=model,
                 deps=deps,
                 usage_limits=UsageLimits(tool_calls_limit=cap + EXTRA_CALLS_BEFORE_STOP),
