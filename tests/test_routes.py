@@ -1322,3 +1322,10 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     assert 'speak(chunk, true, button.closest(".card"));' in page
     assert "card.append(voice.readButton(book));" in page
     assert "button.hidden = !enabled;" in page
+
+
+def test_a_card_read_starts_with_the_title_line_alone():
+    page = client.get("/").text
+    assert "for (const chunk of [titleLine, ...chunks(rest)]) {" in page
+    assert 'prefetch(titleLine, document.documentElement.dataset.guide || "wizard");' in page
+    assert "const CHUNK_CHARS = 200;" in page
