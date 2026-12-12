@@ -53,6 +53,10 @@ A card is an Open Library record returned this turn that the model kept. Each ca
 
 A search of three or more letters first matches part of a title or author name. Then it adds books close in meaning, up to five in all. The best meaning match needs a cosine similarity of 0.34. Any other book needs 0.38, or must be within 0.04 of the best match, and is not shown when more than 0.25 below it. A title or author match does not set the best score.
 
+### Voice chat
+
+Off unless the page is opened with `?voice=on`, which the browser then remembers; `?voice=off` turns it off. When on, a microphone button beside Send fills the message box from speech (the browser's speech recognition; the member still presses Send), and the guide reads its reply aloud (the browser's speech synthesis), the wizard low and slow, the librarian a little higher. Only the reply is read, never the cards. A speaker button in the header mutes it. Browsers without speech recognition, such as Firefox, get no microphone. It is page-only: no route, prompt, or evaluation changes, and Chrome sends the audio to Google to transcribe.
+
 ### Records
 
 Session, search (one tool call and how it ended), work, author, authorship, offering (this session showed this book), nomination (created only on save; one per session), meeting, and passage (a stored description and its embedding: `open_library`, `member_saved`, or `member_typed`). A save is rejected, with nothing written, for a blank description, a missing title or author, a closed meeting, or a second nomination in the session.
