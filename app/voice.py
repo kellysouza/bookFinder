@@ -18,11 +18,11 @@ MODEL_IDS: dict[Guide, str] = {
     "wizard": "eleven_flash_v2_5",
     "librarian": "eleven_v3",
 }
-# Both are recorded voices from the ElevenLabs voice library: "Old Wizard" and, for the librarian,
-# "Beatrice - Mature, Gentle and Engaging". Recorded voices read more naturally than designed ones.
+# The wizard is the recorded library voice "Old Wizard". The librarian is "BookFinder Librarian 2",
+# a voice designed in the person's ElevenLabs account, which sounds old and lively on v3.
 VOICE_IDS: dict[Guide, str] = {
     "wizard": "JoYo65swyP8hH6fVMeTO",
-    "librarian": "kkPJzQOWz2Oz9cUaEaQd",
+    "librarian": "I4QqkXKz2um0EjR5ideY",
 }
 # ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. The wizard is a little brisker.
 SPEEDS: dict[Guide, float] = {
