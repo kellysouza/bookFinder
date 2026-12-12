@@ -355,6 +355,19 @@
         background: var(--parchment-light);
         border: 4px solid var(--edge);
         padding: 10px 12px;
+        position: relative;
+      }
+      /* Read-aloud for a card, top right; the title leaves room for it. */
+      .card .read-card {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+      }
+      .card .read-card[hidden] {
+        display: none;
+      }
+      .card:has(.read-card:not([hidden])) .cardtitle {
+        padding-right: 36px;
       }
       .card.new {
         animation: shimmer 2s ease-out;
@@ -577,6 +590,10 @@
         <div class="tools">
           <button id="guide-toggle" class="tool" type="button" title="Change guide" aria-label="Change guide">
             <svg class="sprite" data-sprite="signpost" data-size="2" aria-hidden="true"></svg>
+          </button>
+          <button id="voice-skip" class="tool" type="button" hidden title="Stop talking (Esc)"
+            aria-label="Stop the guide talking">
+            <svg class="sprite" data-sprite="stop" data-size="2" aria-hidden="true"></svg>
           </button>
           <button id="voice-mute" class="tool" type="button" hidden aria-pressed="false"
             title="Mute the guide" aria-label="Mute the guide">
@@ -984,6 +1001,7 @@
           card.append(summary);
         }
         card.append(makeSource(book), use);
+        card.append(voice.readButton(book));
         return card;
       }
 
@@ -1401,8 +1419,17 @@
         let muted = read(MUTE_KEY) === "1";
         let listening = null;
 
+        // The stop button shows while a line is playing or waiting to play, and skips them all.
+        const skipButton = document.querySelector("#voice-skip");
+        let pending = 0;
+        function showSkip() {
+          skipButton.hidden = pending === 0;
+        }
+
         function quiet() {
           spoken += 1;
+          pending = 0;
+          showSkip();
           player.pause();
         }
 
@@ -1417,11 +1444,14 @@
         // Each line is fetched at once and played in order, so a short aside never cuts off the reply.
         // quiet() drops everything queued: a new message, New search, or Change guide.
         let line = Promise.resolve();
-        function speak(text) {
-          if (!enabled || muted) {
+        // `asked` is a read the member asked for, so it plays even when the guide is muted.
+        function speak(text, asked = false) {
+          if (!enabled || (muted && !asked)) {
             return;
           }
           const turn = spoken;
+          pending += 1;
+          showSkip();
           const audio = fetch("/speak", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1431,7 +1461,12 @@
             .catch(() => null);
           line = line.then(async () => {
             const clip = await audio;
-            if (clip === null || turn !== spoken) {
+            if (turn !== spoken) {
+              return;
+            }
+            if (clip === null) {
+              pending -= 1;
+              showSkip();
               return;
             }
             URL.revokeObjectURL(player.src);
@@ -1442,6 +1477,10 @@
               player.onerror = done;
               player.play().catch(done);
             });
+            if (turn === spoken) {
+              pending -= 1;
+              showSkip();
+            }
           });
         }
 
@@ -1494,6 +1533,12 @@
           credit.hidden = false;
           muteButton.hidden = false;
           showMute();
+          skipButton.addEventListener("click", quiet);
+          document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && pending > 0) {
+              quiet();
+            }
+          });
           muteButton.addEventListener("click", () => {
             muted = !muted;
             write(MUTE_KEY, muted ? "1" : null);
@@ -1514,7 +1559,50 @@
           }
           bar.addEventListener("submit", () => stopListening(true));
         }
-        return { speak, quiet };
+        // Reads a card aloud: title, author, why it fits and the summary, in chunks /speak accepts.
+        // The source line is not read. Hidden unless voice chat is on.
+        const CHUNK_CHARS = 380;
+        function readButton(book) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "tool read-card";
+          button.title = "Read this card aloud";
+          button.setAttribute("aria-label", `Read the card for ${book.title} aloud`);
+          const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          icon.classList.add("sprite");
+          icon.setAttribute("aria-hidden", "true");
+          window.drawSprite(icon, "speaker", 2);
+          button.append(icon);
+          button.hidden = !enabled;
+          button.addEventListener("click", () => {
+            const by = book.year === null ? `by ${book.author}` : `by ${book.author}, ${book.year}`;
+            const text = [`${book.title}, ${by}.`, book.reason, book.summary].filter(Boolean).join(" ");
+            quiet();
+            for (const chunk of chunks(text)) {
+              speak(chunk, true);
+            }
+          });
+          return button;
+        }
+
+        function chunks(text) {
+          const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+          const out = [];
+          let current = "";
+          for (const sentence of sentences) {
+            if (current && (current + sentence).length > CHUNK_CHARS) {
+              out.push(current.trim());
+              current = "";
+            }
+            current += sentence;
+          }
+          if (current.trim()) {
+            out.push(current.trim());
+          }
+          return out;
+        }
+
+        return { speak, quiet, readButton };
       })();
 
       startSearch();

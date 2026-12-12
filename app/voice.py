@@ -16,10 +16,15 @@ MODEL_ID = "eleven_flash_v2_5"
 Guide = Literal["wizard", "librarian"]
 
 # The wizard is "Old Wizard" from the ElevenLabs voice library. The librarian is
-# "BookFinder Librarian", a voice designed for this app. Both must be in the key owner's My Voices.
+# "BookFinder Librarian 2", a voice designed for this app. Both must be in the key owner's My Voices.
 VOICE_IDS: dict[Guide, str] = {
     "wizard": "JoYo65swyP8hH6fVMeTO",
-    "librarian": "zkju2aP0nAGVgFcAFEQD",
+    "librarian": "I4QqkXKz2um0EjR5ideY",
+}
+# ElevenLabs speaking speed, 0.7 to 1.2, where 1.0 is the voice's own pace. Both guides are a little brisker.
+SPEEDS: dict[Guide, float] = {
+    "wizard": 1.1,
+    "librarian": 1.1,
 }
 
 UrlOpen = Callable[..., Any]
@@ -29,16 +34,18 @@ class VoiceUnavailable(Exception):
     """No audio could be made. The page then stays silent."""
 
 
-def speech_body(text: str) -> dict[str, Any]:
+def speech_body(text: str, speed: float = 1.0) -> dict[str, Any]:
     """Return the JSON body for one reply. The key is not in the body."""
-    return {"text": text, "model_id": MODEL_ID}
+    return {"text": text, "model_id": MODEL_ID, "voice_settings": {"speed": speed}}
 
 
-def post_speech(text: str, voice_id: str, key: str, urlopen: UrlOpen = urllib.request.urlopen) -> bytes:
+def post_speech(
+    text: str, voice_id: str, key: str, speed: float = 1.0, urlopen: UrlOpen = urllib.request.urlopen
+) -> bytes:
     """POST one reply and return the MP3 bytes."""
     request = urllib.request.Request(
         SPEECH_URL.format(voice_id=voice_id),
-        data=json.dumps(speech_body(text)).encode(),
+        data=json.dumps(speech_body(text, speed)).encode(),
         headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
         method="POST",
     )
@@ -55,9 +62,11 @@ def post_speech(text: str, voice_id: str, key: str, urlopen: UrlOpen = urllib.re
 class ElevenLabsVoice:
     """The voice the guide speaks with. Off when ELEVENLABS_API_KEY is empty."""
 
-    def __init__(self, post: Callable[[str, str], bytes] | None = None, *, key: str | None = None) -> None:
+    def __init__(
+        self, post: Callable[[str, str, float], bytes] | None = None, *, key: str | None = None
+    ) -> None:
         self._key = os.environ.get("ELEVENLABS_API_KEY", "") if key is None else key
-        self._post = post or (lambda text, voice_id: post_speech(text, voice_id, self._key))
+        self._post = post or (lambda text, voice_id, speed: post_speech(text, voice_id, self._key, speed))
 
     def speak(self, reply: str, guide: Guide) -> bytes:
         """Return MP3 audio of the reply in the guide's voice, or raise VoiceUnavailable."""
@@ -65,7 +74,7 @@ class ElevenLabsVoice:
         if not self._key.strip() or not text:
             raise VoiceUnavailable
         try:
-            return self._post(text, VOICE_IDS[guide])
+            return self._post(text, VOICE_IDS[guide], SPEEDS[guide])
         except VoiceUnavailable:
             raise
         except (urllib.error.URLError, TimeoutError) as error:

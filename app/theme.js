@@ -86,6 +86,17 @@
       ....W....
       ..WWWWW..
     `,
+    stop: `
+      .........
+      .WWWWWWW.
+      .WfffffW.
+      .WfffffW.
+      .WfffffW.
+      .WfffffW.
+      .WfffffW.
+      .WWWWWWW.
+      .........
+    `,
     speaker: `
       ....f....
       ...ff.W..
@@ -375,6 +386,9 @@
       });
     });
   }
+
+  // The finder page draws sprites for buttons it makes later, such as read-aloud on a card.
+  window.drawSprite = drawSprite;
 
   // A library room drawn in pixels: bookcases on both sides, an arch of shelves in the
   // middle, a plank floor and a rug. A fixed seed keeps the same books on every visit.
