@@ -1312,7 +1312,8 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     assert "readBack(event.status);" in page
     assert 'const SEARCHING = "Searching for ";' in page
     assert page.index("sayHeard();") < page.index("const answer = await inquire();")
-    assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(text, false, bubble);' in page
+    assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(spoken, false, bubble);' in page
+    assert 'addBubble(answer.reply, "finder model", spokenReply(answer.reply, answer.books));' in page
     assert "voice.speak(guide().greeting, false, greeting);" in page
     assert page.count("startSearch(true)") == 2
     assert 'id="voice-skip"' not in page

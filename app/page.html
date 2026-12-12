@@ -967,14 +967,33 @@
       }
 
       // Whatever the guide says in the chat is also read aloud when voice chat is on.
-      function addBubble(text, classes) {
+      // Read aloud, each book title gets a short pause before it and quotes around it, so two books
+      // don't run together as one. The chat still shows the reply as written.
+      function spokenReply(reply, books) {
+        let spoken = reply;
+        for (const book of books) {
+          const title = book.title.trim();
+          const at = title ? spoken.toLowerCase().indexOf(title.toLowerCase()) : -1;
+          if (at < 0) {
+            continue;
+          }
+          const quoted = spoken[at - 1] === '"';
+          const start = quoted ? at - 1 : at;
+          const end = quoted ? at + title.length + 1 : at + title.length;
+          const name = spoken.slice(at, at + title.length);
+          spoken = `${spoken.slice(0, start)}... "${name}"${spoken.slice(end)}`;
+        }
+        return spoken;
+      }
+
+      function addBubble(text, classes, spoken = text) {
         const bubble = document.createElement("div");
         bubble.className = `bubble ${classes}`;
         bubble.textContent = text;
         thread.append(bubble);
         scrollToEnd();
         if (classes.split(" ").includes("finder")) {
-          voice.speak(text, false, bubble);
+          voice.speak(spoken, false, bubble);
         }
       }
 
@@ -1212,7 +1231,7 @@
           if (search !== state.search) {
             return;
           }
-          addBubble(answer.reply, "finder model");
+          addBubble(answer.reply, "finder model", spokenReply(answer.reply, answer.books));
           state.turns.push({ speaker: "finder", text: answer.reply });
           state.sessionId = answer.session_id;
           if (answer.books.length > 0) {
