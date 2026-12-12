@@ -4,6 +4,7 @@ import json
 import time
 from collections.abc import Callable, Iterator
 
+import psycopg
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -1261,3 +1262,18 @@ def test_the_description_box_has_a_regenerate_icon():
     assert "Stirring the cauldron" in page
     assert "regenerateButton.hidden = !book.open_library_description;" in page
     assert "brew" not in page.lower().replace("brewing", "")
+
+
+def test_a_database_failure_ends_the_progress_stream_with_an_error(use_model, library):
+    class BrokenStore(MemoryLibrary):
+        def begin_session(self, request: str) -> int:
+            raise psycopg.OperationalError("the database is down")
+
+    app.dependency_overrides[get_store] = lambda: BrokenStore()
+    use_model(answers({"reply": "Nothing yet.", "books": []}))
+    events = _progress_events({
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "a ship sinks"}],
+        "books": [],
+    })
+    assert events[-1] == {"error": "unavailable"}
