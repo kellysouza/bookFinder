@@ -1290,9 +1290,22 @@ def test_voice_chat_is_off_unless_switched_on():
     assert 'new URLSearchParams(window.location.search).get("voice")' in page
     assert 'asked === "on" || (asked !== "off" && read(ON_KEY) === "on")' in page
     assert "window.SpeechRecognition || window.webkitSpeechRecognition" in page
-    assert "voice.speak(answer.reply)" in page
     assert 'fetch("/speak"' in page
     assert "speechSynthesis" not in page
     credit = page[page.index('id="voice-credit"'):page.index("</p>", page.index('id="voice-credit"'))]
     assert "hidden" in credit
     assert "Guide voices by elevenlabs.io" in credit
+
+
+def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
+    page = html.unescape(client.get("/").text)
+    assert "Oh, excellent! Let me pull some books from the shelf for you." in page
+    assert "Oh, excellent! Let me conjure a few books for you." in page
+    aside = page[page.index("function aside(text)"):page.index("function sayHeard()")]
+    assert "state.turns" not in aside
+    assert "readBack(event.status);" in page
+    assert 'const SEARCHING = "Searching for ";' in page
+    assert page.index("sayHeard();") < page.index("const answer = await inquire();")
+    assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(text);' in page
+    assert "voice.speak(guide().greeting);" in page
+    assert page.count("startSearch(true)") == 2

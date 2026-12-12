@@ -707,6 +707,31 @@
           oneCard: "Might I suggest this wondrous selection",
           manyCards: "Might I suggest these wondrous selections",
           placeholder: "Speak to the wizard",
+          // Said as soon as the member sends, before the answer. The first line of a search fits its path.
+          heard: {
+            find: [
+              "Ah, a most curious clue! Let me gaze into the cauldron.",
+              "Splendid, seeker. The cauldron stirs already.",
+              "Hmm, I believe the archives hold such a tale. Let me look.",
+            ],
+            suggest: [
+              "Oh, excellent! Let me conjure a few books for you.",
+              "A fine taste, seeker. Let me see what the cauldron offers.",
+              "Splendid! Let me search the archives for you.",
+            ],
+            more: [
+              "Very well, seeker. Let me stir the cauldron.",
+              "Hmm, a fine question for the archives.",
+              "Let me consult the cauldron once more.",
+              "Ah, of course. The archives will know.",
+            ],
+          },
+          // Said once a turn, when the first search starts.
+          readBack: [
+            (phrase) => `I shall seek "${phrase}" in the archives...`,
+            (phrase) => `The cauldron stirs for "${phrase}"...`,
+            (phrase) => `The cauldron, show me "${phrase}"!`,
+          ],
           sparks: ["#e9fff0", "#9fd3bd", "#e8d48a", "#c9b8f5"],
           status: (text) => text,
         },
@@ -733,6 +758,29 @@
           oneCard: "I think you'll love this one",
           manyCards: "I think you'll love one of these",
           placeholder: "Ask the librarian",
+          heard: {
+            find: [
+              "Oh, that rings a bell! Let me check the card catalog, dear.",
+              "What a lovely clue. Let me check the stacks.",
+              "Hmm, I think I know the one. Let me find its shelf.",
+            ],
+            suggest: [
+              "Oh, excellent! Let me pull some books from the shelf for you.",
+              "Wonderful taste, dear. Let me look along the shelves.",
+              "Oh, I have just the thing. Let me fetch a few from the stacks.",
+            ],
+            more: [
+              "Good question, dear. Let me check the card catalog.",
+              "Let me see what the shelves have.",
+              "Ah, let me pull that card from the catalog.",
+              "Of course, dear. I'll look it up in the stacks.",
+            ],
+          },
+          readBack: [
+            (phrase) => `Let me check the catalog for "${phrase}"...`,
+            (phrase) => `Flipping through the cards for "${phrase}", dear...`,
+            (phrase) => `Now, "${phrase}"... which shelf was that on?`,
+          ],
           sparks: ["#fff6d8", "#f2e3a0", "#e3bd98", "#d6d2ca"],
           status: (text) =>
             text.replace("The cauldron reveals", "The stacks turn up").replace("Consulting the archives.", "Checking the catalog."),
@@ -759,6 +807,39 @@
       }
       let musing = 0;
 
+      // Picks a line from a list, never the same one twice in a row.
+      const lastPick = new Map();
+      function pick(lines) {
+        let index = Math.floor(Math.random() * lines.length);
+        if (lines.length > 1 && index === lastPick.get(lines)) {
+          index = (index + 1) % lines.length;
+        }
+        lastPick.set(lines, index);
+        return lines[index];
+      }
+
+      // A guide's aside: shown in the chat (and so spoken), but never sent to the finder.
+      function aside(text) {
+        addBubble(text, "finder");
+      }
+
+      function sayHeard() {
+        const heard = guide().heard;
+        aside(pick(memberLineCount() === 1 ? heard[state.path] : heard.more));
+      }
+
+      const SEARCHING = "Searching for ";
+      function readBack(status) {
+        if (state.readBack || !status.startsWith(SEARCHING)) {
+          return;
+        }
+        state.readBack = true;
+        const phrase = status.slice(SEARCHING.length).trim();
+        if (phrase !== "") {
+          aside(pick(guide().readBack)(phrase));
+        }
+      }
+
       // A response that arrives after New search belongs to the old search; `search` tells them apart.
       const state = {
         path: null,
@@ -769,6 +850,7 @@
         sessionId: null,
         selected: null,
         saved: false,
+        readBack: false,
       };
 
       function memberLineCount() {
@@ -857,12 +939,16 @@
         }
       }
 
+      // Whatever the guide says in the chat is also read aloud when voice chat is on.
       function addBubble(text, classes) {
         const bubble = document.createElement("div");
         bubble.className = `bubble ${classes}`;
         bubble.textContent = text;
         thread.append(bubble);
         scrollToEnd();
+        if (classes.split(" ").includes("finder")) {
+          voice.speak(text);
+        }
       }
 
       function scrollToEnd() {
@@ -981,7 +1067,9 @@
         textBox.focus();
       }
 
-      function startSearch() {
+      // `aloud` reads the greeting when the member started the search with a click, never on page load.
+      function startSearch(aloud) {
+        voice.quiet();
         state.path = null;
         state.turns = [];
         state.waiting = false;
@@ -998,6 +1086,9 @@
         fitTextBox();
         thread.replaceChildren(opening.content.cloneNode(true));
         thread.querySelector(".bubble").textContent = guide().greeting;
+        if (aloud === true) {
+          voice.speak(guide().greeting);
+        }
         thread.querySelector('[data-path="suggest"]').textContent = guide().suggestChoice;
         const choices = thread.querySelector(".choices");
         for (const button of choices.querySelectorAll(".choice")) {
@@ -1045,6 +1136,7 @@
             const event = JSON.parse(line);
             if (event.status) {
               showWorking(event.status);
+              readBack(event.status);
             }
             if (event.error) {
               throw new Error("The book finder model is unavailable.");
@@ -1071,7 +1163,10 @@
         textBox.value = "";
         fitTextBox();
         state.waiting = true;
+        state.readBack = false;
         updateBar();
+        voice.quiet();
+        sayHeard();
         showWorking(guide().thinking);
         try {
           const answer = await inquire();
@@ -1079,7 +1174,6 @@
             return;
           }
           addBubble(answer.reply, "finder model");
-          voice.speak(answer.reply);
           state.turns.push({ speaker: "finder", text: answer.reply });
           state.sessionId = answer.session_id;
           if (answer.books.length > 0) {
@@ -1229,7 +1323,7 @@
         }
       });
 
-      document.querySelector("#new-search").addEventListener("click", startSearch);
+      document.querySelector("#new-search").addEventListener("click", () => startSearch(true));
 
       // The front screen is a fork in a lawn path. The bookshop leads to the wizard, the library to the librarian.
       // Within one browser tab, coming back from the shelf returns to the chosen guide, not the path.
@@ -1258,7 +1352,7 @@
           window.setGuide(place.dataset.guide);
           remember(true);
           screen.classList.remove("at-crossroads");
-          startSearch();
+          startSearch(true);
           textBox.blur();
         });
       }
@@ -1320,32 +1414,35 @@
           muteButton.setAttribute("aria-label", label);
         }
 
-        // Only the reply text is sent, once per reply. A newer reply or New search wins.
-        async function speak(text) {
+        // Each line is fetched at once and played in order, so a short aside never cuts off the reply.
+        // quiet() drops everything queued: a new message, New search, or Change guide.
+        let line = Promise.resolve();
+        function speak(text) {
           if (!enabled || muted) {
             return;
           }
-          quiet();
           const turn = spoken;
-          try {
-            const response = await fetch("/speak", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard" }),
-            });
-            if (!response.ok || turn !== spoken) {
-              return;
-            }
-            const audio = await response.blob();
-            if (turn !== spoken) {
+          const audio = fetch("/speak", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard" }),
+          })
+            .then((response) => (response.ok ? response.blob() : null))
+            .catch(() => null);
+          line = line.then(async () => {
+            const clip = await audio;
+            if (clip === null || turn !== spoken) {
               return;
             }
             URL.revokeObjectURL(player.src);
-            player.src = URL.createObjectURL(audio);
-            await player.play();
-          } catch {
-            // No voice this time; the reply is still on the page.
-          }
+            player.src = URL.createObjectURL(clip);
+            await new Promise((done) => {
+              player.onended = done;
+              player.onpause = done;
+              player.onerror = done;
+              player.play().catch(done);
+            });
+          });
         }
 
         // Stop keeps what was heard; a sent message or a new search drops it.
@@ -1410,15 +1507,14 @@
             micButton.hidden = false;
             micButton.addEventListener("click", listen);
           }
+          // New search quiets the guide itself, then reads the new greeting.
+          document.querySelector("#guide-toggle").addEventListener("click", quiet);
           for (const button of document.querySelectorAll("#new-search, #guide-toggle")) {
-            button.addEventListener("click", () => {
-              quiet();
-              stopListening(true);
-            });
+            button.addEventListener("click", () => stopListening(true));
           }
           bar.addEventListener("submit", () => stopListening(true));
         }
-        return { speak };
+        return { speak, quiet };
       })();
 
       startSearch();
