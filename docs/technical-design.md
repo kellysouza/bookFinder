@@ -1,0 +1,66 @@
+# Book finder: technical design
+
+This is the design of the app as it runs now. `docs/proposal.md` is the spec and wins when the two disagree. `AGENTS.md` has the module layout, commands, and deployment rules. The first version of this file, from November 28, is `docs/technical-design-v1.md`.
+
+## What the member does
+
+A book club member finds a book they half remember, or gets ideas for a kind of book, and adds one to the club's shelf. The live app is https://bookfinder-69962332758.us-central1.run.app/.
+
+- **`/`, the guide.** The front screen is a path that forks to the Magic Bookshop (the wizard) or the Library (the librarian). The member chooses find (one book in mind) or suggest (ideas), then sends clues one line at a time. Status lines in the guide's voice show while a search runs. Up to three cards show above the box. Each card has title, author, a summary, a source line, and a "Found via" link when a web page led to it. Choosing a card opens the Add to shelf form, with the description prefilled from the summary and a regenerate icon when Open Library has a usable description.
+- **`/saved`, the shelf.** One shared list for every visitor, since there are no logins. It is a sideways-scrolling bookcase with gem sort buttons, Search the shelf, Clear and see all, and Delete with a confirm step.
+
+The look is a pixel game, dark by default, with a light theme switch. The guide changes only the wording of fixed lines and the reply's voice, never the books, facts, or limits.
+
+## Design
+
+```mermaid
+flowchart LR
+  browser[Browser] --> routes[FastAPI routes]
+  routes --> finder[Finder]
+  finder --> agent[Pydantic AI agent]
+  agent --> web[Tavily web search]
+  agent --> ol[Open Library]
+  finder --> summary[Summary call]
+  finder --> store[Postgres store]
+  routes --> store
+  store --> embed[Embeddings]
+  routes -. traces .-> logfire[Logfire]
+```
+
+| Piece | Module | Job |
+| --- | --- | --- |
+| Routes and pages | `app/main.py`, `app/page.html`, `app/saved.html` | Pages and JSON routes only. No business rules. |
+| Agent | `app/agent.py` | One agent for find and suggest, with two tools: search Open Library and search the web. Default model `claude-haiku-5.5` through the course gateway, with prompt caching on the Claude route. At most 5 tool calls a turn (`SEARCH_STEP_LIMIT`). |
+| Finder | `app/finder.py` | Runs the agent, keeps only Open Library records from this turn that the model kept (at most three), writes summaries, stores the search, and streams status lines. Before each turn it searches the shelf by meaning so the model can say a book is already on it. |
+| Rules | `app/rules/` | Plain Python: save rules, cleaning the model's books, conversation limits, which record may be a card and its link, shelf search cutoffs, web pages, status lines, and series order. |
+| Summary | `app/summary.py` | One call per card. A usable Open Library description (at least 40 characters, mostly basic Latin letters) is rewritten in the model's words; otherwise the model may use what it knows. No endings, twists, or culprits. A failure leaves the summary empty and keeps the card. |
+| Store | `app/library.py`, `db/queries.py` | Postgres in production, an in-memory store in tests. |
+| Embeddings | `app/embeddings.py` | `text-embedding-3-small`, 1536 dimensions, stored in pgvector. |
+| Clients | `app/openlibrary.py`, `app/websearch.py` | Open Library (no key) and Tavily basic search (`TAVILY_API_KEY`). |
+| Tracing | `app/telemetry.py` | Logfire span per member line, with each tool call, its reason, what came back, and each dropped book. |
+
+### Routes
+
+- `POST /inquire` returns a reply and up to three cards. `POST /inquire/progress` does the same and streams status lines as NDJSON first.
+- `POST /summary/new` writes a new summary from the Open Library description only, with no web search. It returns 422 without a usable description.
+- `GET`, `POST /nominations`, `DELETE /nominations/{id}`, and `POST /nominations/search` list, add, delete, and search the shelf. The UI says "shelf"; the database and API keep "nominations" for the later tie-in to the club's voting app.
+
+### Cards and the source line
+
+A card is an Open Library record returned this turn that the model kept. Each card ends with "Title and author from the Open Library record", linked to the work page when there is a work key, then where the summary came from: "Summary rewritten from the Open Library description." or "Summary written by AI, with no source to check it against." A "Found via" link names a web page from this turn that names the book.
+
+### Shelf search
+
+A search of three or more letters first matches part of a title or author name. Then it adds books close in meaning, up to five in all. The best meaning match needs a cosine similarity of 0.34. Any other book needs 0.38, or must be within 0.04 of the best match, and is not shown when more than 0.25 below it. A title or author match does not set the best score.
+
+### Records
+
+Session, search (one tool call and how it ended), work, author, authorship, offering (this session showed this book), nomination (created only on save; one per session), meeting, and passage (a stored description and its embedding: `open_library`, `member_saved`, or `member_typed`). A save is rejected, with nothing written, for a blank description, a missing title or author, a closed meeting, or a second nomination in the session.
+
+## Deployment
+
+A merge to `main` triggers a Cloud Build that deploys the `bookfinder` Cloud Run service in `us-central1`. GitHub Actions only runs ruff, mypy, and pytest. Secrets (`DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, `TAVILY_API_KEY`) come from Secret Manager. The database is Neon Postgres with pgvector, and the app connects as the restricted `bookfinder_app` role from `db/app_role.sql`. `[skip ci]` in a commit message skips both the checks and the deploy.
+
+## Evaluations and known gaps
+
+The Pydantic Evals set, its results on Haiku and Gemini, and the known gaps from the December 12 code review are in `docs/EVALUATIONS.md` under "Limitations and future work".
