@@ -1296,3 +1296,14 @@ def test_voice_chat_is_off_unless_switched_on():
     credit = page[page.index('id="voice-credit"'):page.index("</p>", page.index('id="voice-credit"'))]
     assert "hidden" in credit
     assert "Guide voices by elevenlabs.io" in credit
+
+
+def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
+    page = html.unescape(client.get("/").text)
+    assert "Oh, excellent! Let me pull some books from the shelf for you." in page
+    assert "Oh, excellent! Let me conjure a few books for you." in page
+    aside = page[page.index("function aside(text)"):page.index("function sayHeard()")]
+    assert "state.turns" not in aside
+    assert "readBack(event.status);" in page
+    assert 'const SEARCHING = "Searching for ";' in page
+    assert page.index("sayHeard();") < page.index("const answer = await inquire();")

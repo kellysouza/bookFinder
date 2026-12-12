@@ -54,6 +54,10 @@ A card is an Open Library record returned this turn that the model kept. Each ca
 
 A search of three or more letters first matches part of a title or author name. Then it adds books close in meaning, up to five in all. The best meaning match needs a cosine similarity of 0.34. Any other book needs 0.38, or must be within 0.04 of the best match, and is not shown when more than 0.25 below it. A title or author match does not set the best score.
 
+### Guide asides
+
+While a reply is on its way, the guide says short fixed lines in its own voice, shown in the chat and spoken when voice chat is on: one right after the member sends (the first line of a search fits the path, later lines are general), and, on a turn that searches, one that reads back the first search phrase from the progress stream. The wizard talks of the cauldron and the archives, the librarian of the card catalog, the shelves and the stacks. A line is never the same twice in a row. The asides are not sent to the finder, so the agent prompt and the evaluations are unchanged.
+
 ### Voice chat
 
 Off unless the page is opened with `?voice=on`, which the browser then remembers; `?voice=off` turns it off. When on, a microphone button beside Send fills the message box from speech (the browser's speech recognition; the member still presses Send, and Chrome sends the audio to Google to transcribe). The guide reads its reply aloud through `POST /speak`, which calls ElevenLabs (Flash v2.5 model) with the library voice "Old Wizard" for the wizard and "BookFinder Librarian", a voice designed for this app, for the librarian (both in the account's My Voices). Only the reply is read, never the cards, once per reply, and at most 400 characters, ending at a full sentence. Without `ELEVENLABS_API_KEY`, or on any ElevenLabs error, `/speak` returns 503 and the page stays silent. A speaker button in the header mutes it, and "Guide voices by elevenlabs.io" shows under the message box, as the free plan requires. Browsers without speech recognition, such as Firefox, get no microphone. The agent prompt and evaluations are unchanged.
