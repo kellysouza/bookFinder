@@ -818,14 +818,23 @@
         return lines[index];
       }
 
-      // A guide's aside: shown in the chat (and so spoken), but never sent to the finder.
+      // A guide's aside: shown in the chat, but never sent to the finder. While the member waits,
+      // only one aside after the acknowledgement is spoken (read-back or musing, whichever comes first).
       function aside(text) {
-        addBubble(text, "finder");
+        addBubble(text, "finder", state.spokenWhileWaiting);
+        state.spokenWhileWaiting = true;
+      }
+
+      function sayWhileWaiting(text) {
+        if (!state.spokenWhileWaiting) {
+          state.spokenWhileWaiting = true;
+          voice.speak(text);
+        }
       }
 
       function sayHeard() {
         const heard = guide().heard;
-        aside(pick(memberLineCount() === 1 ? heard[state.path] : heard.more));
+        addBubble(pick(memberLineCount() === 1 ? heard[state.path] : heard.more), "finder");
       }
 
       const SEARCHING = "Searching for ";
@@ -852,6 +861,7 @@
         saved: false,
         readBack: false,
         mused: false,
+        spokenWhileWaiting: false,
       };
 
       function memberLineCount() {
@@ -891,7 +901,7 @@
           // The first musing of a turn is read aloud too; the rest only show in the speech bubble.
           if (state.waiting && !state.mused) {
             state.mused = true;
-            voice.speak(line);
+            sayWhileWaiting(line);
           }
         }, MUSING_MS);
       }
@@ -947,13 +957,13 @@
       }
 
       // Whatever the guide says in the chat is also read aloud when voice chat is on.
-      function addBubble(text, classes) {
+      function addBubble(text, classes, silent = false) {
         const bubble = document.createElement("div");
         bubble.className = `bubble ${classes}`;
         bubble.textContent = text;
         thread.append(bubble);
         scrollToEnd();
-        if (classes.split(" ").includes("finder")) {
+        if (!silent && classes.split(" ").includes("finder")) {
           voice.speak(text);
         }
       }
@@ -1175,6 +1185,7 @@
         updateBar();
         voice.quiet();
         sayHeard();
+        state.spokenWhileWaiting = false;
         showWorking(guide().thinking);
         try {
           const answer = await inquire();

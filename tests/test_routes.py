@@ -1303,10 +1303,11 @@ def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     assert "Oh, excellent! Let me conjure a few books for you." in page
     aside = page[page.index("function aside(text)"):page.index("function sayHeard()")]
     assert "state.turns" not in aside
+    assert "if (!state.spokenWhileWaiting) {" in aside
     assert "readBack(event.status);" in page
     assert 'const SEARCHING = "Searching for ";' in page
     assert page.index("sayHeard();") < page.index("const answer = await inquire();")
     assert "if (state.waiting && !state.mused) {" in page
-    assert 'if (classes.split(" ").includes("finder")) {\n          voice.speak(text);' in page
+    assert 'if (!silent && classes.split(" ").includes("finder")) {\n          voice.speak(text);' in page
     assert "voice.speak(guide().greeting);" in page
     assert page.count("startSearch(true)") == 2
