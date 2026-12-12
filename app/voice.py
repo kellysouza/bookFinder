@@ -15,9 +15,10 @@ MODEL_ID = "eleven_flash_v2_5"
 
 Guide = Literal["wizard", "librarian"]
 
-# ElevenLabs default voices: George (warm British storyteller) and Lily (warm British narrator).
+# The wizard is "Old Wizard" from the ElevenLabs voice library; it must be in the key owner's
+# My Voices. The librarian is Lily, a default voice (warm British narrator).
 VOICE_IDS: dict[Guide, str] = {
-    "wizard": "JBFqnCBsd6RMkjVDRZzb",
+    "wizard": "JoYo65swyP8hH6fVMeTO",
     "librarian": "pFZP5JQG7iQjIQuC4Bku",
 }
 
