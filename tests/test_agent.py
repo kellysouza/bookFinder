@@ -746,3 +746,41 @@ async def test_the_tool_steps_are_logged_when_the_search_limit_stops_the_run(mon
     )
     assert logged.count("MODEL ASKED : {tool} {detail}") >= 2
     assert "HARNESS RAN : {tool} -> {detail}" in logged
+
+
+def _martian_turn(match: bool) -> FunctionModel:
+    """Name The Martian after one search, and answer a title match call with match or no match."""
+    output = {
+        "reply": "That's The Martian.",
+        "books": [{"title": "The Martian", "author": "Andy Weir", "year": 2011, "reason": "Stranded on Mars."}],
+    }
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        tool = info.output_tools[0]
+        if "match" in tool.parameters_json_schema.get("properties", {}):
+            return ModelResponse(parts=[ToolCallPart(tool.name, {"match": match})])
+        for message in messages:
+            if any(getattr(part, "part_kind", "") == "tool-return" for part in message.parts):
+                return ModelResponse(parts=[ToolCallPart(tool.name, output)])
+        return ModelResponse(parts=[ToolCallPart("search_open_library", {"title": "The Martian"})])
+
+    return FunctionModel(respond)
+
+
+def _chronicles() -> CatalogHit:
+    return CatalogHit("The Martian Chronicles", "Andy Weir", None, (), None, None, None)
+
+
+async def test_by_default_the_rule_keeps_a_longer_title(monkeypatch):
+    monkeypatch.delenv("TITLE_MATCH", raising=False)
+    deps, _store = _deps(_Catalog([_chronicles()]))
+    result = await run_harness(request_with(member("stranded on mars")), _martian_turn(False), deps)
+    assert [book.title for book in result.books] == ["The Martian"]
+
+
+async def test_with_title_match_model_the_model_no_match_drops_the_book(monkeypatch):
+    monkeypatch.setenv("TITLE_MATCH", "model")
+    deps, _store = _deps(_Catalog([_chronicles()]))
+    result = await run_harness(request_with(member("stranded on mars")), _martian_turn(False), deps)
+    assert result.books == []
+    assert deps.title_matches == {("The Martian", "The Martian Chronicles"): False}

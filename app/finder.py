@@ -26,6 +26,7 @@ from app.rules.catalog import (
     reply_for_cards,
     reply_without_cards,
     summary_source_name,
+    title_match_mode,
     unbacked_card_claim,
     web_page_site,
     web_page_url,
@@ -35,6 +36,7 @@ from app.rules.conversation import MAX_BOOKS
 from app.rules.progress import found_options
 from app.rules.web import SearchHit
 from app.summary import SummarySource, write_summary
+from app.title_match import model_pairs
 
 Summarize = Callable[[str, str, str, str | None, Model], Awaitable[tuple[str, SummarySource]]]
 Progress = Callable[[str], Awaitable[None]]
@@ -145,6 +147,18 @@ def _book_for(hit: CatalogHit, books: list[BookOption]) -> BookOption:
     return BookOption(title=hit.title, author=hit.author, year=hit.year, reason="")
 
 
+async def _matched(
+    books: list[BookOption], deps: SearchDeps, model: Model
+) -> list[tuple[BookOption, CatalogHit]]:
+    """Return each kept hit with the model book it came from.
+
+    The rule decides unless TITLE_MATCH=model, which lets the model say whether each title names the record.
+    """
+    if title_match_mode() == "model":
+        return await model_pairs(books, deps.hits, model, deps.title_matches)
+    return [(_book_for(hit, books), hit) for hit in kept_hits(books, deps.hits)]
+
+
 async def _summarize(
     kept: list[tuple[BookOption, CatalogRecord]],
     member_text: str,
@@ -189,7 +203,8 @@ async def prepare(
     usable = drop_unusable_books(found.books)
     books = drop_books_already_shown(usable, request.books)
     _log_cleaned(found.books, usable, books)
-    chosen = kept_hits(books, deps.hits)
+    matched = await _matched(books, deps, model)
+    chosen = [hit for _book, hit in matched]
     if not chosen:
         ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
         reply = reply_without_cards(found.reply, off_the_shelf([book.title for book in books], deps.shelf_titles), ask)
@@ -201,7 +216,7 @@ async def prepare(
     records = await asyncio.gather(*[
         asyncio.to_thread(_described, catalog, hit) for hit in chosen
     ])
-    paired = [(_book_for(hit, books), record) for hit, record in zip(chosen, records, strict=True)]
+    paired = [(book, record) for (book, _hit), record in zip(matched, records, strict=True)]
     shown = await _summarize(paired, member_text, model, summarize)
     logfire.info("Cards shown: {titles}", titles=" | ".join(book.title for book in shown))
     reply = reply_for_cards(

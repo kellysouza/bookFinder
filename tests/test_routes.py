@@ -1261,3 +1261,35 @@ def test_the_description_box_has_a_regenerate_icon():
     assert "Stirring the cauldron" in page
     assert "regenerateButton.hidden = !book.open_library_description;" in page
     assert "brew" not in page.lower().replace("brewing", "")
+
+
+def test_with_title_match_model_a_card_the_model_matched_keeps_its_reason(use_model, monkeypatch):
+    monkeypatch.setenv("TITLE_MATCH", "model")
+
+    class LongTitle(ConfirmingCatalog):
+        def search_fields(self, *, title=None, author=None, subject=None):
+            return [CatalogHit("Dead Wake: The Last Crossing of the Lusitania", "Erik Larson", 2015, (), 430, None, None)]
+
+    finder_turn = answers({
+        "reply": "That's Dead Wake.",
+        "books": [{"title": "Dead Wake", "author": "Erik Larson", "year": 2015, "reason": "A ship sinks."}],
+    })
+    asked: list[str] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        tool = info.output_tools[0]
+        if "match" in tool.parameters_json_schema.get("properties", {}):
+            asked.append(tool.name)
+            return ModelResponse(parts=[ToolCallPart(tool.name, {"match": True})])
+        assert finder_turn.function is not None
+        return finder_turn.function(messages, info)
+
+    app.dependency_overrides[get_catalog] = lambda: LongTitle()
+    use_model(FunctionModel(respond))
+    body = client.post("/inquire", json={
+        "path": "find",
+        "turns": [{"speaker": "member", "text": "a ship sinks"}],
+    }).json()
+    assert [book["title"] for book in body["books"]] == ["Dead Wake: The Last Crossing of the Lusitania"]
+    assert body["books"][0]["reason"] == "A ship sinks."
+    assert asked

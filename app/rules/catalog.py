@@ -1,5 +1,6 @@
 """Which Open Library records may be shown, their links, and where a summary comes from."""
 
+import os
 import re
 import unicodedata
 from collections.abc import Sequence
@@ -25,6 +26,15 @@ SUGGEST_ASK_FOR_MORE = (
 KEPT_NOTE = "Here are a few that might fit."
 MIN_NAMED_TITLE_CHARS = 8
 """A shorter title, such as "It", is too common a phrase to count as naming the book."""
+
+
+def title_match_mode() -> str:
+    """Return who decides whether the model's title names an Open Library record: "rule" or "model".
+
+    `TITLE_MATCH=model` lets the model declare match or no match. Anything else, or no value,
+    keeps the rule in `names_hit`.
+    """
+    return "model" if os.environ.get("TITLE_MATCH", "").strip().lower() == "model" else "rule"
 
 
 @dataclass(frozen=True)
@@ -138,6 +148,21 @@ def kept_hits(books: Sequence[NamedBook], hits: Sequence[CatalogHit]) -> list[Ca
 def names_hit(title: str, author: str, hit: CatalogHit) -> bool:
     """Return whether this title and author name the hit, allowing an added subtitle or middle initial."""
     return _authors_match(author, hit.author) and _titles_match(title, hit.title)
+
+
+def rule_titles_match(title: str, record_title: str) -> bool:
+    """Return the rule's answer for two titles, used when the model's answer is not available."""
+    return _titles_match(title, record_title)
+
+
+def same_titles(title: str, record_title: str) -> bool:
+    """Return whether two titles are the same aside from case and spacing."""
+    return _collapsed(title) == _collapsed(record_title)
+
+
+def authors_match(author: str, record_author: str) -> bool:
+    """Return whether the model's author names the record's author."""
+    return _authors_match(author, record_author)
 
 
 def same_book(title: str, author: str, other_title: str, other_author: str) -> bool:
