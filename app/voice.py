@@ -15,10 +15,11 @@ MODEL_ID = "eleven_flash_v2_5"
 
 Guide = Literal["wizard", "librarian"]
 
-# ElevenLabs default voices: George (warm British storyteller) and Lily (warm British narrator).
+# The wizard is "Old Wizard" from the ElevenLabs voice library. The librarian is
+# "BookFinder Librarian", a voice designed for this app. Both must be in the key owner's My Voices.
 VOICE_IDS: dict[Guide, str] = {
-    "wizard": "JBFqnCBsd6RMkjVDRZzb",
-    "librarian": "pFZP5JQG7iQjIQuC4Bku",
+    "wizard": "JoYo65swyP8hH6fVMeTO",
+    "librarian": "zkju2aP0nAGVgFcAFEQD",
 }
 
 UrlOpen = Callable[..., Any]
