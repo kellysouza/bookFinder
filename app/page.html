@@ -1384,7 +1384,8 @@
       // Voice chat: a microphone fills the message box (the browser's speech recognition), and the
       // guide reads its reply aloud in its own ElevenLabs voice from /speak. Any failure stays silent.
       // Off unless the page is opened with ?voice=on, which this browser then remembers;
-      // ?voice=off turns it off again.
+      // ?voice=off turns it off again. ?voice=test is on too, but asks for the cheaper fast model,
+      // for practice runs; ?voice=on gives each guide its full voice for the demo.
       const voice = (() => {
         const ON_KEY = "bookfinder-voice";
         const MUTE_KEY = "bookfinder-voice-muted";
@@ -1407,10 +1408,12 @@
           }
         };
         const asked = new URLSearchParams(window.location.search).get("voice");
-        if (asked === "on" || asked === "off") {
-          write(ON_KEY, asked === "on" ? "on" : null);
+        if (asked === "on" || asked === "test" || asked === "off") {
+          write(ON_KEY, asked === "off" ? null : asked);
         }
-        const enabled = asked === "on" || (asked !== "off" && read(ON_KEY) === "on");
+        const mode = asked === "on" || asked === "test" || asked === "off" ? asked : read(ON_KEY);
+        const enabled = mode === "on" || mode === "test";
+        const fast = mode === "test";
         const player = new Audio();
         let spoken = 0;
         const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -1455,7 +1458,7 @@
           const audio = fetch("/speak", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard" }),
+            body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard", fast }),
           })
             .then((response) => (response.ok ? response.blob() : null))
             .catch(() => null);

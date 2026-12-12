@@ -29,6 +29,8 @@ SPEEDS: dict[Guide, float] = {
     "wizard": 1.1,
     "librarian": 1.0,
 }
+# The cheaper model, for every guide in a practice run.
+FAST_MODEL_ID = "eleven_flash_v2_5"
 # Only these models read a cue in square brackets as direction instead of saying it.
 CUED_MODELS = {"eleven_v3"}
 
@@ -80,12 +82,15 @@ class ElevenLabsVoice:
             lambda text, voice_id, model_id, speed: post_speech(text, voice_id, model_id, self._key, speed)
         )
 
-    def speak(self, reply: str, guide: Guide) -> bytes:
-        """Return MP3 audio of the reply in the guide's voice, or raise VoiceUnavailable."""
+    def speak(self, reply: str, guide: Guide, *, fast: bool = False) -> bytes:
+        """Return MP3 audio of the reply in the guide's voice, or raise VoiceUnavailable.
+
+        With fast, the guide's voice uses the cheaper fast model, for practice runs.
+        """
         text = spoken_text(reply)
         if not self._key.strip() or not text:
             raise VoiceUnavailable
-        model_id = MODEL_IDS[guide]
+        model_id = FAST_MODEL_ID if fast else MODEL_IDS[guide]
         if model_id in CUED_MODELS:
             text = acted_text(text)
         try:
