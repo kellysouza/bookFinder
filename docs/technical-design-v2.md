@@ -1,6 +1,6 @@
-# Book finder: technical design
+# Book finder: technical design (v2)
 
-This is the design of the app as it runs now. `docs/proposal.md` is the spec and wins when the two disagree. `AGENTS.md` has the module layout, commands, and deployment rules. The first version of this file, from November 28, is `docs/technical-design-v1.md`.
+This is the design of the app as it runs now. `docs/proposal.md` is the spec and wins when the two disagree. `AGENTS.md` has the module layout, commands, and deployment rules. The first version, from November 28, is `docs/technical-design-v1.md`.
 
 ## What the member does
 

@@ -1,6 +1,6 @@
 # Book finder: technical design and project plan
 
-> **v1 (Nov 28), superseded** by `docs/technical-design.md` and `docs/proposal.md`. Kept for history. Its cutoffs, plan, and "Not done" list are out of date.
+> **v1 (Nov 28), superseded** by `docs/technical-design-v2.md` and `docs/proposal.md`. Kept for history. Its cutoffs, plan, and "Not done" list are out of date.
 
 This is the design of the app as it works now, what is finished, and the work still left for the Module 12 final. `docs/proposal.md` is the product spec. This file records the design and the remaining plan. If the two disagree, the proposal wins until that section is changed.
 
