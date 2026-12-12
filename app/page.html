@@ -804,9 +804,10 @@
           },
           readBack: [
             // No "let me..." here: the acknowledgement just before already says what she is doing.
+            // Each opens with her own words, never the raw search phrase.
             (phrase) => `Ooh, "${phrase}"! I know just the section!`,
-            (phrase) => `"${phrase}"! Oh, how exciting!`,
-            (phrase) => `"${phrase}"! Ooh, I have a card for that!`,
+            (phrase) => `Oh, how exciting! "${phrase}"!`,
+            (phrase) => `Ooh, "${phrase}"! I have a card for that!`,
           ],
           sparks: ["#fff6d8", "#f2e3a0", "#e3bd98", "#d6d2ca"],
           status: (text) =>
