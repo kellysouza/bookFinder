@@ -1,5 +1,6 @@
 """FastAPI routes and the page. No business rules here."""
 
+import functools
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from pathlib import Path
@@ -114,8 +115,9 @@ def get_search() -> TavilySearch:
     return TavilySearch()
 
 
+@functools.cache
 def get_voice() -> ElevenLabsVoice:
-    """Return the voice that reads the guide's replies aloud."""
+    """Return the voice that reads the guide's replies aloud: one for the process, so its cache of lines lasts."""
     return ElevenLabsVoice()
 
 

@@ -1290,7 +1290,11 @@ def test_voice_chat_is_off_unless_switched_on():
     assert 'new URLSearchParams(window.location.search).get("voice")' in page
     assert 'const enabled = mode === "on" || mode === "test";' in page
     assert 'const fast = mode === "test";' in page
-    assert 'guide: document.documentElement.dataset.guide || "wizard", fast }' in page
+    assert "body: JSON.stringify({ text, guide: name, fast })" in page
+    assert "voice.prefetch(lines.greeting, name);" in page
+    assert "const clips = new Map();" in page
+    assert "prefetchLines(Object.values(guide().followUps));" in page
+    assert "prefetchLines(guide().heard[state.path]);" in page
     assert "window.SpeechRecognition || window.webkitSpeechRecognition" in page
     assert 'fetch("/speak"' in page
     assert "speechSynthesis" not in page

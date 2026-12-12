@@ -1076,6 +1076,7 @@
 
       function choose(button, choices) {
         state.path = button.dataset.path;
+        prefetchLines(guide().heard[state.path]);
         for (const choice of choices.querySelectorAll(".choice")) {
           choice.disabled = true;
           choice.classList.add(choice === button ? "picked" : "faded");
@@ -1086,8 +1087,17 @@
       }
 
       // `aloud` reads the greeting when the member started the search with a click, never on page load.
+      // The guide's next fixed lines are fetched ahead, so they play without a pause.
+      function prefetchLines(lines) {
+        const name = document.documentElement.dataset.guide || "wizard";
+        for (const line of lines) {
+          voice.prefetch(line, name);
+        }
+      }
+
       function startSearch(aloud) {
         voice.quiet();
+        prefetchLines(Object.values(guide().followUps));
         state.path = null;
         state.turns = [];
         state.waiting = false;
@@ -1444,6 +1454,36 @@
           muteButton.setAttribute("aria-label", label);
         }
 
+        // The guides' fixed lines repeat, so each clip is kept for this page and a repeat plays at once.
+        // A failed fetch is not kept, so the next try asks again.
+        const clips = new Map();
+        function clip(text, name) {
+          const key = `${name}|${fast}|${text}`;
+          if (!clips.has(key)) {
+            const audio = fetch("/speak", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text, guide: name, fast }),
+            })
+              .then((response) => (response.ok ? response.blob() : null))
+              .catch(() => null);
+            clips.set(key, audio);
+            audio.then((blob) => {
+              if (blob === null) {
+                clips.delete(key);
+              }
+            });
+          }
+          return clips.get(key);
+        }
+
+        // Fetches a line before it is needed, so it plays the moment the guide says it.
+        function prefetch(text, name) {
+          if (enabled && !muted) {
+            clip(text, name);
+          }
+        }
+
         // Each line is fetched at once and played in order, so a short aside never cuts off the reply.
         // quiet() drops everything queued: a new message, New search, or Change guide.
         let line = Promise.resolve();
@@ -1455,13 +1495,7 @@
           const turn = spoken;
           pending += 1;
           showSkip();
-          const audio = fetch("/speak", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard", fast }),
-          })
-            .then((response) => (response.ok ? response.blob() : null))
-            .catch(() => null);
+          const audio = clip(text, document.documentElement.dataset.guide || "wizard");
           line = line.then(async () => {
             const clip = await audio;
             if (turn !== spoken) {
@@ -1605,9 +1639,13 @@
           return out;
         }
 
-        return { speak, quiet, readButton };
+        return { speak, quiet, readButton, prefetch };
       })();
 
+      // Both greetings are ready before a guide is picked, so the first line plays at once.
+      for (const [name, lines] of Object.entries(GUIDES)) {
+        voice.prefetch(lines.greeting, name);
+      }
       startSearch();
     </script>
     <button id="theme-toggle" class="tool corner" type="button">

@@ -71,6 +71,11 @@ def post_speech(
     return audio
 
 
+# How many spoken lines one process keeps. The guides' fixed lines repeat, so after the first
+# visit they come back at once and cost no credits.
+CACHED_LINES = 200
+
+
 class ElevenLabsVoice:
     """The voice the guide speaks with. Off when ELEVENLABS_API_KEY is empty."""
 
@@ -81,6 +86,7 @@ class ElevenLabsVoice:
         self._post = post or (
             lambda text, voice_id, model_id, speed: post_speech(text, voice_id, model_id, self._key, speed)
         )
+        self._lines: dict[tuple[str, str, str, float], bytes] = {}
 
     def speak(self, reply: str, guide: Guide, *, fast: bool = False) -> bytes:
         """Return MP3 audio of the reply in the guide's voice, or raise VoiceUnavailable.
@@ -93,9 +99,16 @@ class ElevenLabsVoice:
         model_id = FAST_MODEL_ID if fast else MODEL_IDS[guide]
         if model_id in CUED_MODELS:
             text = acted_text(text)
+        line = (text, VOICE_IDS[guide], model_id, SPEEDS[guide])
+        if line in self._lines:
+            return self._lines[line]
         try:
-            return self._post(text, VOICE_IDS[guide], model_id, SPEEDS[guide])
+            audio = self._post(*line)
         except VoiceUnavailable:
             raise
         except (urllib.error.URLError, TimeoutError) as error:
             raise VoiceUnavailable from error
+        if len(self._lines) >= CACHED_LINES:
+            del self._lines[next(iter(self._lines))]
+        self._lines[line] = audio
+        return audio
