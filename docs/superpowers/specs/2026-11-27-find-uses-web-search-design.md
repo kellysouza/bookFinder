@@ -1,5 +1,7 @@
 # Find uses the same web search
 
+> **Superseded on web search.** This design searched the web on every member line. `docs/proposal.md` now decides it: the model chooses which tool to call, and the web search is for a thin clue. Follow the proposal, and do not restore a web search on every line.
+
 ## Intent
 
 A member who has one book in mind can describe it from memory. The model's book knowledge stops at a cutoff, so that description is searched on the web before any card is named. Find uses the search suggest already uses.
