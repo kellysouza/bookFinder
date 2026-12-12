@@ -508,6 +508,41 @@
         overflow-y: auto;
         resize: none;
       }
+      /* Voice chat: hidden unless the page was opened with ?voice=on. */
+      .mic {
+        align-items: center;
+        display: flex;
+        flex-shrink: 0;
+        justify-content: center;
+        padding: 6px 8px;
+      }
+      .mic[hidden],
+      .tool[hidden] {
+        display: none;
+      }
+      .mic.listening {
+        animation: listen 1s steps(2) infinite;
+        background: var(--accent);
+      }
+      @keyframes listen {
+        50% { box-shadow: 3px 3px 0 var(--edge), 0 0 0 3px var(--accent); }
+      }
+      .voice-credit {
+        color: var(--label);
+        font-size: 16px;
+        margin: -10px 14px 10px;
+        text-align: right;
+      }
+      .voice-credit[hidden] {
+        display: none;
+      }
+      .tool .sound-off,
+      .tool.muted .sound-on {
+        display: none;
+      }
+      .tool.muted .sound-off {
+        display: block;
+      }
       @media (max-width: 560px) {
         .speech { left: 14px; right: 14px; top: 10px; }
         .new-search { bottom: 8px; font-size: 7px; right: 8px; }
@@ -542,6 +577,11 @@
         <div class="tools">
           <button id="guide-toggle" class="tool" type="button" title="Change guide" aria-label="Change guide">
             <svg class="sprite" data-sprite="signpost" data-size="2" aria-hidden="true"></svg>
+          </button>
+          <button id="voice-mute" class="tool" type="button" hidden aria-pressed="false"
+            title="Mute the guide" aria-label="Mute the guide">
+            <svg class="sprite sound-on" data-sprite="speaker" data-size="2" aria-hidden="true"></svg>
+            <svg class="sprite sound-off" data-sprite="muted" data-size="2" aria-hidden="true"></svg>
           </button>
         </div>
       </header>
@@ -595,8 +635,13 @@
           placeholder="Choose an option above"
           disabled
         ></textarea>
+        <button id="mic" class="btn quiet mic" type="button" hidden disabled aria-pressed="false"
+          title="Speak to the guide" aria-label="Speak to the guide">
+          <svg class="sprite" data-sprite="mic" data-size="2" aria-hidden="true"></svg>
+        </button>
         <button id="send" class="btn" type="submit" disabled>Send</button>
       </form>
+      <p id="voice-credit" class="voice-credit" hidden>Guide voices by elevenlabs.io</p>
 
       <section id="likely" class="likely" hidden>
         <h2 id="likely-heading">Might I suggest these wondrous selections</h2>
@@ -704,6 +749,7 @@
       const bar = document.querySelector("#bar");
       const textBox = document.querySelector("#text");
       const sendButton = document.querySelector("#send");
+      const micButton = document.querySelector("#mic");
       const opening = document.querySelector("#opening");
       const scene = document.querySelector("#scene");
       const speech = document.querySelector("#speech");
@@ -804,6 +850,7 @@
         textBox.disabled = !open || state.waiting;
         textBox.placeholder = state.path === null ? "Choose an option above" : guide().placeholder;
         setButtonBusy(sendButton, !open || state.waiting, "Sending", "Send");
+        micButton.disabled = textBox.disabled;
         if (!open) {
           sendButton.disabled = true;
           sendButton.textContent = "Send";
@@ -1032,6 +1079,7 @@
             return;
           }
           addBubble(answer.reply, "finder model");
+          voice.speak(answer.reply);
           state.turns.push({ speaker: "finder", text: answer.reply });
           state.sessionId = answer.session_id;
           if (answer.books.length > 0) {
@@ -1220,6 +1268,158 @@
         remember(false);
         screen.classList.add("at-crossroads");
       });
+
+      // Voice chat: a microphone fills the message box (the browser's speech recognition), and the
+      // guide reads its reply aloud in its own ElevenLabs voice from /speak. Any failure stays silent.
+      // Off unless the page is opened with ?voice=on, which this browser then remembers;
+      // ?voice=off turns it off again.
+      const voice = (() => {
+        const ON_KEY = "bookfinder-voice";
+        const MUTE_KEY = "bookfinder-voice-muted";
+        const read = (key) => {
+          try {
+            return localStorage.getItem(key);
+          } catch {
+            return null;
+          }
+        };
+        const write = (key, value) => {
+          try {
+            if (value === null) {
+              localStorage.removeItem(key);
+            } else {
+              localStorage.setItem(key, value);
+            }
+          } catch {
+            // The choice lasts for this page only.
+          }
+        };
+        const asked = new URLSearchParams(window.location.search).get("voice");
+        if (asked === "on" || asked === "off") {
+          write(ON_KEY, asked === "on" ? "on" : null);
+        }
+        const enabled = asked === "on" || (asked !== "off" && read(ON_KEY) === "on");
+        const player = new Audio();
+        let spoken = 0;
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+        const muteButton = document.querySelector("#voice-mute");
+        const credit = document.querySelector("#voice-credit");
+        let muted = read(MUTE_KEY) === "1";
+        let listening = null;
+
+        function quiet() {
+          spoken += 1;
+          player.pause();
+        }
+
+        function showMute() {
+          muteButton.classList.toggle("muted", muted);
+          muteButton.setAttribute("aria-pressed", String(muted));
+          const label = muted ? "Let the guide speak" : "Mute the guide";
+          muteButton.title = label;
+          muteButton.setAttribute("aria-label", label);
+        }
+
+        // Only the reply text is sent, once per reply. A newer reply or New search wins.
+        async function speak(text) {
+          if (!enabled || muted) {
+            return;
+          }
+          quiet();
+          const turn = spoken;
+          try {
+            const response = await fetch("/speak", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard" }),
+            });
+            if (!response.ok || turn !== spoken) {
+              return;
+            }
+            const audio = await response.blob();
+            if (turn !== spoken) {
+              return;
+            }
+            URL.revokeObjectURL(player.src);
+            player.src = URL.createObjectURL(audio);
+            await player.play();
+          } catch {
+            // No voice this time; the reply is still on the page.
+          }
+        }
+
+        // Stop keeps what was heard; a sent message or a new search drops it.
+        function stopListening(drop) {
+          if (listening) {
+            if (drop) {
+              listening.abort();
+            } else {
+              listening.stop();
+            }
+          }
+        }
+
+        function listen() {
+          if (listening) {
+            stopListening(false);
+            return;
+          }
+          quiet();
+          const recognition = new Recognition();
+          recognition.lang = "en-US";
+          recognition.interimResults = true;
+          const before = textBox.value.trim();
+          recognition.onresult = (event) => {
+            const heard = [...event.results].map((result) => result[0].transcript).join("").trim();
+            textBox.value = [before, heard].filter(Boolean).join(" ");
+            fitTextBox();
+          };
+          recognition.onerror = (event) => {
+            if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+              micButton.title = "The microphone is blocked in this browser";
+            }
+          };
+          recognition.onend = () => {
+            listening = null;
+            micButton.classList.remove("listening");
+            micButton.setAttribute("aria-pressed", "false");
+            if (!textBox.disabled) {
+              textBox.focus();
+            }
+          };
+          listening = recognition;
+          micButton.classList.add("listening");
+          micButton.setAttribute("aria-pressed", "true");
+          recognition.start();
+        }
+
+        if (enabled) {
+          credit.hidden = false;
+          muteButton.hidden = false;
+          showMute();
+          muteButton.addEventListener("click", () => {
+            muted = !muted;
+            write(MUTE_KEY, muted ? "1" : null);
+            if (muted) {
+              quiet();
+            }
+            showMute();
+          });
+          // Browsers without speech recognition, such as Firefox, get no microphone.
+          if (Recognition) {
+            micButton.hidden = false;
+            micButton.addEventListener("click", listen);
+          }
+          for (const button of document.querySelectorAll("#new-search, #guide-toggle")) {
+            button.addEventListener("click", () => {
+              quiet();
+              stopListening(true);
+            });
+          }
+          bar.addEventListener("submit", () => stopListening(true));
+        }
+        return { speak };
+      })();
 
       startSearch();
     </script>

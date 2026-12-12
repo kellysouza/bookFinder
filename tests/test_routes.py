@@ -1277,3 +1277,22 @@ def test_a_database_failure_ends_the_progress_stream_with_an_error(use_model, li
         "books": [],
     })
     assert events[-1] == {"error": "unavailable"}
+
+
+def test_voice_chat_is_off_unless_switched_on():
+    page = client.get("/").text
+    assert 'id="mic"' in page
+    assert 'id="voice-mute"' in page
+    mic = page[page.index('id="mic"'):page.index('id="send"')]
+    assert "hidden" in mic
+    mute = page[page.index('id="voice-mute"'):page.index("</button>", page.index('id="voice-mute"'))]
+    assert "hidden" in mute
+    assert 'new URLSearchParams(window.location.search).get("voice")' in page
+    assert 'asked === "on" || (asked !== "off" && read(ON_KEY) === "on")' in page
+    assert "window.SpeechRecognition || window.webkitSpeechRecognition" in page
+    assert "voice.speak(answer.reply)" in page
+    assert 'fetch("/speak"' in page
+    assert "speechSynthesis" not in page
+    credit = page[page.index('id="voice-credit"'):page.index("</p>", page.index('id="voice-credit"'))]
+    assert "hidden" in credit
+    assert "Guide voices by elevenlabs.io" in credit

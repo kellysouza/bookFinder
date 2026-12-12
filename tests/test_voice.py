@@ -1,0 +1,111 @@
+import io
+import urllib.error
+import urllib.request
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app, get_voice
+from app.rules.voice import MAX_SPOKEN_CHARS, spoken_text
+from app.voice import (
+    MODEL_ID,
+    VOICE_IDS,
+    ElevenLabsVoice,
+    VoiceUnavailable,
+    post_speech,
+)
+
+client = TestClient(app)
+
+
+def test_a_short_reply_is_read_whole_with_spaces_collapsed():
+    assert spoken_text("  Ah,  seeker!\nThat is The Fall. ") == "Ah, seeker! That is The Fall."
+
+
+def test_a_long_reply_stops_at_the_last_full_sentence():
+    reply = "One short sentence. " + "word " * 200
+    assert spoken_text(reply) == "One short sentence."
+
+
+def test_a_long_reply_with_no_sentence_end_stops_at_a_space():
+    text = spoken_text("word " * 200)
+    assert len(text) <= MAX_SPOKEN_CHARS
+    assert text.endswith("word")
+
+
+class Recorder:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str]] = []
+
+    def __call__(self, text: str, voice_id: str) -> bytes:
+        self.calls.append((text, voice_id))
+        return b"ID3audio"
+
+
+def test_each_guide_speaks_with_its_own_voice():
+    post = Recorder()
+    voice = ElevenLabsVoice(post, key="k")
+    assert voice.speak("Hello.", "wizard") == b"ID3audio"
+    voice.speak("Hello, dear.", "librarian")
+    assert post.calls == [("Hello.", VOICE_IDS["wizard"]), ("Hello, dear.", VOICE_IDS["librarian"])]
+    assert VOICE_IDS["wizard"] != VOICE_IDS["librarian"]
+
+
+def test_no_key_means_no_voice_and_no_call():
+    post = Recorder()
+    with pytest.raises(VoiceUnavailable):
+        ElevenLabsVoice(post, key=" ").speak("Hello.", "wizard")
+    assert post.calls == []
+
+
+def test_a_failed_call_means_no_voice():
+    def broken(_text: str, _voice_id: str) -> bytes:
+        raise urllib.error.URLError("down")
+
+    with pytest.raises(VoiceUnavailable):
+        ElevenLabsVoice(broken, key="k").speak("Hello.", "wizard")
+
+
+def test_the_request_sends_only_the_text_and_model_with_the_key_in_a_header():
+    seen: list[urllib.request.Request] = []
+
+    def urlopen(request: urllib.request.Request, timeout: float) -> io.BytesIO:
+        seen.append(request)
+        return io.BytesIO(b"ID3audio")
+
+    assert post_speech("Hello.", "voice1", "secret", urlopen) == b"ID3audio"
+    request = seen[0]
+    assert request.full_url.startswith("https://api.elevenlabs.io/v1/text-to-speech/voice1?")
+    assert request.get_header("Xi-api-key") == "secret"
+    assert request.data == b'{"text": "Hello.", "model_id": "' + MODEL_ID.encode() + b'"}'
+
+
+def test_speak_route_returns_mp3():
+    post = Recorder()
+    app.dependency_overrides[get_voice] = lambda: ElevenLabsVoice(post, key="k")
+    try:
+        response = client.post("/speak", json={"text": "Behold!", "guide": "librarian"})
+    finally:
+        app.dependency_overrides.pop(get_voice, None)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/mpeg"
+    assert response.content == b"ID3audio"
+    assert post.calls == [("Behold!", VOICE_IDS["librarian"])]
+
+
+def test_speak_route_is_503_without_a_key():
+    app.dependency_overrides[get_voice] = lambda: ElevenLabsVoice(Recorder(), key="")
+    try:
+        response = client.post("/speak", json={"text": "Behold!", "guide": "wizard"})
+    finally:
+        app.dependency_overrides.pop(get_voice, None)
+    assert response.status_code == 503
+
+
+@pytest.mark.parametrize("body", [
+    {"text": "Hi", "guide": "dragon"},
+    {"text": "x" * 2001, "guide": "wizard"},
+    {"text": "Hi", "guide": "wizard", "voice_id": "other"},
+])
+def test_speak_route_rejects_other_guides_long_text_and_extra_fields(body):
+    assert client.post("/speak", json=body).status_code == 422
