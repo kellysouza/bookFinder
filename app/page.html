@@ -818,10 +818,9 @@
         return lines[index];
       }
 
-      // A guide's aside: shown in the chat and spoken when voice is on, but never sent to the finder.
+      // A guide's aside: shown in the chat (and so spoken), but never sent to the finder.
       function aside(text) {
         addBubble(text, "finder");
-        voice.speak(text);
       }
 
       function sayHeard() {
@@ -947,12 +946,16 @@
         }
       }
 
+      // Whatever the guide says in the chat is also read aloud when voice chat is on.
       function addBubble(text, classes) {
         const bubble = document.createElement("div");
         bubble.className = `bubble ${classes}`;
         bubble.textContent = text;
         thread.append(bubble);
         scrollToEnd();
+        if (classes.split(" ").includes("finder")) {
+          voice.speak(text);
+        }
       }
 
       function scrollToEnd() {
@@ -1071,7 +1074,9 @@
         textBox.focus();
       }
 
-      function startSearch() {
+      // `aloud` reads the greeting when the member started the search with a click, never on page load.
+      function startSearch(aloud) {
+        voice.quiet();
         state.path = null;
         state.turns = [];
         state.waiting = false;
@@ -1088,6 +1093,9 @@
         fitTextBox();
         thread.replaceChildren(opening.content.cloneNode(true));
         thread.querySelector(".bubble").textContent = guide().greeting;
+        if (aloud === true) {
+          voice.speak(guide().greeting);
+        }
         thread.querySelector('[data-path="suggest"]').textContent = guide().suggestChoice;
         const choices = thread.querySelector(".choices");
         for (const button of choices.querySelectorAll(".choice")) {
@@ -1174,7 +1182,6 @@
             return;
           }
           addBubble(answer.reply, "finder model");
-          voice.speak(answer.reply);
           state.turns.push({ speaker: "finder", text: answer.reply });
           state.sessionId = answer.session_id;
           if (answer.books.length > 0) {
@@ -1324,7 +1331,7 @@
         }
       });
 
-      document.querySelector("#new-search").addEventListener("click", startSearch);
+      document.querySelector("#new-search").addEventListener("click", () => startSearch(true));
 
       // The front screen is a fork in a lawn path. The bookshop leads to the wizard, the library to the librarian.
       // Within one browser tab, coming back from the shelf returns to the chosen guide, not the path.
@@ -1353,7 +1360,7 @@
           window.setGuide(place.dataset.guide);
           remember(true);
           screen.classList.remove("at-crossroads");
-          startSearch();
+          startSearch(true);
           textBox.blur();
         });
       }
@@ -1508,11 +1515,10 @@
             micButton.hidden = false;
             micButton.addEventListener("click", listen);
           }
+          // New search quiets the guide itself, then reads the new greeting.
+          document.querySelector("#guide-toggle").addEventListener("click", quiet);
           for (const button of document.querySelectorAll("#new-search, #guide-toggle")) {
-            button.addEventListener("click", () => {
-              quiet();
-              stopListening(true);
-            });
+            button.addEventListener("click", () => stopListening(true));
           }
           bar.addEventListener("submit", () => stopListening(true));
         }
