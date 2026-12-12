@@ -363,6 +363,19 @@
         right: 6px;
         top: 6px;
       }
+      /* Skip shows on the bubble or card being read aloud, only while it plays. */
+      .skip-line {
+        float: right;
+        font-size: 9px;
+        margin: 4px -4px 0 10px;
+        padding: 3px 7px;
+        white-space: nowrap;
+      }
+      .card .skip-line {
+        position: absolute;
+        right: 6px;
+        top: 44px;
+      }
       .card .read-card[hidden] {
         display: none;
       }
@@ -590,10 +603,6 @@
         <div class="tools">
           <button id="guide-toggle" class="tool" type="button" title="Change guide" aria-label="Change guide">
             <svg class="sprite" data-sprite="signpost" data-size="2" aria-hidden="true"></svg>
-          </button>
-          <button id="voice-skip" class="tool" type="button" hidden title="Stop talking (Esc)"
-            aria-label="Stop the guide talking">
-            <svg class="sprite" data-sprite="stop" data-size="2" aria-hidden="true"></svg>
           </button>
           <button id="voice-mute" class="tool" type="button" hidden aria-pressed="false"
             title="Mute the guide" aria-label="Mute the guide">
@@ -964,7 +973,7 @@
         thread.append(bubble);
         scrollToEnd();
         if (classes.split(" ").includes("finder")) {
-          voice.speak(text);
+          voice.speak(text, false, bubble);
         }
       }
 
@@ -1076,6 +1085,7 @@
 
       function choose(button, choices) {
         state.path = button.dataset.path;
+        prefetchLines(guide().heard[state.path]);
         for (const choice of choices.querySelectorAll(".choice")) {
           choice.disabled = true;
           choice.classList.add(choice === button ? "picked" : "faded");
@@ -1086,8 +1096,17 @@
       }
 
       // `aloud` reads the greeting when the member started the search with a click, never on page load.
+      // The guide's next fixed lines are fetched ahead, so they play without a pause.
+      function prefetchLines(lines) {
+        const name = document.documentElement.dataset.guide || "wizard";
+        for (const line of lines) {
+          voice.prefetch(line, name);
+        }
+      }
+
       function startSearch(aloud) {
         voice.quiet();
+        prefetchLines(Object.values(guide().followUps));
         state.path = null;
         state.turns = [];
         state.waiting = false;
@@ -1103,9 +1122,10 @@
         textBox.value = "";
         fitTextBox();
         thread.replaceChildren(opening.content.cloneNode(true));
-        thread.querySelector(".bubble").textContent = guide().greeting;
+        const greeting = thread.querySelector(".bubble");
+        greeting.textContent = guide().greeting;
         if (aloud === true) {
-          voice.speak(guide().greeting);
+          voice.speak(guide().greeting, false, greeting);
         }
         thread.querySelector('[data-path="suggest"]').textContent = guide().suggestChoice;
         const choices = thread.querySelector(".choices");
@@ -1422,17 +1442,12 @@
         let muted = read(MUTE_KEY) === "1";
         let listening = null;
 
-        // The stop button shows while a line is playing or waiting to play, and skips them all.
-        const skipButton = document.querySelector("#voice-skip");
+        // Lines playing or waiting to play. Esc skips them all.
         let pending = 0;
-        function showSkip() {
-          skipButton.hidden = pending === 0;
-        }
 
         function quiet() {
           spoken += 1;
           pending = 0;
-          showSkip();
           player.pause();
         }
 
@@ -1444,47 +1459,83 @@
           muteButton.setAttribute("aria-label", label);
         }
 
+        // The guides' fixed lines repeat, so each clip is kept for this page and a repeat plays at once.
+        // A failed fetch is not kept, so the next try asks again.
+        const clips = new Map();
+        function clip(text, name) {
+          const key = `${name}|${fast}|${text}`;
+          if (!clips.has(key)) {
+            const audio = fetch("/speak", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text, guide: name, fast }),
+            })
+              .then((response) => (response.ok ? response.blob() : null))
+              .catch(() => null);
+            clips.set(key, audio);
+            audio.then((blob) => {
+              if (blob === null) {
+                clips.delete(key);
+              }
+            });
+          }
+          return clips.get(key);
+        }
+
+        // Fetches a line before it is needed, so it plays the moment the guide says it.
+        function prefetch(text, name) {
+          if (enabled && !muted) {
+            clip(text, name);
+          }
+        }
+
         // Each line is fetched at once and played in order, so a short aside never cuts off the reply.
         // quiet() drops everything queued: a new message, New search, or Change guide.
         let line = Promise.resolve();
         // `asked` is a read the member asked for, so it plays even when the guide is muted.
-        function speak(text, asked = false) {
+        // `holder` is the bubble or card being read: it shows a skip button while its line plays.
+        // Skip on a bubble skips that line; skip on a card stops the rest of the card too.
+        function speak(text, asked = false, holder = null) {
           if (!enabled || (muted && !asked)) {
             return;
           }
           const turn = spoken;
           pending += 1;
-          showSkip();
-          const audio = fetch("/speak", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text, guide: document.documentElement.dataset.guide || "wizard", fast }),
-          })
-            .then((response) => (response.ok ? response.blob() : null))
-            .catch(() => null);
+          const audio = clip(text, document.documentElement.dataset.guide || "wizard");
           line = line.then(async () => {
-            const clip = await audio;
+            const sound = await audio;
             if (turn !== spoken) {
               return;
             }
-            if (clip === null) {
+            if (sound === null) {
               pending -= 1;
-              showSkip();
               return;
             }
             URL.revokeObjectURL(player.src);
-            player.src = URL.createObjectURL(clip);
+            player.src = URL.createObjectURL(sound);
+            const skip = holder ? skipButton(asked ? quiet : () => player.pause()) : null;
+            holder?.append(skip);
             await new Promise((done) => {
               player.onended = done;
               player.onpause = done;
               player.onerror = done;
               player.play().catch(done);
             });
+            skip?.remove();
             if (turn === spoken) {
               pending -= 1;
-              showSkip();
             }
           });
+        }
+
+        function skipButton(onSkip) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn quiet skip-line";
+          button.textContent = "Skip";
+          button.title = "Skip reading this aloud (Esc skips all)";
+          button.addEventListener("click", onSkip);
+          return button;
         }
 
         // Stop keeps what was heard; a sent message or a new search drops it.
@@ -1536,7 +1587,6 @@
           credit.hidden = false;
           muteButton.hidden = false;
           showMute();
-          skipButton.addEventListener("click", quiet);
           document.addEventListener("keydown", (event) => {
             if (event.key === "Escape" && pending > 0) {
               quiet();
@@ -1582,7 +1632,7 @@
             const text = [`${book.title}, ${by}.`, book.reason, book.summary].filter(Boolean).join(" ");
             quiet();
             for (const chunk of chunks(text)) {
-              speak(chunk, true);
+              speak(chunk, true, button.closest(".card"));
             }
           });
           return button;
@@ -1605,9 +1655,13 @@
           return out;
         }
 
-        return { speak, quiet, readButton };
+        return { speak, quiet, readButton, prefetch };
       })();
 
+      // Both greetings are ready before a guide is picked, so the first line plays at once.
+      for (const [name, lines] of Object.entries(GUIDES)) {
+        voice.prefetch(lines.greeting, name);
+      }
       startSearch();
     </script>
     <button id="theme-toggle" class="tool corner" type="button">

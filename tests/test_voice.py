@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import app, get_voice
 from app.rules.voice import MAX_SPOKEN_CHARS, acted_text, spoken_text
 from app.voice import (
+    CACHED_LINES,
     MODEL_IDS,
     SPEEDS,
     VOICE_IDS,
@@ -87,6 +88,40 @@ def test_speak_route_passes_fast_through():
         app.dependency_overrides.pop(get_voice, None)
     assert response.status_code == 200
     assert post.calls[0][2] == "eleven_flash_v2_5"
+
+
+def test_a_repeated_line_is_served_from_the_cache():
+    post = Recorder()
+    voice = ElevenLabsVoice(post, key="k")
+    first = voice.speak("Hello, dear.", "librarian")
+    assert voice.speak("Hello, dear.", "librarian") == first
+    assert len(post.calls) == 1
+    voice.speak("Hello, dear.", "librarian", fast=True)
+    assert len(post.calls) == 2
+
+
+def test_the_cache_keeps_a_bounded_number_of_lines():
+    post = Recorder()
+    voice = ElevenLabsVoice(post, key="k")
+    for number in range(CACHED_LINES + 1):
+        voice.speak(f"Line {number}.", "wizard")
+    voice.speak("Line 0.", "wizard")
+    assert len(post.calls) == CACHED_LINES + 2
+
+
+def test_a_failed_line_is_not_cached():
+    calls: list[str] = []
+
+    def flaky(text: str, _voice_id: str, _model_id: str, _speed: float) -> bytes:
+        calls.append(text)
+        if len(calls) == 1:
+            raise urllib.error.URLError("down")
+        return b"ID3audio"
+
+    voice = ElevenLabsVoice(flaky, key="k")
+    with pytest.raises(VoiceUnavailable):
+        voice.speak("Hello.", "wizard")
+    assert voice.speak("Hello.", "wizard") == b"ID3audio"
 
 
 def test_no_key_means_no_voice_and_no_call():
