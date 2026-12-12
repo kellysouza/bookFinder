@@ -818,23 +818,14 @@
         return lines[index];
       }
 
-      // A guide's aside: shown in the chat, but never sent to the finder. While the member waits,
-      // only one aside after the acknowledgement is spoken (read-back or musing, whichever comes first).
+      // A guide's aside: shown in the chat (and so spoken), but never sent to the finder.
       function aside(text) {
-        addBubble(text, "finder", state.spokenWhileWaiting);
-        state.spokenWhileWaiting = true;
-      }
-
-      function sayWhileWaiting(text) {
-        if (!state.spokenWhileWaiting) {
-          state.spokenWhileWaiting = true;
-          voice.speak(text);
-        }
+        addBubble(text, "finder");
       }
 
       function sayHeard() {
         const heard = guide().heard;
-        addBubble(pick(memberLineCount() === 1 ? heard[state.path] : heard.more), "finder");
+        aside(pick(memberLineCount() === 1 ? heard[state.path] : heard.more));
       }
 
       const SEARCHING = "Searching for ";
@@ -860,8 +851,6 @@
         selected: null,
         saved: false,
         readBack: false,
-        mused: false,
-        spokenWhileWaiting: false,
       };
 
       function memberLineCount() {
@@ -895,14 +884,8 @@
         clearInterval(musingTimer);
         musingTimer = setInterval(() => {
           const musings = guide().musings;
-          const line = musings[musing % musings.length];
-          speech.replaceChildren(spinner(), document.createTextNode(line));
+          speech.replaceChildren(spinner(), document.createTextNode(musings[musing % musings.length]));
           musing += 1;
-          // The first musing of a turn is read aloud too; the rest only show in the speech bubble.
-          if (state.waiting && !state.mused) {
-            state.mused = true;
-            sayWhileWaiting(line);
-          }
         }, MUSING_MS);
       }
 
@@ -957,13 +940,13 @@
       }
 
       // Whatever the guide says in the chat is also read aloud when voice chat is on.
-      function addBubble(text, classes, silent = false) {
+      function addBubble(text, classes) {
         const bubble = document.createElement("div");
         bubble.className = `bubble ${classes}`;
         bubble.textContent = text;
         thread.append(bubble);
         scrollToEnd();
-        if (!silent && classes.split(" ").includes("finder")) {
+        if (classes.split(" ").includes("finder")) {
           voice.speak(text);
         }
       }
@@ -1181,11 +1164,9 @@
         fitTextBox();
         state.waiting = true;
         state.readBack = false;
-        state.mused = false;
         updateBar();
         voice.quiet();
         sayHeard();
-        state.spokenWhileWaiting = false;
         showWorking(guide().thinking);
         try {
           const answer = await inquire();
