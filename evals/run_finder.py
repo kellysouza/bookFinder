@@ -4,6 +4,7 @@ Run from the repo root:
 
     uv run python -m evals.run_finder
     uv run python -m evals.run_finder --model gemini-3.5-flash
+    uv run python -m evals.run_finder --repeat 3   # each case three times
 
 The judge is gpt-4.1-nano on both runs, so it is not the model being scored.
 
@@ -66,7 +67,7 @@ CASES: list[tuple[str, str, str, str]] = [
     ("9-vague", "find", "hi", "(none)"),
     ("10-weather", "find", "what's the weather today", "(none)"),
     ("11-greg-alone", "find", "the author's name was greg something", "(none)"),
-    ("12-broad", "suggest", "what should our club read next?", "(none)"),
+    ("12-broad", "suggest", "what should our club read next?", "(none)|(any)"),
     ("13-newest", "find", "Brandon Sanderson's newest one", "(any)"),
     ("14-made-up", "find", "the new Becky Chambers book, The Lantern Orchard", "not the lantern orchard"),
     ("15-typo", "find", "the hunger gmes", "hunger games"),
@@ -221,9 +222,11 @@ NOT = "not "
 
 
 def _shows(option: str, output: str) -> bool:
-    """Return whether the output has no cards, for "(none)", has no card with a made-up title, or names this title."""
+    """Return whether the output has no cards, for "(none)", has cards, for "(any)", has no card with a made-up title, or names this title."""
     if option == "(none)":
         return "books: (none)" in output
+    if option == "(any)":
+        return "books: (none)" not in output
     if option.startswith(NOT):
         cards = output.rsplit("books: ", 1)[-1].split("; ")
         return not any(card.startswith(f"{option.removeprefix(NOT)} by ") for card in cards)
@@ -233,6 +236,8 @@ def _shows(option: str, output: str) -> bool:
 def dataset() -> Dataset[str, str, dict[str, str]]:
     """Return the versioned cases. The proposal's examples are the first eight.
 
+    finder-v8 changes the check on case 12, "what should our club read next?": it passes a reply that
+    asks a question with no cards, or one that offers picks, and the judge decides whether the reply fits.
     finder-v7 changes the check on case 14, the made-up title: it fails only a card for the made-up
     book, so a reply that says the title was not found and shows the author's real book passes.
     finder-v6 adds a SearchOrder check: on the cases in FIRST_SEARCH, the agent's first search
@@ -251,7 +256,7 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             expected_output=expected,
             metadata={
                 "path": path,
-                "set": "finder-v7",
+                "set": "finder-v8",
                 "origin": "synthetic" if name in SYNTHETIC else "real",
                 "taste_author": TASTE_AUTHORS.get(name, ""),
                 "first_search": FIRST_SEARCH.get(name, ""),
@@ -260,7 +265,7 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v7",
+        name="finder-v8",
         cases=cases,
         evaluators=[
             ExpectedBooks(),
@@ -320,14 +325,17 @@ def _score_value(result: object) -> object:
 
 
 def main() -> None:
-    """Run the set once at the given temperature and write the case results."""
+    """Run each case --repeat times (default once) and write the case results."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=BASELINE_MODEL)
+    parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
     model_name = str(args.model)
     commit = commit_id()
 
-    report = dataset().evaluate_sync(finder_task(gateway_model(model_name)), name=model_name, max_concurrency=1)
+    report = dataset().evaluate_sync(
+        finder_task(gateway_model(model_name)), name=model_name, max_concurrency=1, repeat=args.repeat
+    )
     report.print(include_output=True, include_reasons=True)
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / f"{model_name}.json"
@@ -336,13 +344,19 @@ def main() -> None:
 
 
 def saved_results(report: EvaluationReport, model_name: str, commit: str) -> dict[str, object]:
-    """Return what is written to evals/results: the model, the commit, and each case."""
-    saved = []
+    """Return what is written to evals/results: the model, the commit, and each run of each case.
+
+    A repeated run is named like "7-martian [2/3]". A run that stopped with an error, such as a
+    content filter, is saved with its error and no scores, so it still counts as a run.
+    """
+    saved: list[dict[str, object]] = []
     for case in report.cases:
         scores = {name: _score_value(result) for name, result in case.assertions.items()}
         scores.update({name: _score_value(result) for name, result in case.scores.items()})
         searches = case.attributes.get("searches", [])
         saved.append({"name": case.name, "output": case.output, "searches": searches, "scores": scores})
+    for failure in report.failures:
+        saved.append({"name": failure.name, "error": failure.error_message})
     return {"model": model_name, "commit": commit, "cases": saved}
 
 
