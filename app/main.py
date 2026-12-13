@@ -20,6 +20,7 @@ from app.embeddings import Embedder, GatewayEmbedder
 from app.finder import InquireResult, Summarize, WebSearch, prepare, watch
 from app.library import PassageHit, PostgresLibrary, SavedBook, SaveRejected, save_book
 from app.openlibrary import OpenLibraryCatalog
+from app.readback import friendly_phrase
 from app.rules.catalog import CatalogRecord
 from app.summary import NoDescription, SummarySource, write_new_summary, write_summary
 from app.telemetry import configure_tracing, instrument_app
@@ -80,6 +81,22 @@ class NewSummary(BaseModel):
 
     summary: str
 
+
+class ReadBackRequest(BaseModel):
+    """A search query the guide is about to read back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(max_length=500)
+
+
+class ReadBack(BaseModel):
+    """The query as the guide says it, or an empty phrase when there is none."""
+
+    phrase: str
+
+
+ReadBackWriter = Callable[[str, Model], Awaitable[str]]
 
 NewSummarize = Callable[[str, str, str | None, str, Model], Awaitable[tuple[str, SummarySource]]]
 NO_NEW_SUMMARY = "No new description this time. Yours is unchanged."
@@ -142,6 +159,11 @@ def get_connection() -> Iterator[Connection]:
 def get_summarizer() -> Summarize:
     """Return the summary call. Tests replace it so they do not need a second model shape."""
     return write_summary
+
+
+def get_readback_writer() -> ReadBackWriter:
+    """Return the call that turns a search query into friendly words. Tests replace it."""
+    return friendly_phrase
 
 
 def get_new_summarizer() -> NewSummarize:
@@ -257,6 +279,16 @@ async def new_summary(
     if not text:
         raise HTTPException(status_code=502, detail=NO_NEW_SUMMARY)
     return NewSummary(summary=text)
+
+
+@app.post("/readback")
+async def read_back(
+    body: ReadBackRequest,
+    model: Annotated[Model, Depends(get_model)],
+    write: Annotated[ReadBackWriter, Depends(get_readback_writer)],
+) -> ReadBack:
+    """Say the search in friendly words. The search itself is unchanged; an empty phrase means say nothing."""
+    return ReadBack(phrase=await write(body.query, model))
 
 
 @app.post("/speak")
