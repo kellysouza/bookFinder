@@ -1280,6 +1280,12 @@ def test_a_database_failure_ends_the_progress_stream_with_an_error(use_model, li
     assert events[-1] == {"error": "unavailable"}
 
 
+def test_the_front_page_says_either_guide_can_find_any_book():
+    page = client.get("/").text
+    assert '<h2 id="crossroads-title">Choose your guide</h2>' in page
+    assert "Both guides can find any book." in page
+
+
 def test_voice_chat_is_off_unless_switched_on():
     page = client.get("/").text
     assert 'id="mic"' in page
