@@ -27,6 +27,7 @@ The full proposal is in docs/proposal.md.
   - `app/rules/series.py`: when the finder may say where a book falls in a series.
   - `app/rules/voice.py`: how much of a reply is read aloud.
   - `app/rules/readback.py`: how the guide's read-back phrase may look.
+  - `app/rules/spoilers.py`: which follow-up asks for a spoiler, and the guide's fixed no-spoilers line.
 - `app/openlibrary.py`: the Open Library HTTP client.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.
 - `app/voice.py`: the ElevenLabs voice that reads the guide's reply aloud. Tests pass in a fake post.

@@ -33,6 +33,7 @@ from app.rules.catalog import (
 )
 from app.rules.conversation import MAX_BOOKS
 from app.rules.progress import found_options
+from app.rules.spoilers import asks_for_spoiler, no_spoilers_line
 from app.rules.web import SearchHit
 from app.summary import SummarySource, write_summary
 
@@ -108,9 +109,25 @@ def _session(store: FinderStore, request: FinderRequest) -> tuple[int, str]:
     return session_id, member_text
 
 
+def member_lines(request: FinderRequest) -> list[str]:
+    """Return every line the member typed, in order."""
+    return [turn.text for turn in request.turns if turn.speaker == "member"]
+
+
 def shelf_query(request: FinderRequest) -> str:
     """Return every line the member typed, the words the shelf is searched by meaning with."""
-    return "\n".join(turn.text for turn in request.turns if turn.speaker == "member")
+    return "\n".join(member_lines(request))
+
+
+def _no_spoilers(request: FinderRequest, store: FinderStore) -> InquireResult:
+    """Answer a spoiler question with the guide's fixed line, without the model or any search.
+
+    No status line is sent, so the page says no look-it-up line before it.
+    """
+    session_id, member_text = _session(store, request)
+    reply = no_spoilers_line(request.guide)
+    logfire.info("Spoiler question answered with the fixed line: {text}", text=member_text)
+    return InquireResult(reply=reply, books=[], session_id=session_id)
 
 
 async def _near_on_shelf(store: FinderStore, request: FinderRequest) -> list[SavedBook]:
@@ -171,6 +188,8 @@ async def prepare(
     report: Progress = _quiet,
 ) -> InquireResult:
     """Let the model search, then show the records from this turn that it kept."""
+    if asks_for_spoiler(request.turns[-1].text, len(member_lines(request))):
+        return _no_spoilers(request, store)
     if search is None:
         return await _suggestion_without_search(request, store)
     session_id, member_text = _session(store, request)

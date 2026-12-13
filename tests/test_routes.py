@@ -36,6 +36,7 @@ from app.rules.catalog import (
     CatalogRecord,
 )
 from app.rules.nomination import CLOSED_MEETING
+from app.rules.spoilers import NO_SPOILERS
 from app.rules.voice import MAX_SPOKEN_CHARS
 from app.websearch import SearchHit, SearchUnavailable
 
@@ -1394,3 +1395,26 @@ def test_a_card_read_starts_with_the_title_line_alone():
     assert "for (const chunk of [titleLine, ...chunks(rest)]) {" in page
     assert 'prefetch(titleLine, document.documentElement.dataset.guide || "wizard");' in page
     assert "const CHUNK_CHARS = 200;" in page
+
+
+def test_a_spoiler_question_gets_the_guide_line_without_the_model_or_a_look_it_up_line(use_model):
+    def never(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise AssertionError("a spoiler question must not reach the model")
+
+    search = EmptySearch()
+    app.dependency_overrides[get_search] = lambda: search
+    use_model(FunctionModel(never))
+    events = _progress_events({
+        "path": "find",
+        "guide": "librarian",
+        "turns": [
+            {"speaker": "member", "text": 'one catchphrase is "Amaze, amaze, amaze!"'},
+            {"speaker": "finder", "text": "That's Project Hail Mary, dear!"},
+            {"speaker": "member", "text": "dies ryland grace die?"},
+        ],
+        "books": [{"title": "Project Hail Mary", "author": "Andy Weir", "year": 2021, "reason": "Rocky's line."}],
+    })
+    assert [event for event in events if "status" in event] == []
+    assert events[-1]["result"]["reply"] == NO_SPOILERS["librarian"]
+    assert events[-1]["result"]["books"] == []
+    assert search.queries == []
