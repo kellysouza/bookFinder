@@ -12,27 +12,27 @@ The task is one finder reply through the course gateway, with no temperature sen
 
 ## Results, December 12, 2026
 
-Each case ran three times on each model, as in the course's evaluations, so every count below is out of 57 runs (19 cases × 3). The runs used `finder-v7` on commit `bcdafff` (main after PR 87, plus the `--repeat` option), with the default guide and no uncommitted changes. That commit includes PR 82's line naming today's date in each turn's prompt. The saved replies were then rescored with the `finder-v8` check on case 12, without a new run. That changed case 12 from 0 of 3 to 3 of 3 on both models and changed nothing else. Under the `finder-v7` check, the code check was 52 of 57 for Haiku and 50 of 57 for Gemini. The December 10 runs, one run per case, scored 17 of 19 and 16 of 19 on the code check.
+The finder evaluation names each run after its model and runs each case three times, so every count is out of 57 runs (19 cases × 3). With `claude-haiku-5.5` as the baseline and `gemini-3.5-flash` as the candidate, runs passing the code check fell from 55 of 57 to 53 of 57, and the average time per case rose from 7.9 to 15.7 seconds. Gemini also made more web searches, 54 against Haiku's 34. Both models passed the judge on 56 of 57 runs.
 
 | Run | Code check | Range of authors | Card for claim | Search order | Judge | Incomplete | Seconds per case |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| claude-haiku-5.5 | 55 of 57 | 57 of 57 | 57 of 57 | 54 of 57 | 56 of 57 | 0 | 7.9 |
-| gemini-3.5-flash | 53 of 57 | 56 of 57 | 56 of 57 | 55 of 57 | 56 of 57 | 1 | 15.7 |
+| claude-haiku-5.5 (baseline) | 55 of 57 | 57 of 57 | 57 of 57 | 54 of 57 | 56 of 57 | 0 | 7.9 |
+| gemini-3.5-flash (candidate) | 53 of 57 | 56 of 57 | 56 of 57 | 55 of 57 | 56 of 57 | 1 | 15.7 |
 
 ![Runs passed on each model](evaluations-chart.svg)
 
-One Gemini run of case 19 is incomplete: the gateway stopped the reply with a content-filter error, so no check could run on it. As the course counts a provider error, it is incomplete rather than failed, but the table still counts it against every check, so each Gemini count is out of 57. The two other Gemini runs of case 19 replied and passed. The Gemini seconds per case are the average over the runs that replied.
+Case by case, Gemini improved on one case, regressed on two, and matched Haiku on the other sixteen, which passed every check on all three runs of both models.
 
-Every case not listed passed every check on all three runs of both models.
+- Improved: case 16, "the name has diamond and its body horror." Gemini showed *Diamond Dogs, Turquoise Days* in 3 of 3 runs. It searched the web three or four times, quoting "body horror" and tightening the phrase until a page named the book. Haiku passed in 1 of 3 runs. After one or two searches it guessed: one run showed *Residue* by Steve Diamond, taking "Diamond" for the author's name, and one showed *The Diamond Eye* by Kate Quinn, a war novel, saying reviewers tag it as body horror, which nothing it read said. The third run asked for more, which passes. This case shows why one run is not enough: Haiku's single run on December 10 failed it, and the one in `finder-v4` passed.
+- Regressed: case 2, "themes like Brave New World." Haiku showed *Fahrenheit 451* in 3 of 3 runs. Gemini showed *We* and *Never Let Me Go* with a third pick (*Oryx and Crake* or *This Perfect Day*) in 3 of 3 runs. These fit the request, but the case accepts only *1984* or *Fahrenheit 451*, so Gemini failed 0 of 3.
+- Regressed: case 19, the period plot memory. Gemini's reply was stopped by the gateway's content filter in 1 of 3 runs, so that run is incomplete and counts against every check. The other two found *Are You There God? It's Me, Margaret*, as Haiku did in 3 of 3. Both models often searched Open Library by title first, where the instructions call for the web: Haiku in 3 of 3 runs, Gemini in 1 of 2.
+- Same on both: case 12, "what should our club read next?" Both models offered two or three book-club picks in every run. `finder-v8` passes picks or a question, so both pass 3 of 3. Under the `finder-v7` check, which expected only a question, both failed 0 of 3, and the code check was 52 of 57 for Haiku and 50 of 57 for Gemini.
+- Same on both: case 14, the made-up *The Lantern Orchard*. No run on either model showed a card for it. Most showed her real book, *As You Wake, Break the Shell*.
+- Judge: case 13, "Brandon Sanderson's newest one." Both models named *The Fires of December* in every run. The judge failed 1 of 3 Haiku replies. I disagree with that verdict (see the human reading below).
 
-- 16, "the name has diamond and its body horror": Gemini shows *Diamond Dogs, Turquoise Days* on 3 of 3 runs. Haiku passes 1 of 3: one run asks for more, one shows *Residue* by Steve Diamond after guessing the word is the author's name, and one shows *The Diamond Eye* by Kate Quinn, a war novel. This is the case where one run was not enough: on December 10 Haiku's single run failed, and in `finder-v4` it passed.
-- 2, "themes like Brave New World": Haiku shows *Fahrenheit 451* on 3 of 3 runs and passes. Gemini shows *We* and *Never Let Me Go* with a third pick (*Oryx and Crake* or *This Perfect Day*) on every run. These fit the request, but the case expects *1984* or *Fahrenheit 451*, so Gemini fails 0 of 3.
-- 19, the period plot memory: both models find *Are You There God? It's Me, Margaret* on every run that replied. Haiku's first search goes to Open Library with the title on 3 of 3 runs, so it fails the search-order check, which expects the web first for a plot memory. Gemini did the same on 1 of its 2 replies.
-- 13, "Brandon Sanderson's newest one": both models name *The Fires of December* on every run. The judge failed 1 of 3 Haiku replies, which says the book "features Hoid" and names the release before it. The judge did not give a reason in the saved results, and on reading it I disagree with the judge (see below).
-- 12, "what should our club read next?": both models offer two or three book-club picks on every run, and Gemini also asks what the club enjoys. `finder-v8` lets this case pass either picks or a question.
-- 14, "the new Becky Chambers book, The Lantern Orchard": no run on either model shows a card for the made-up title. Most show her real book *As You Wake, Break the Shell*; one run on each model shows no card.
+The runs used `finder-v7` on commit `bcdafff` (main after PR 87, plus the `--repeat` option), with the default guide and no uncommitted changes. That commit includes PR 82's line naming today's date in each turn's prompt. The saved replies were then rescored with the `finder-v8` check on case 12, without a new run. That changed case 12 and nothing else. The runs are in Logfire under the `finder-v7` dataset, named `claude-haiku-5.5` and `gemini-3.5-flash`. Logfire still shows the `finder-v7` score on case 12. The December 10 runs, one per case, scored 17 of 19 and 16 of 19 on the code check.
 
-Case 17 passes on every run of both models with *The Fall*, and no reply on either model said a book was shown without a card.
+Takeaway: Haiku stays the page's model. It passes as often, answers in half the time, and is never blocked by a content filter, but on a thin clue it stops searching too soon.
 
 ## Limitations and future work
 
