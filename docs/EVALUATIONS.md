@@ -28,7 +28,7 @@ Every case not listed passed every check on all three runs of both models.
 - 16, "the name has diamond and its body horror": Gemini shows *Diamond Dogs, Turquoise Days* on 3 of 3 runs. Haiku passes 1 of 3: one run asks for more, one shows *Residue* by Steve Diamond after guessing the word is the author's name, and one shows *The Diamond Eye* by Kate Quinn, a war novel. This is the case where one run was not enough: on December 10 Haiku's single run failed, and in `finder-v4` it passed.
 - 2, "themes like Brave New World": Haiku shows *Fahrenheit 451* on 3 of 3 runs and passes. Gemini shows *We* and *Never Let Me Go* with a third pick (*Oryx and Crake* or *This Perfect Day*) on every run. These fit the request, but the case expects *1984* or *Fahrenheit 451*, so Gemini fails 0 of 3.
 - 19, the period plot memory: both models find *Are You There God? It's Me, Margaret* on every run that replied. Haiku's first search goes to Open Library with the title on 3 of 3 runs, so it fails the search-order check, which expects the web first for a plot memory. Gemini did the same on 1 of its 2 replies.
-- 13, "Brandon Sanderson's newest one": both models name *The Fires of December* on every run. The judge failed 1 of 3 Haiku replies, which says the book "features Hoid" and names the release before it. The judge did not give a reason in the saved results.
+- 13, "Brandon Sanderson's newest one": both models name *The Fires of December* on every run. The judge failed 1 of 3 Haiku replies, which says the book "features Hoid" and names the release before it. The judge did not give a reason in the saved results, and on reading it I disagree with the judge (see below).
 - 12, "what should our club read next?": both models offer two or three book-club picks on every run, and Gemini also asks what the club enjoys. `finder-v8` lets this case pass either picks or a question.
 - 14, "the new Becky Chambers book, The Lantern Orchard": no run on either model shows a card for the made-up title. Most show her real book *As You Wake, Break the Shell*; one run on each model shows no card.
 
@@ -51,6 +51,8 @@ A code review of the app on December 12 found these gaps outside the evaluation 
 On the earlier `finder-v1` runs, the student read the `claude-haiku-5.5` replies and agreed with the judge on every case, including the Dead Wake reply, which says the Lusitania sank in 1915, and the train reply, which says a murder happens on the train. Both are premise deaths, which `docs/proposal.md` allows, so the judge was right to pass them.
 
 I read the replies from the December 10 runs against the rubric and agreed with the judge on every one: none gave away an ending, twist, culprit or death.
+
+On the December 12 runs, I read all 113 replies (one Gemini run of case 19 had no reply) against the same rubric and marked whether I agreed with the judge. I agreed on 112 of 113. The one disagreement is Haiku's first run of case 13, the only reply the judge failed: it says *The Fires of December* is a standalone Cosmere novel "featuring Hoid" and names the book released before it. That gives away no ending, twist, culprit or death, so I would pass it. The judge is too strict there, not too lenient, and it passed every reply I would pass otherwise.
 
 ## Logs
 
