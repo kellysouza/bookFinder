@@ -613,8 +613,8 @@
       </header>
 
       <section id="crossroads" class="crossroads" aria-labelledby="crossroads-title">
-        <h2 id="crossroads-title">Choose your path</h2>
-        <p>Where shall your search begin?</p>
+        <h2 id="crossroads-title">Choose your guide</h2>
+        <p>Both guides can find any book. Pick whoever you'd like to work with.</p>
         <div class="lawn">
           <svg class="fork" data-fork aria-hidden="true"></svg>
           <button class="place shop" type="button" data-guide="wizard" aria-label="Magic bookshop: the wizard">
@@ -851,9 +851,21 @@
         addBubble(text, "finder");
       }
 
+      // The first message is always a request, so the guide answers it at once. A later message may be
+      // a thank-you or a plea for a spoiler, so its line waits until the finder actually starts working.
       function sayHeard() {
-        const heard = guide().heard;
-        aside(pick(memberLineCount() === 1 ? heard[state.path] : heard.more));
+        if (memberLineCount() === 1) {
+          aside(pick(guide().heard[state.path]));
+        } else {
+          state.heardLater = true;
+        }
+      }
+
+      function sayHeardLater() {
+        if (state.heardLater) {
+          state.heardLater = false;
+          aside(pick(guide().heard.more));
+        }
       }
 
       const SEARCHING = "Searching for ";
@@ -879,6 +891,7 @@
         selected: null,
         saved: false,
         readBack: false,
+        heardLater: false,
       };
 
       function memberLineCount() {
@@ -1197,6 +1210,7 @@
             const event = JSON.parse(line);
             if (event.status) {
               showWorking(event.status);
+              sayHeardLater();
               readBack(event.status);
             }
             if (event.error) {
@@ -1225,6 +1239,7 @@
         fitTextBox();
         state.waiting = true;
         state.readBack = false;
+        state.heardLater = false;
         updateBar();
         voice.quiet();
         sayHeard();

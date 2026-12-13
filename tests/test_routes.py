@@ -1280,6 +1280,12 @@ def test_a_database_failure_ends_the_progress_stream_with_an_error(use_model, li
     assert events[-1] == {"error": "unavailable"}
 
 
+def test_the_front_page_says_either_guide_can_find_any_book():
+    page = client.get("/").text
+    assert '<h2 id="crossroads-title">Choose your guide</h2>' in page
+    assert "Both guides can find any book." in page
+
+
 def test_voice_chat_is_off_unless_switched_on():
     page = client.get("/").text
     assert 'id="mic"' in page
@@ -1331,6 +1337,15 @@ def test_the_answer_is_read_a_sentence_at_a_time_within_the_spoken_limit():
     assert f"const MAX_SPOKEN_CHARS = {MAX_SPOKEN_CHARS};" in page
     assert "for (const part of answerParts(text)) {\n            speak(part, false, holder);" in page
     assert "if (kept.length && total + sentence.length + 1 > MAX_SPOKEN_CHARS) {" in page
+
+
+def test_a_follow_up_line_waits_until_the_finder_starts_working():
+    page = client.get("/").text
+    heard = page[page.index("function sayHeard()"):page.index("const SEARCHING")]
+    assert "aside(pick(guide().heard[state.path]));" in heard
+    assert "state.heardLater = true;" in heard
+    assert "aside(pick(guide().heard.more));" in heard
+    assert "showWorking(event.status);\n              sayHeardLater();\n              readBack(event.status);" in page
 
 
 def test_a_card_read_starts_with_the_title_line_alone():
