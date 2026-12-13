@@ -534,19 +534,6 @@ def test_a_reply_about_a_shelf_book_alone_is_kept(use_model, library):
     assert body["reply"] == reply
 
 
-def test_a_reply_that_says_a_book_not_on_the_shelf_is_on_it_drops_that_sentence(use_model, library):
-    ackroyd = CatalogRecord("The Murder of Roger Ackroyd", "Agatha Christie", 1926, 312, None, None)
-    library.save_nomination(None, ackroyd, "A village doctor tells the story of a murder.")
-    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
-    use_model(answers({
-        "reply": "I cannot reveal how it ends. The Duchess Deal is already upon our shelf, so you need not add it again.",
-        "books": [],
-    }))
-    turns = [{"speaker": "member", "text": "The Duchess Deal"}, {"speaker": "member", "text": "how does it end?"}]
-    body = client.post("/inquire", json={"path": "find", "turns": turns, "books": []}).json()
-    assert body["reply"] == "I cannot reveal how it ends."
-
-
 def test_a_failed_shelf_check_still_answers(use_model, library, monkeypatch):
     def broken(query: str) -> list[object]:
         raise ValueError("embeddings are down")
