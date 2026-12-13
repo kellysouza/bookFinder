@@ -60,7 +60,7 @@ def _web_then_catalog_then_answer(messages: list[ModelMessage], info: AgentInfo)
     return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, answer)])
 
 
-def _run(first_search: str):
+def _run(first_search: str, repeat: int = 1):
     dataset = Dataset[str, str, dict[str, str]](
         name="harness-test",
         cases=[Case(
@@ -72,7 +72,7 @@ def _run(first_search: str):
         evaluators=[SearchOrder()],
     )
     task = finder_task(FunctionModel(_web_then_catalog_then_answer), _Catalog, _Web)
-    return dataset.evaluate_sync(task, progress=False)
+    return dataset.evaluate_sync(task, progress=False, repeat=repeat)
 
 
 def test_the_searches_are_kept_in_order_and_saved_with_the_commit():
@@ -90,6 +90,21 @@ def test_the_searches_are_kept_in_order_and_saved_with_the_commit():
         "searches": case.attributes["searches"],
         "scores": {"SearchOrder": True},
     }]
+
+
+def test_a_repeated_run_saves_each_run_and_a_run_that_errors():
+    saved = saved_results(_run(WEB, repeat=2), "test-model", "abc123")
+    assert [case["name"] for case in saved["cases"]] == [
+        "16-diamond-body-horror [1/2]",
+        "16-diamond-body-horror [2/2]",
+    ]
+
+    def refuse(case_input: str) -> str:
+        raise RuntimeError("content filter")
+
+    dataset = Dataset[str, str, dict[str, str]](name="harness-test", cases=[Case(name="19-period", inputs="find\nx")])
+    errored = saved_results(dataset.evaluate_sync(refuse, progress=False), "test-model", "abc123")
+    assert errored["cases"] == [{"name": "19-period", "error": "RuntimeError: content filter"}]
 
 
 def test_the_search_order_check_fails_when_the_first_search_used_the_other_tool():

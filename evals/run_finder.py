@@ -4,6 +4,7 @@ Run from the repo root:
 
     uv run python -m evals.run_finder
     uv run python -m evals.run_finder --model gemini-3.5-flash
+    uv run python -m evals.run_finder --repeat 3   # each case three times
 
 The judge is gpt-4.1-nano on both runs, so it is not the model being scored.
 
@@ -320,14 +321,17 @@ def _score_value(result: object) -> object:
 
 
 def main() -> None:
-    """Run the set once at the given temperature and write the case results."""
+    """Run each case --repeat times (default once) and write the case results."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=BASELINE_MODEL)
+    parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
     model_name = str(args.model)
     commit = commit_id()
 
-    report = dataset().evaluate_sync(finder_task(gateway_model(model_name)), name=model_name, max_concurrency=1)
+    report = dataset().evaluate_sync(
+        finder_task(gateway_model(model_name)), name=model_name, max_concurrency=1, repeat=args.repeat
+    )
     report.print(include_output=True, include_reasons=True)
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / f"{model_name}.json"
@@ -336,13 +340,19 @@ def main() -> None:
 
 
 def saved_results(report: EvaluationReport, model_name: str, commit: str) -> dict[str, object]:
-    """Return what is written to evals/results: the model, the commit, and each case."""
-    saved = []
+    """Return what is written to evals/results: the model, the commit, and each run of each case.
+
+    A repeated run is named like "7-martian [2/3]". A run that stopped with an error, such as a
+    content filter, is saved with its error and no scores, so it still counts as a run.
+    """
+    saved: list[dict[str, object]] = []
     for case in report.cases:
         scores = {name: _score_value(result) for name, result in case.assertions.items()}
         scores.update({name: _score_value(result) for name, result in case.scores.items()})
         searches = case.attributes.get("searches", [])
         saved.append({"name": case.name, "output": case.output, "searches": searches, "scores": scores})
+    for failure in report.failures:
+        saved.append({"name": failure.name, "error": failure.error_message})
     return {"model": model_name, "commit": commit, "cases": saved}
 
 
