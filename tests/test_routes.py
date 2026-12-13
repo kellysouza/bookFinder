@@ -210,8 +210,8 @@ def test_postgres_health_reports_an_answer():
 @pytest.mark.parametrize("copy", [
     "Welcome, seeker. Have you a book in mind, or shall I conjure some suggestions?",
     "I have one in mind", "Conjure some for me",
-    "Splendid. Tell me all you recall of it, and I shall seek it out.",
-    "Splendid. Tell me what manner of books you love, and I shall conjure some.",
+    "Ah, a hunt! Tell me all you recall of it, and I shall seek it out.",
+    "Very well. Tell me what manner of books you love, and I shall conjure some.",
     "Alas, the cauldron has gone cold. Please try again.",
     "Our scroll grows long, seeker. Tap New search to begin anew.",
     "Might I suggest these wondrous selections", "Might I suggest this wondrous selection", "New search", "Shelf", "Add to shelf",
@@ -1326,8 +1326,11 @@ def test_voice_chat_is_off_unless_switched_on():
 
 def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     page = html.unescape(client.get("/").text)
-    assert "Oh, excellent! Let me pull some books from the shelf for you!" in page
+    assert "Excellent! Let me pull some books from the shelf for you!" in page
     assert "Oh, excellent! Let me conjure a few books for you." in page
+    # A follow-up line names no place: not every follow-up is about the shelves.
+    more = page[page.index("more: ["):page.index("],", page.index("more: ["))]
+    assert "shel" not in more and "catalog" not in more
     aside = page[page.index("function aside(text)"):page.index("function sayHeard()")]
     assert "state.turns" not in aside
     assert "readBack(event.status);" in page

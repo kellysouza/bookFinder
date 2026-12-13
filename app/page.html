@@ -715,8 +715,8 @@
           greeting: "Welcome, seeker. Have you a book in mind, or shall I conjure some suggestions?",
           suggestChoice: "Conjure some for me",
           followUps: {
-            find: "Splendid. Tell me all you recall of it, and I shall seek it out.",
-            suggest: "Splendid. Tell me what manner of books you love, and I shall conjure some.",
+            find: "Ah, a hunt! Tell me all you recall of it, and I shall seek it out.",
+            suggest: "Very well. Tell me what manner of books you love, and I shall conjure some.",
           },
           error: "Alas, the cauldron has gone cold. Please try again.",
           stopped: "As you wish, seeker. Tell me once more.",
@@ -748,13 +748,13 @@
               "A fine taste, seeker. Let me see what the cauldron offers.",
               "Splendid! Let me search the archives for you.",
             ],
-            // Said before a follow-up, which can be any question, even one he will refuse (a spoiler),
-            // so no line promises to look anything up.
+            // Said before a follow-up, only once the finder starts a search (a refused spoiler never searches),
+            // so "look that up" is true. No shelf or catalog: not every follow-up is about the shelves.
             more: [
-              "Hmm, a fine question, seeker.",
-              "Very well, seeker.",
-              "Ah, let me ponder that, seeker.",
-              "Interesting, seeker. Most interesting.",
+              "Very well, seeker. Let me look into it.",
+              "A fine question, seeker. Let me look that up.",
+              "Ah, of course. Let me look into that.",
+              "Let me look into that for you, seeker.",
             ],
           },
           // Said on the first message of a search, once its first search starts, in friendly words
@@ -793,27 +793,26 @@
           placeholder: "Ask the librarian",
           heard: {
             find: [
-              "Oh, that rings a bell! Let me check the card catalog!",
+              "That rings a bell! Let me check the card catalog!",
               "What a wonderful clue! I'll dash to the stacks.",
-              "Oh my goodness, I think I know that one! Let me go find it.",
+              "My goodness, I think I know that one! Let me go find it.",
             ],
             suggest: [
-              "Oh, excellent! Let me pull some books from the shelf for you!",
-              "Oh, you have wonderful taste! Let me look along the shelves.",
-              "Oh, I have just the thing! Let me fetch a few from the stacks.",
+              "Excellent! Let me pull some books from the shelf for you!",
+              "You have wonderful taste! Let me look along the shelves.",
+              "I have just the thing! Let me fetch a few from the stacks.",
             ],
-            // Said before a follow-up, which can be any question, even one she will refuse (a spoiler),
-            // so no line promises to look anything up.
+            // Said before a follow-up, only once the finder starts a search (a refused spoiler never searches),
+            // so "look that up" is true. No shelf or catalog: not every follow-up is about the shelves.
             more: [
-              "Ooh, good question, dear!",
-              "Hmm, let me think on that.",
-              "Oh, let me see now!",
-              "Ooh, I do love a good question!",
+              "Ooh, good question! Let me look that up.",
+              "Of course, dear! Let me look that up.",
+              "Ooh, let me look into that for you!",
+              "One moment, dear, let me look that up.",
             ],
           },
           readBack: [
-            // No "let me..." here: the acknowledgement just before already says what she is doing.
-            // Each opens with her own words.
+            // Each opens with her own words, then the search in friendly words.
             (phrase) => `Oh, ${phrase}! I know just the section!`,
             (phrase) => `Oh, how exciting, ${phrase}!`,
             (phrase) => `Ooh, ${phrase}! I know just where to look!`,
