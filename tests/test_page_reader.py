@@ -16,13 +16,16 @@ from app.page_reader import ChunkReader, page_reader
 from app.rules.catalog import CatalogHit
 from app.rules.web import (
     CHUNK_CHARS,
+    HEAD_CHARS,
     MAX_CHUNKS_PER_PAGE,
     MAX_PAGE_TEXT_CHARS,
     SearchHit,
-    closest_chunks,
+    head_and_chunks,
     page_chunks,
     page_excerpt,
+    page_head,
     page_reading_mode,
+    picked_chunks,
 )
 
 pytestmark = pytest.mark.anyio
@@ -53,13 +56,23 @@ def test_the_flag_is_off_unless_page_read_is_chunks(monkeypatch):
     assert page_reading_mode() == "first"
 
 
-def test_chunks_cover_the_prose_without_cutting_words_and_stop_at_forty():
-    chunks = page_chunks(_page())
+def test_chunks_cover_the_prose_after_the_head_without_cutting_words_and_stop_at_forty():
+    text = _page()
+    head = page_head(text)
+    chunks = page_chunks(text)
+    assert head.startswith("Looking for a children's book")
+    assert len(head) <= HEAD_CHARS
+    assert not any("Looking for a children's book" in chunk for chunk in chunks)
     assert all(len(chunk) <= CHUNK_CHARS for chunk in chunks)
-    assert chunks[0].startswith("Looking for a children's book")
     assert any("Seventh Tower" in chunk for chunk in chunks)
     assert all(chunk == chunk.strip() for chunk in chunks)
     assert len(page_chunks(FILLER * 2000)) == MAX_CHUNKS_PER_PAGE
+
+
+def test_a_page_that_fits_in_four_thousand_characters_is_not_chunked():
+    short = QUESTION + FILLER * 10 + ANSWER
+    assert page_chunks(short) == []
+    assert ChunkReader(FakeEmbedder()).read("tower", [short]) == [page_excerpt(short)]
 
 
 def test_the_first_four_thousand_characters_miss_the_answer_that_chunks_find():
@@ -67,15 +80,19 @@ def test_the_first_four_thousand_characters_miss_the_answer_that_chunks_find():
     assert "Seventh Tower" not in page_excerpt(text)
     excerpt = ChunkReader(FakeEmbedder()).read("tower colored gem magic Seventh Tower Tal falls", [text])[0]
     assert "Seventh Tower" in excerpt
-    assert excerpt.startswith("Looking for a children's book")
+    assert excerpt.startswith(page_head(text))
     assert len(excerpt) <= MAX_PAGE_TEXT_CHARS
 
 
-def test_closest_chunks_keep_page_order_and_the_first_chunk():
-    chunks = ["intro", "far", "near"]
-    vectors = [[0.0, 1.0], [0.0, 1.0], [1.0, 0.0]]
-    assert closest_chunks(chunks, vectors, [1.0, 0.0]) == "intro … far … near"
-    assert closest_chunks([], [], [1.0]) == ""
+def test_the_closest_chunks_fill_the_room_after_the_head_in_page_order():
+    head = "h" * (MAX_PAGE_TEXT_CHARS - 20)
+    chunks = ["far one", "near one", "near two"]
+    vectors = [[0.0, 1.0], [1.0, 0.0], [0.9, 0.1]]
+    picked = picked_chunks(head, chunks, vectors, [1.0, 0.0])
+    assert picked == [1]
+    assert head_and_chunks("top", chunks, picked_chunks("top", chunks, vectors, [1.0, 0.0])) == (
+        "top … far one … near one … near two"
+    )
 
 
 class _BrokenEmbedder:

@@ -52,7 +52,7 @@ A card is an Open Library record returned this turn that the model kept. Each ca
 
 ### Reading web pages
 
-The model reads the snippet of every page a web search returns, and the text of the top three. By default that text is the first 4,000 characters of the page's prose (lines of at least 40 characters). With `PAGE_READ=chunks` (off unless set), the prose is split into chunks of about 800 characters that overlap by about 150, up to 40 a page. The chunks of the three pages and the member's lines plus the search phrase are embedded in one `text-embedding-3-small` call, in memory (nothing is stored in pgvector), and the model reads the page's first chunk plus the chunks closest to the clue, in page order, up to the same 4,000 characters. If the embedding call fails, the page falls back to its first 4,000 characters.
+The model reads the snippet of every page a web search returns, and the text of the top three. By default that text is the first 4,000 characters of the page's prose (lines of at least 40 characters). With `PAGE_READ=chunks` (off unless set), the model still reads the first 2,000 characters. A page whose prose is longer than 4,000 characters has the rest split into chunks of about 800 characters that overlap by about 150, up to 40 a page. The chunks of the three pages and the member's lines plus the search phrase are embedded in one `text-embedding-3-small` call, in memory (nothing is stored in pgvector), and the chunks closest to the clue fill the other 2,000 characters, in page order. Each page's picked chunks are logged with their scores. If the embedding call fails, the page falls back to its first 4,000 characters.
 
 ### Shelf search
 

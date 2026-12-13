@@ -9,10 +9,12 @@ from urllib.parse import urlsplit
 PAGES_WITH_TEXT = 3
 MAX_PAGE_TEXT_CHARS = 4000
 MIN_TEXT_LINE_CHARS = 40
+HEAD_CHARS = 2000
+"""With PAGE_READ=chunks, the model still reads the first 2,000 characters, as it does today."""
 CHUNK_CHARS = 800
 CHUNK_OVERLAP_CHARS = 150
 MAX_CHUNKS_PER_PAGE = 40
-"""40 chunks of 800 characters is about the first 26,000 characters of a page's prose."""
+"""40 chunks of 800 characters reach about 28,000 characters into a page's prose."""
 CHUNK_GAP = " … "
 
 
@@ -45,58 +47,72 @@ def page_prose(text: str) -> str:
 def page_reading_mode() -> str:
     """Return how the model reads a page's text: "first" or "chunks".
 
-    `PAGE_READ=chunks` splits the page into chunks and gives the model the chunks closest in
-    meaning to the member's clue. Anything else, or no value, keeps the first 4,000 characters.
+    `PAGE_READ=chunks` keeps the first 2,000 characters, splits the rest of the page into chunks,
+    and fills the other 2,000 with the chunks closest in meaning to the member's clue. Anything
+    else, or no value, keeps the first 4,000 characters.
     """
     return "chunks" if os.environ.get("PAGE_READ", "").strip().lower() == "chunks" else "first"
 
 
-def page_chunks(text: str) -> list[str]:
-    """Split the page's prose into chunks of about 800 characters that overlap by about 150.
+def page_head(text: str) -> str:
+    """Return the first 2,000 characters of the page's prose, ending at a space."""
+    prose = page_prose(text)
+    if len(prose) <= HEAD_CHARS:
+        return prose
+    space = prose.rfind(" ", 0, HEAD_CHARS + 1)
+    return prose[: space if space > 0 else HEAD_CHARS]
 
+
+def page_chunks(text: str) -> list[str]:
+    """Split the prose after the head into chunks of about 800 characters that overlap by about 150.
+
+    A page whose prose fits in 4,000 characters has no chunks: the model reads all of it.
     A chunk ends at a space, so no word is cut. At most 40 chunks are kept.
     """
     prose = page_prose(text)
+    if len(prose) <= MAX_PAGE_TEXT_CHARS:
+        return []
+    rest = prose[len(page_head(text)) :].strip()
     chunks: list[str] = []
     start = 0
-    while start < len(prose) and len(chunks) < MAX_CHUNKS_PER_PAGE:
-        end = min(start + CHUNK_CHARS, len(prose))
-        if end < len(prose):
-            space = prose.rfind(" ", start + CHUNK_OVERLAP_CHARS + 1, end)
+    while start < len(rest) and len(chunks) < MAX_CHUNKS_PER_PAGE:
+        end = min(start + CHUNK_CHARS, len(rest))
+        if end < len(rest):
+            space = rest.rfind(" ", start + CHUNK_OVERLAP_CHARS + 1, end)
             end = space if space > 0 else end
-        chunks.append(prose[start:end].strip())
-        if end == len(prose):
+        chunks.append(rest[start:end].strip())
+        if end == len(rest):
             break
-        next_start = prose.find(" ", end - CHUNK_OVERLAP_CHARS, end)
+        next_start = rest.find(" ", end - CHUNK_OVERLAP_CHARS, end)
         start = next_start + 1 if next_start > start else end
     return [chunk for chunk in chunks if chunk]
 
 
-def _cosine(left: Sequence[float], right: Sequence[float]) -> float:
+def cosine(left: Sequence[float], right: Sequence[float]) -> float:
+    """Return the cosine similarity of two vectors, or 0 when either is all zeros."""
     dot = sum(a * b for a, b in zip(left, right, strict=True))
     norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
     return dot / norm if norm else 0.0
 
 
-def closest_chunks(
-    chunks: Sequence[str], vectors: Sequence[Sequence[float]], clue: Sequence[float]
-) -> str:
-    """Return the chunks closest to the clue that fit in 4,000 characters, in page order.
-
-    The first chunk is always kept, because it says what the page is, such as the question on
-    a question page. The rest are picked by closeness to the clue.
-    """
-    if not chunks:
-        return ""
-    ranked = sorted(range(1, len(chunks)), key=lambda index: -_cosine(vectors[index], clue))
-    picked = [0]
-    used = len(chunks[0])
+def picked_chunks(
+    head: str, chunks: Sequence[str], vectors: Sequence[Sequence[float]], clue: Sequence[float]
+) -> list[int]:
+    """Return the indexes of the chunks closest to the clue that fit after the head, in page order."""
+    ranked = sorted(range(len(chunks)), key=lambda index: -cosine(vectors[index], clue))
+    picked: list[int] = []
+    used = len(head)
     for index in ranked:
         cost = len(CHUNK_GAP) + len(chunks[index])
         if used + cost <= MAX_PAGE_TEXT_CHARS:
             picked.append(index)
             used += cost
-    return CHUNK_GAP.join(chunks[index] for index in sorted(picked))[:MAX_PAGE_TEXT_CHARS]
+    return sorted(picked)
+
+
+def head_and_chunks(head: str, chunks: Sequence[str], picked: Sequence[int]) -> str:
+    """Return the head, then the picked chunks in page order, at most 4,000 characters."""
+    return CHUNK_GAP.join([head, *(chunks[index] for index in picked)])[:MAX_PAGE_TEXT_CHARS]
 
 
 def _site(address: str) -> str:
