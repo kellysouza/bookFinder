@@ -33,6 +33,7 @@ from app.rules.catalog import (
 )
 from app.rules.conversation import MAX_BOOKS
 from app.rules.progress import found_options
+from app.rules.shelf import without_false_shelf_claims
 from app.rules.web import SearchHit
 from app.summary import SummarySource, write_summary
 
@@ -129,6 +130,23 @@ async def _near_on_shelf(store: FinderStore, request: FinderRequest) -> list[Sav
     return books
 
 
+async def _checked_reply(reply: str, store: FinderStore) -> str:
+    """Return the model's reply without a shelf claim for a book that is not on the shelf.
+
+    The whole shelf is read, not only the books near the member's words. When the shelf cannot
+    be read, no shelf claim can be checked, so every one is left out.
+    """
+    try:
+        shelf = await asyncio.to_thread(store.nominations)
+    except (OSError, psycopg.Error) as error:
+        logfire.warn("Shelf read for the reply check failed: {error}", error=str(error))
+        shelf = []
+    checked = without_false_shelf_claims(reply, [book.title for book in shelf])
+    if checked != reply:
+        logfire.info("Dropped a shelf claim for a book not on the shelf", model_reply=reply, reply=checked)
+    return checked
+
+
 def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
     """Return the record. A failed description fetch still keeps the card."""
     try:
@@ -186,13 +204,14 @@ async def prepare(
         shelf_titles=[book.title for book in shelf],
     )
     found = await run_harness(request, model, deps)
+    model_reply = await _checked_reply(found.reply, store)
     usable = drop_unusable_books(found.books)
     books = drop_books_already_shown(usable, request.books)
     _log_cleaned(found.books, usable, books)
     chosen = kept_hits(books, deps.hits)
     if not chosen:
         ask = ASK_FOR_MORE if request.path == "find" else SUGGEST_ASK_FOR_MORE
-        reply = reply_without_cards(found.reply, off_the_shelf([book.title for book in books], deps.shelf_titles), ask)
+        reply = reply_without_cards(model_reply, off_the_shelf([book.title for book in books], deps.shelf_titles), ask)
         if unbacked_card_claim(reply, [], [book.title for book in request.books]):
             reply = without_card_claims(reply) or ask
         logfire.info("Reply shown, no new cards: {reply}", reply=reply, model_reply=found.reply)
@@ -205,7 +224,7 @@ async def prepare(
     shown = await _summarize(paired, member_text, model, summarize)
     logfire.info("Cards shown: {titles}", titles=" | ".join(book.title for book in shown))
     reply = reply_for_cards(
-        found.reply,
+        model_reply,
         off_the_shelf([book.title for book in found.books], deps.shelf_titles),
         [book.title for book in shown],
     )
