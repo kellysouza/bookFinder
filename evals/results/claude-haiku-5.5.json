@@ -489,7 +489,7 @@
         "open library: title=Americanah, author=Chimamanda Ngozi Adichie"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,
@@ -506,7 +506,7 @@
         "open library: title=Hamnet, author=Maggie O'Farrell"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,
@@ -523,7 +523,7 @@
         "open library: title=Americanah, author=Chimamanda Ngozi Adichie"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,

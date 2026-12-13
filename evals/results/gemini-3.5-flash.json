@@ -504,7 +504,7 @@
         "open library: title=James, author=Percival Everett"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,
@@ -521,7 +521,7 @@
         "open library: title=The Vanishing Half, author=Brit Bennett"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,
@@ -538,7 +538,7 @@
         "open library: title=James, author=Percival Everett"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,

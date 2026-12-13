@@ -51,9 +51,11 @@ uv run pytest
 The model-quality run is separate from pytest:
 
 ```bash
-uv run python -m evals.run_finder
-uv run python -m evals.run_finder --model gemini-3.5-flash
+uv run python -m evals.run_finder --repeat 3
+uv run python -m evals.run_finder --model gemini-3.5-flash --repeat 3
 ```
+
+`--repeat 3` runs each case three times, as the saved results were made.
 
 The write-up is `docs/EVALUATIONS.md`.
 
