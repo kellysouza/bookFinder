@@ -1333,6 +1333,15 @@ def test_the_answer_is_read_a_sentence_at_a_time_within_the_spoken_limit():
     assert "if (kept.length && total + sentence.length + 1 > MAX_SPOKEN_CHARS) {" in page
 
 
+def test_a_follow_up_line_waits_until_the_finder_starts_working():
+    page = client.get("/").text
+    heard = page[page.index("function sayHeard()"):page.index("const SEARCHING")]
+    assert "aside(pick(guide().heard[state.path]));" in heard
+    assert "state.heardLater = true;" in heard
+    assert "aside(pick(guide().heard.more));" in heard
+    assert "showWorking(event.status);\n              sayHeardLater();\n              readBack(event.status);" in page
+
+
 def test_a_card_read_starts_with_the_title_line_alone():
     page = client.get("/").text
     assert "for (const chunk of [titleLine, ...chunks(rest)]) {" in page
