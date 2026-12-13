@@ -28,6 +28,7 @@ flowchart LR
   searchWeb --> tavily["Tavily web search<br/>plot to title, author"]
   searchOL --> openLibrary["Open Library<br/>confirms the book"]
   agent -. "traces every step" .-> logfire[Logfire]
+  api -. "reads the reply aloud (optional, ?voice=on)" .-> elevenlabs["ElevenLabs<br/>wizard and librarian voices"]
 ```
 
 The browser posts the conversation to FastAPI. The agent searches the web when the member gives only a thin clue, such as a word from the title or a plot memory, and uses the pages to learn the real title and author. It names likely books. Open Library has to return the same book before a card is shown, and the card shows that record. A summary is drafted from the Open Library description when that description is usable. Save writes the session, the book, and the nomination in Postgres. Search the shelf embeds the stored descriptions and orders them with pgvector. Each member line, with every search, its reason, and what came back, is traced to Logfire when `LOGFIRE_TOKEN` is set.
