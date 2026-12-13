@@ -666,6 +666,8 @@
           <svg class="sprite" data-sprite="mic" data-size="2" aria-hidden="true"></svg>
         </button>
         <button id="send" class="btn" type="submit" disabled>Send</button>
+        <button id="stop" class="btn" type="button" hidden
+          title="Stop this search and edit your message">Stop</button>
       </form>
       <p id="voice-credit" class="voice-credit" hidden>Guide voices by elevenlabs.io</p>
 
@@ -717,6 +719,7 @@
             suggest: "Splendid. Tell me what manner of books you love, and I shall conjure some.",
           },
           error: "Alas, the cauldron has gone cold. Please try again.",
+          stopped: "As you wish, seeker. Tell me once more.",
           limit: "Our scroll grows long, seeker. Tap New search to begin anew.",
           idle: "Speak, and I shall stir the cauldron.",
           thinking: "Hmm, let me ponder your words...",
@@ -769,6 +772,7 @@
             suggest: "Oh, how fun! Tell me what sorts of books you love, and I'll find you some treasures.",
           },
           error: "Oh dear, the card catalog is stuck. Please try again.",
+          stopped: "Oh! Of course, dear. Tell me again!",
           limit: "We've filled a whole notepad, dear. Tap New search to start fresh.",
           idle: "Ask me anything, dear.",
           thinking: "Let me think on that...",
@@ -825,6 +829,7 @@
       const bar = document.querySelector("#bar");
       const textBox = document.querySelector("#text");
       const sendButton = document.querySelector("#send");
+      const stopButton = document.querySelector("#stop");
       const micButton = document.querySelector("#mic");
       const opening = document.querySelector("#opening");
       const scene = document.querySelector("#scene");
@@ -892,6 +897,7 @@
         saved: false,
         readBack: false,
         heardLater: false,
+        stopper: new AbortController(),
       };
 
       function memberLineCount() {
@@ -973,6 +979,9 @@
         textBox.disabled = !open || state.waiting;
         textBox.placeholder = state.path === null ? "Choose an option above" : guide().placeholder;
         setButtonBusy(sendButton, !open || state.waiting, "Sending", "Send");
+        // While the finder works, Stop takes Send's place.
+        sendButton.hidden = state.waiting;
+        stopButton.hidden = !state.waiting;
         micButton.disabled = textBox.disabled;
         if (!open) {
           sendButton.disabled = true;
@@ -1174,6 +1183,7 @@
       async function inquire() {
         const response = await fetch("/inquire/progress", {
           method: "POST",
+          signal: state.stopper.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             path: state.path,
@@ -1233,6 +1243,9 @@
           return;
         }
         const search = state.search;
+        // Stop removes this turn from the chat, so everything after `before` goes.
+        const before = thread.lastElementChild;
+        state.stopper = new AbortController();
         addBubble(text, "member");
         state.turns.push({ speaker: "member", text });
         textBox.value = "";
@@ -1259,7 +1272,11 @@
           if (search !== state.search) {
             return;
           }
-          addBubble(guide().error, "finder");
+          if (state.stopper.signal.aborted) {
+            unsend(before, text);
+          } else {
+            addBubble(guide().error, "finder");
+          }
         }
         state.waiting = false;
         hideWorking();
@@ -1271,6 +1288,20 @@
           textBox.focus();
         }
       }
+
+      // Stop: the finder never sees the message. It leaves the chat and goes back in the box to reword.
+      function unsend(before, text) {
+        voice.quiet();
+        state.turns.pop();
+        while (thread.lastElementChild && thread.lastElementChild !== before) {
+          thread.lastElementChild.remove();
+        }
+        textBox.value = text;
+        fitTextBox();
+        addBubble(guide().stopped, "finder");
+      }
+
+      stopButton.addEventListener("click", () => state.stopper.abort());
 
       // The message box grows with the text, up to five lines, then scrolls.
       // Enter sends; Shift+Enter starts a new line.

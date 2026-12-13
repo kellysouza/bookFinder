@@ -264,6 +264,9 @@ async def watch(
             yield {"error": "unavailable"}
             return
     finally:
+        # A page that stops listening (the member pressed Stop) ends the search, so it spends nothing more.
+        if not task.done():
+            task.cancel()
         # The failure is already logged and shown as an error line, so do not raise it again here.
         await asyncio.gather(task, return_exceptions=True)
 

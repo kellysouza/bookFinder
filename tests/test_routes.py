@@ -1348,6 +1348,18 @@ def test_a_follow_up_line_waits_until_the_finder_starts_working():
     assert "showWorking(event.status);\n              sayHeardLater();\n              readBack(event.status);" in page
 
 
+def test_stop_ends_the_search_and_puts_the_message_back_to_reword():
+    page = client.get("/").text
+    assert '<button id="stop" class="btn" type="button" hidden' in page
+    assert "stopButton.hidden = !state.waiting;" in page
+    assert "signal: state.stopper.signal," in page
+    unsend = page[page.index("function unsend(before, text)"):page.index("stopButton.addEventListener")]
+    assert "state.turns.pop();" in unsend
+    assert "textBox.value = text;" in unsend
+    assert "addBubble(guide().stopped, \"finder\");" in unsend
+    assert page.count("stopped: ") == 2
+
+
 def test_a_card_read_starts_with_the_title_line_alone():
     page = client.get("/").text
     assert "for (const chunk of [titleLine, ...chunks(rest)]) {" in page
