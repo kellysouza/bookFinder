@@ -1313,10 +1313,11 @@ def test_voice_chat_is_off_unless_switched_on():
 
 def test_the_guide_speaks_up_before_the_answer_without_telling_the_finder():
     page = html.unescape(client.get("/").text)
-    # The quick line is a bare sound that promises nothing, so it fits any message.
-    assert '"Ooh, hmm!"' in page
-    assert '"Hmm, hmm!"' in page
-    assert "Let me conjure a few books" not in page
+    assert "Excellent! Let me pull some books from the shelf for you!" in page
+    assert "Oh, excellent! Let me conjure a few books for you." in page
+    # A follow-up line names no place: not every follow-up is about the shelves.
+    more = page[page.index("more: ["):page.index("],", page.index("more: ["))]
+    assert "shel" not in more and "catalog" not in more
     aside = page[page.index("function aside(text)"):page.index("function sayHeard()")]
     assert "state.turns" not in aside
     assert "readBack(event.status);" in page

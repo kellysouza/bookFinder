@@ -737,23 +737,24 @@
           manyCards: "Might I suggest these wondrous selections",
           placeholder: "Speak to the wizard",
           // Said as soon as the member sends, before the answer. The first line of a search fits its path.
-          // A bare sound, said right after the member sends (on a follow-up, once the finder starts).
-          // It promises nothing, so it fits any message, even a spoiler question the guide will refuse.
           heard: {
             find: [
-              "Hmm!",
-              "Ahh!",
-              "Hmm, hmm!",
+              "Ah, a most curious clue! Let me gaze into the cauldron.",
+              "Splendid, seeker. The cauldron stirs already.",
+              "Hmm, I believe the archives hold such a tale. Let me look.",
             ],
             suggest: [
-              "Hmm!",
-              "Ahh!",
-              "Hmm, hmm!",
+              "Oh, excellent! Let me conjure a few books for you.",
+              "A fine taste, seeker. Let me see what the cauldron offers.",
+              "Splendid! Let me search the archives for you.",
             ],
+            // Said before a follow-up, only once the finder starts a search (a refused spoiler never searches),
+            // so "look that up" is true. No shelf or catalog: not every follow-up is about the shelves.
             more: [
-              "Hmm!",
-              "Ahh!",
-              "Hmm, hmm!",
+              "Very well, seeker. Let me look into it.",
+              "A fine question, seeker. Let me look that up.",
+              "Ah, of course. Let me look into that.",
+              "Let me look into that for you, seeker.",
             ],
           },
           // Said on the first message of a search, once its first search starts, in friendly words
@@ -790,23 +791,24 @@
           oneCard: "I think you'll love this one",
           manyCards: "I think you'll love one of these",
           placeholder: "Ask the librarian",
-          // A bare sound, said right after the member sends (on a follow-up, once the finder starts).
-          // It promises nothing, so it fits any message, even a spoiler question the guide will refuse.
           heard: {
             find: [
-              "Ooh!",
-              "Hmm!",
-              "Ooh, hmm!",
+              "That rings a bell! Let me check the card catalog!",
+              "What a wonderful clue! I'll dash to the stacks.",
+              "My goodness, I think I know that one! Let me go find it.",
             ],
             suggest: [
-              "Ooh!",
-              "Hmm!",
-              "Ooh, hmm!",
+              "Excellent! Let me pull some books from the shelf for you!",
+              "You have wonderful taste! Let me look along the shelves.",
+              "I have just the thing! Let me fetch a few from the stacks.",
             ],
+            // Said before a follow-up, only once the finder starts a search (a refused spoiler never searches),
+            // so "look that up" is true. No shelf or catalog: not every follow-up is about the shelves.
             more: [
-              "Ooh!",
-              "Hmm!",
-              "Ooh, hmm!",
+              "Ooh, good question! Let me look that up.",
+              "Of course, dear! Let me look that up.",
+              "Ooh, let me look into that for you!",
+              "One moment, dear, let me look that up.",
             ],
           },
           readBack: [
