@@ -491,13 +491,24 @@ def test_the_finder_is_told_a_book_near_the_clue_is_on_the_shelf(use_model, libr
     library.save_nomination(None, dead_wake, "A ship sinks on its last crossing.")
     seen: list[str] = []
     use_model(_prompts(seen))
-    turns = [
-        {"speaker": "member", "text": "a ship sinks"},
-        {"speaker": "finder", "text": "Anything else?"},
-        {"speaker": "member", "text": "its last crossing"},
-    ]
+    turns = [{"speaker": "member", "text": "a ship sinks on its last crossing"}]
     assert client.post("/inquire", json={"path": "find", "turns": turns, "books": []}).status_code == 200
     assert "Already on the shelf, closest to the member's words:\n- Dead Wake by Erik Larson" in seen[0]
+
+
+def test_a_follow_up_about_a_card_is_not_told_about_the_shelf(use_model, library):
+    dead_wake = CatalogRecord("Dead Wake", "Erik Larson", 2015, 448, None, USABLE)
+    library.save_nomination(None, dead_wake, "A ship sinks on its last crossing.")
+    seen: list[str] = []
+    use_model(_prompts(seen))
+    turns = [
+        {"speaker": "member", "text": "a ship sinks"},
+        {"speaker": "finder", "text": "Here is Lusitania."},
+        {"speaker": "member", "text": "its last crossing, how does it go?"},
+    ]
+    shown = [{"title": "Lusitania", "author": "Diana Preston", "year": 2002, "reason": "A ship sinks."}]
+    assert client.post("/inquire", json={"path": "find", "turns": turns, "books": shown}).status_code == 200
+    assert "Already on the shelf, closest to the member's words:\n(none)" in seen[0]
 
 
 def test_a_reply_that_names_a_shelf_book_without_a_card_is_kept(use_model, library):

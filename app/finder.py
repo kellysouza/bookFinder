@@ -33,6 +33,7 @@ from app.rules.catalog import (
 )
 from app.rules.conversation import MAX_BOOKS
 from app.rules.progress import found_options
+from app.rules.shelf import looks_up_the_shelf
 from app.rules.web import SearchHit
 from app.summary import SummarySource, write_summary
 
@@ -117,8 +118,12 @@ async def _near_on_shelf(store: FinderStore, request: FinderRequest) -> list[Sav
     """Return the shelf books closest in meaning to the member's words.
 
     A failed shelf search (the embeddings call or the database) leaves the list empty,
-    so the turn still runs.
+    so the turn still runs. A follow-up turn does not search the shelf.
     """
+    member_lines = sum(1 for turn in request.turns if turn.speaker == "member")
+    if not looks_up_the_shelf(member_lines, len(request.books)):
+        logfire.info("Shelf not checked on a follow-up turn")
+        return []
     try:
         books = await asyncio.to_thread(store.search_nominations, shelf_query(request))
     except (OSError, ValueError, KeyError, psycopg.Error) as error:
