@@ -26,10 +26,12 @@ The full proposal is in docs/proposal.md.
  - `app/rules/progress.py`: the status lines shown while a search runs.
   - `app/rules/series.py`: when the finder may say where a book falls in a series.
   - `app/rules/voice.py`: how much of a reply is read aloud.
+  - `app/rules/readback.py`: how the guide's read-back phrase may look.
 - `app/openlibrary.py`: the Open Library HTTP client.
 - `app/websearch.py`: the Tavily search client. Tests pass in a fake post.
 - `app/voice.py`: the ElevenLabs voice that reads the guide's reply aloud. Tests pass in a fake post.
 - `app/summary.py`: the summary call.
+- `app/readback.py`: the read-back call that says the guide's first search in friendly words. Page only; the search is unchanged.
 - `app/finder.py`: confirm the model's books, then store the search.
 - `app/embeddings.py`: the gateway embedder and the fake embedder.
 - `app/telemetry.py`: Logfire tracing for the app and the evaluations.

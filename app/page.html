@@ -755,11 +755,12 @@
               "Ah, of course. The archives will know.",
             ],
           },
-          // Said once a turn, when the first search starts.
+          // Said on the first message of a search, once its first search starts, in friendly words
+          // ("a book where the main character says...") rather than the search query itself.
           readBack: [
-            (phrase) => `I shall seek "${phrase}" in the archives...`,
-            (phrase) => `The cauldron stirs for "${phrase}"...`,
-            (phrase) => `Cauldron, show me "${phrase}"!`,
+            (phrase) => `I shall seek ${phrase} in the archives...`,
+            (phrase) => `The cauldron stirs for ${phrase}...`,
+            (phrase) => `Cauldron, show me ${phrase}!`,
           ],
           sparks: ["#e9fff0", "#9fd3bd", "#e8d48a", "#c9b8f5"],
           status: (text) => text,
@@ -808,10 +809,10 @@
           },
           readBack: [
             // No "let me..." here: the acknowledgement just before already says what she is doing.
-            // Each opens with her own words, never the raw search phrase.
-            (phrase) => `Ooh, "${phrase}"! I know just the section!`,
-            (phrase) => `Oh, how exciting! "${phrase}"!`,
-            (phrase) => `Ooh, "${phrase}"! I have a card for that!`,
+            // Each opens with her own words.
+            (phrase) => `Oh, ${phrase}! I know just the section!`,
+            (phrase) => `Oh, how exciting, ${phrase}!`,
+            (phrase) => `Ooh, ${phrase}! I have a card for that!`,
           ],
           sparks: ["#fff6d8", "#f2e3a0", "#e3bd98", "#d6d2ca"],
           status: (text) =>
@@ -873,14 +874,29 @@
         }
       }
 
+      // Only the first message of a search is read back; a follow-up gets just the one quick line.
+      // The query is said in friendly words from /readback; the search itself is unchanged.
+      // No phrase, a failure, or an answer that came first means nothing is said.
       const SEARCHING = "Searching for ";
-      function readBack(status) {
-        if (state.readBack || !status.startsWith(SEARCHING)) {
+      async function readBack(status) {
+        if (state.readBack || memberLineCount() > 1 || !status.startsWith(SEARCHING)) {
           return;
         }
         state.readBack = true;
-        const phrase = status.slice(SEARCHING.length).trim();
-        if (phrase !== "") {
+        const query = status.slice(SEARCHING.length).trim();
+        if (query === "") {
+          return;
+        }
+        const search = state.search;
+        const phrase = await fetch("/readback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query }),
+        })
+          .then((response) => (response.ok ? response.json() : { phrase: "" }))
+          .then((body) => body.phrase)
+          .catch(() => "");
+        if (phrase && state.waiting && search === state.search) {
           aside(pick(guide().readBack)(phrase));
         }
       }

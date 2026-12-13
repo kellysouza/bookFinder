@@ -23,6 +23,7 @@ from app.main import (
     get_connection,
     get_model,
     get_new_summarizer,
+    get_readback_writer,
     get_search,
     get_store,
     get_summarizer,
@@ -1358,6 +1359,34 @@ def test_stop_ends_the_search_and_puts_the_message_back_to_reword():
     assert "textBox.value = text;" in unsend
     assert "addBubble(guide().stopped, \"finder\");" in unsend
     assert page.count("stopped: ") == 2
+
+
+def _readback(phrase: str):
+    async def fake(query: str, model: Model) -> str:
+        return phrase if query else ""
+
+    return fake
+
+
+def test_the_guide_reads_the_search_back_in_friendly_words():
+    app.dependency_overrides[get_model] = lambda: TestModel()
+    app.dependency_overrides[get_readback_writer] = lambda: _readback("a book where the main character says amaze")
+    try:
+        response = client.post("/readback", json={"query": '"amaze" main character says book novel'})
+    finally:
+        app.dependency_overrides.pop(get_model, None)
+        app.dependency_overrides.pop(get_readback_writer, None)
+    assert response.status_code == 200
+    assert response.json() == {"phrase": "a book where the main character says amaze"}
+
+
+def test_only_the_first_message_is_read_back_and_never_after_the_answer():
+    page = client.get("/").text
+    read_back = page[page.index("async function readBack(status)"):page.index("// A response that arrives after New search")]
+    assert "memberLineCount() > 1" in read_back
+    assert 'fetch("/readback"' in read_back
+    assert "if (phrase && state.waiting && search === state.search) {" in read_back
+    assert '"${phrase}"' not in page
 
 
 def test_a_card_read_starts_with_the_title_line_alone():
