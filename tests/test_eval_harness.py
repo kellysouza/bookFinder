@@ -12,6 +12,7 @@ from pydantic_evals import Case, Dataset
 from app.rules.catalog import CatalogHit, CatalogRecord
 from app.rules.web import SearchHit
 from evals.run_finder import (
+    CASES,
     FIRST_SEARCH,
     OPEN_LIBRARY,
     WEB,
@@ -90,6 +91,12 @@ def test_the_searches_are_kept_in_order_and_saved_with_the_commit():
         "searches": case.attributes["searches"],
         "scores": {"SearchOrder": True},
     }]
+
+
+def test_the_broad_case_passes_picks_or_a_question():
+    expected = {name: books for name, _, _, books in CASES}["12-broad"]
+    assert expected_books_match(expected, "Here are three picks.\nBooks: Hamnet by Maggie O'Farrell")
+    assert expected_books_match(expected, "What does your club enjoy?\nBooks: (none)")
 
 
 def test_a_repeated_run_saves_each_run_and_a_run_that_errors():
