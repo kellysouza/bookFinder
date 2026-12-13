@@ -50,6 +50,10 @@ flowchart LR
 
 A card is an Open Library record returned this turn that the model kept. Each card ends with "Title and author from the Open Library record", linked to the work page when there is a work key, then where the summary came from: "Summary rewritten from the Open Library description." or "Summary written by AI, with no source to check it against." A "Found via" link names a web page from this turn that names the book.
 
+### Reading web pages
+
+The model reads the snippet of every page a web search returns, and the text of the top three. By default that text is the first 4,000 characters of the page's prose (lines of at least 40 characters). With `PAGE_READ=chunks` (off unless set), the model still reads the first 2,000 characters. A page whose prose is longer than 4,000 characters has the rest split into chunks of about 800 characters that overlap by about 150, up to 40 a page. The chunks of the three pages and the member's lines plus the search phrase are embedded in one `text-embedding-3-small` call, in memory (nothing is stored in pgvector), and the chunks closest to the clue fill the other 2,000 characters, in page order. Each page's picked chunks are logged with their scores. If the embedding call fails, the page falls back to its first 4,000 characters.
+
 ### Shelf search
 
 A search of three or more letters first matches part of a title or author name. Then it adds books close in meaning, up to five in all. The best meaning match needs a cosine similarity of 0.34. Any other book needs 0.38, or must be within 0.04 of the best match, and is not shown when more than 0.25 below it. A title or author match does not set the best score.
