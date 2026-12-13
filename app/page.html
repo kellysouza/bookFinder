@@ -715,8 +715,8 @@
           greeting: "Welcome, seeker. Have you a book in mind, or shall I conjure some suggestions?",
           suggestChoice: "Conjure some for me",
           followUps: {
-            find: "Splendid. Tell me all you recall of it, and I shall seek it out.",
-            suggest: "Splendid. Tell me what manner of books you love, and I shall conjure some.",
+            find: "Ah, a hunt! Tell me all you recall of it, and I shall seek it out.",
+            suggest: "Very well. Tell me what manner of books you love, and I shall conjure some.",
           },
           error: "Alas, the cauldron has gone cold. Please try again.",
           stopped: "As you wish, seeker. Tell me once more.",
@@ -737,24 +737,23 @@
           manyCards: "Might I suggest these wondrous selections",
           placeholder: "Speak to the wizard",
           // Said as soon as the member sends, before the answer. The first line of a search fits its path.
+          // A bare sound, said right after the member sends (on a follow-up, once the finder starts).
+          // It promises nothing, so it fits any message, even a spoiler question the guide will refuse.
           heard: {
             find: [
-              "Ah, a most curious clue! Let me gaze into the cauldron.",
-              "Splendid, seeker. The cauldron stirs already.",
-              "Hmm, I believe the archives hold such a tale. Let me look.",
+              "Hmm!",
+              "Ahh!",
+              "Hmm, hmm!",
             ],
             suggest: [
-              "Oh, excellent! Let me conjure a few books for you.",
-              "A fine taste, seeker. Let me see what the cauldron offers.",
-              "Splendid! Let me search the archives for you.",
+              "Hmm!",
+              "Ahh!",
+              "Hmm, hmm!",
             ],
-            // Said before a follow-up, which can be any question, even one he will refuse (a spoiler),
-            // so no line promises to look anything up.
             more: [
-              "Hmm, a fine question, seeker.",
-              "Very well, seeker.",
-              "Ah, let me ponder that, seeker.",
-              "Interesting, seeker. Most interesting.",
+              "Hmm!",
+              "Ahh!",
+              "Hmm, hmm!",
             ],
           },
           // Said on the first message of a search, once its first search starts, in friendly words
@@ -791,29 +790,27 @@
           oneCard: "I think you'll love this one",
           manyCards: "I think you'll love one of these",
           placeholder: "Ask the librarian",
+          // A bare sound, said right after the member sends (on a follow-up, once the finder starts).
+          // It promises nothing, so it fits any message, even a spoiler question the guide will refuse.
           heard: {
             find: [
-              "Oh, that rings a bell! Let me check the card catalog!",
-              "What a wonderful clue! I'll dash to the stacks.",
-              "Oh my goodness, I think I know that one! Let me go find it.",
+              "Ooh!",
+              "Hmm!",
+              "Ooh, hmm!",
             ],
             suggest: [
-              "Oh, excellent! Let me pull some books from the shelf for you!",
-              "Oh, you have wonderful taste! Let me look along the shelves.",
-              "Oh, I have just the thing! Let me fetch a few from the stacks.",
+              "Ooh!",
+              "Hmm!",
+              "Ooh, hmm!",
             ],
-            // Said before a follow-up, which can be any question, even one she will refuse (a spoiler),
-            // so no line promises to look anything up.
             more: [
-              "Ooh, good question, dear!",
-              "Hmm, let me think on that.",
-              "Oh, let me see now!",
-              "Ooh, I do love a good question!",
+              "Ooh!",
+              "Hmm!",
+              "Ooh, hmm!",
             ],
           },
           readBack: [
-            // No "let me..." here: the acknowledgement just before already says what she is doing.
-            // Each opens with her own words.
+            // Each opens with her own words, then the search in friendly words.
             (phrase) => `Oh, ${phrase}! I know just the section!`,
             (phrase) => `Oh, how exciting, ${phrase}!`,
             (phrase) => `Ooh, ${phrase}! I know just where to look!`,
