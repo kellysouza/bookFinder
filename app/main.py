@@ -22,6 +22,7 @@ from app.library import PassageHit, PostgresLibrary, SavedBook, SaveRejected, sa
 from app.openlibrary import OpenLibraryCatalog
 from app.readback import friendly_phrase
 from app.rules.catalog import CatalogRecord
+from app.spoilers import SpoilerCheck, asks_for_spoiler
 from app.summary import NoDescription, SummarySource, write_new_summary, write_summary
 from app.telemetry import configure_tracing, instrument_app
 from app.voice import ElevenLabsVoice, Guide, VoiceUnavailable
@@ -166,6 +167,11 @@ def get_readback_writer() -> ReadBackWriter:
     return friendly_phrase
 
 
+def get_spoiler_check() -> SpoilerCheck:
+    """Return the call that reads a follow-up for a spoiler question. Tests replace it."""
+    return asks_for_spoiler
+
+
 def get_new_summarizer() -> NewSummarize:
     """Return the call that writes a fresh summary for the Add to shelf form."""
     return write_new_summary
@@ -232,10 +238,11 @@ async def inquire(
     store: Annotated[PostgresLibrary, Depends(get_store)],
     summarize: Annotated[Summarize, Depends(get_summarizer)],
     search: Annotated[WebSearch, Depends(get_search)],
+    spoiler_check: Annotated[SpoilerCheck, Depends(get_spoiler_check)],
 ) -> InquireResult:
     """Answer the member, confirm books in Open Library, and store the search."""
     try:
-        return await prepare(request, model, catalog, store, summarize, search)
+        return await prepare(request, model, catalog, store, summarize, search, spoiler_check=spoiler_check)
     except AgentRunError as error:
         raise HTTPException(
             status_code=502, detail="The book finder model is unavailable."
@@ -250,11 +257,12 @@ async def inquire_progress(
     store: Annotated[PostgresLibrary, Depends(get_store)],
     summarize: Annotated[Summarize, Depends(get_summarizer)],
     search: Annotated[WebSearch, Depends(get_search)],
+    spoiler_check: Annotated[SpoilerCheck, Depends(get_spoiler_check)],
 ) -> StreamingResponse:
     """Stream the status lines, then the same result `POST /inquire` returns."""
 
     async def body() -> AsyncIterator[str]:
-        async for event in watch(request, model, catalog, store, summarize, search):
+        async for event in watch(request, model, catalog, store, summarize, search, spoiler_check):
             yield json.dumps(event) + "\n"
 
     return StreamingResponse(body(), media_type="application/x-ndjson")

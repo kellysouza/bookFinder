@@ -31,7 +31,9 @@ from app.rules.catalog import (
 )
 from app.rules.conversation import MAX_BOOKS
 from app.rules.progress import found_options
+from app.rules.spoilers import is_checked_for_spoilers, no_spoilers_line
 from app.rules.web import SearchHit
+from app.spoilers import SpoilerCheck, no_spoiler_check
 from app.summary import SummarySource, write_summary
 
 Summarize = Callable[[str, str, str, str | None, Model], Awaitable[tuple[str, SummarySource]]]
@@ -106,6 +108,22 @@ def _session(store: FinderStore, request: FinderRequest) -> tuple[int, str]:
     return session_id, member_text
 
 
+async def _asks_for_spoiler(request: FinderRequest, model: Model, spoiler_check: SpoilerCheck) -> bool:
+    member_lines = sum(1 for turn in request.turns if turn.speaker == "member")
+    if not is_checked_for_spoilers(member_lines):
+        return False
+    earlier = [f"{turn.speaker}: {turn.text}" for turn in request.turns[:-1]]
+    earlier += [f"card: {book.title} by {book.author}" for book in request.books]
+    return await spoiler_check("\n".join(earlier), request.turns[-1].text, model)
+
+
+def _no_spoilers(request: FinderRequest, store: FinderStore) -> InquireResult:
+    """Answer with the guide's fixed line. No status line is sent, so the page says no look-it-up line first."""
+    session_id, member_text = _session(store, request)
+    logfire.info("Spoiler question answered with the fixed line: {text}", text=member_text)
+    return InquireResult(reply=no_spoilers_line(request.guide), books=[], session_id=session_id)
+
+
 def _described(catalog: Catalog, hit: CatalogHit) -> CatalogRecord:
     """Return the record. A failed description fetch still keeps the card."""
     try:
@@ -146,8 +164,14 @@ async def prepare(
     summarize: Summarize = write_summary,
     search: WebSearch | None = None,
     report: Progress = _quiet,
+    spoiler_check: SpoilerCheck = no_spoiler_check,
 ) -> InquireResult:
-    """Let the model search, then show the records from this turn that it kept."""
+    """Let the model search, then show the records from this turn that it kept.
+
+    A follow-up that asks for a spoiler gets the guide's fixed line, with no finder run and no search.
+    """
+    if await _asks_for_spoiler(request, model, spoiler_check):
+        return _no_spoilers(request, store)
     if search is None:
         return await _suggestion_without_search(request, store)
     session_id, member_text = _session(store, request)
@@ -203,6 +227,7 @@ async def watch(
     store: FinderStore,
     summarize: Summarize,
     search: WebSearch | None,
+    spoiler_check: SpoilerCheck = no_spoiler_check,
 ) -> AsyncIterator[dict[str, object]]:
     """Yield each status line, then the finished search. Any failure is an error line."""
     queue: asyncio.Queue[object] = asyncio.Queue()
@@ -213,7 +238,7 @@ async def watch(
     async def run() -> None:
         try:
             result = await prepare(
-                request, model, catalog, store, summarize, search, report
+                request, model, catalog, store, summarize, search, report, spoiler_check=spoiler_check
             )
         except AgentRunError:
             await queue.put(AgentRunError("The book finder model is unavailable."))
