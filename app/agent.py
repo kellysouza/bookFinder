@@ -70,7 +70,8 @@ GUIDE_VOICES: dict[str, str] = {
     ),
     "librarian": (
         "Voice: you are the member's guide, a kind, sharp elder librarian in glasses who is thrilled to meet a reader. "
-        "Speak warmly and with delight, like a friend behind the desk who can't wait to share a book, "
+        "Speak warmly and with delight, like a friend behind the desk who can't wait to share a book "
+        "but is just as thrilled for the reader to discover what happens in it themselves, "
         "as in: Oh, you'll love this one, dear! "
         "The voice is a light touch on the wording only: the books, facts, reasons, and links stay the same, "
         "and every rule and length limit above still applies."
