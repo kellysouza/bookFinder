@@ -31,7 +31,6 @@ from app.rules.catalog import (
     CatalogHit,
     kept_hits,
     names_hit,
-    off_the_shelf,
     reply_for_cards,
     unbacked_card_claim,
     uncarded_titles,
@@ -179,13 +178,6 @@ def today_line(today: date) -> str:
     )
 
 
-def shelf_lines(on_shelf: list[str]) -> str:
-    """Return the shelf books close to the member's words, as prompt lines."""
-    lines = ["Already on the shelf, closest to the member's words:"]
-    lines += [f"- {book}" for book in on_shelf] or ["(none)"]
-    return "\n".join(lines)
-
-
 def prompt_for(request: FinderRequest) -> str:
     """Return the path, the books shown now, the conversation, and the guide's voice, as plain text."""
     lines = [f"Path: {request.path}", "Books shown now:"]
@@ -231,13 +223,6 @@ HARNESS_INSTRUCTIONS = (
     "You have two tools: search Open Library by title, author, subject, or any mix, "
     "and search the web by a phrase. "
     "You choose which tool to call, and you may call either one again. "
-    "The prompt lists the books already on the club's shelf whose descriptions are closest to the member's words. "
-    "When a book you name is on that list, tell the member it is already on the shelf, "
-    "so it does not need adding again. Do not tell them to nominate or add it. "
-    "On the suggest path, offer books that are not on the shelf. "
-    "Mention the shelf only for a book that is on it. Never say a book is off the shelf. "
-    "When a shelf book fits the find path clue, you may say it is already on the shelf; "
-    "look it up in Open Library before you show it as a card. "
     "On the find path the member has one book in mind. On the suggest path the member wants ideas. "
     "When the member gives only kinds of books, such as genres or moods, search the web for well-loved books "
     "of that kind, for example: best romantic comedy drama novels, then look up two or three books the pages name. "
@@ -310,8 +295,6 @@ class SearchDeps:
     searches: int = 0
     pages: list[SearchHit] = field(default_factory=list)
     shown: list[str] = field(default_factory=list)
-    on_shelf: list[str] = field(default_factory=list)
-    shelf_titles: list[str] = field(default_factory=list)
 
 
 NO_SEARCHES_LEFT = "No searches left. Answer now from the records you already have."
@@ -366,7 +349,7 @@ def check_harness_reply(ctx: RunContext[SearchDeps], output: FinderAnswer) -> Fi
 def _card_note(deps: SearchDeps, output: FinderAnswer) -> str:
     """Return a note when the reply names or promises a book that will have no card, else ""."""
     cards = [book.title for book in output.books]
-    named = uncarded_titles(output.reply, [hit.title for hit in deps.hits], cards + deps.shown + deps.shelf_titles)
+    named = uncarded_titles(output.reply, [hit.title for hit in deps.hits], cards + deps.shown)
     if named:
         return (
             f"Your reply names {named[0]}, but it is not in books, so the member sees no card for it. "
@@ -644,8 +627,7 @@ async def _traced_run(
                 prompt_for(request)
                 + "\n"
                 + today_line(date.today())
-                + "\n"
-                + shelf_lines(deps.on_shelf) + f"\nUse at most {cap} searches.",
+                + f"\nUse at most {cap} searches.",
                 model=model,
                 deps=deps,
                 usage_limits=UsageLimits(tool_calls_limit=cap + EXTRA_CALLS_BEFORE_STOP),
@@ -694,7 +676,7 @@ async def run_harness(
         kept = [with_read_page(book, deps.pages) for book in _kept_books(named, deps.hits)]
         _log_choices(named, kept)
         new = [book for book in named if not any(same_named_book(book, old) for old in request.books)]
-        new_titles = off_the_shelf([book.title for book in new], deps.shelf_titles)
+        new_titles = [book.title for book in new]
         reply = reply_for_cards(output.reply, new_titles, [book.title for book in kept])
         if new_titles and not kept:
             reply = ""

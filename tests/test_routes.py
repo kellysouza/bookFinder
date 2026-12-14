@@ -486,76 +486,14 @@ def _prompts(seen: list[str]) -> FunctionModel:
     return FunctionModel(respond)
 
 
-def test_the_finder_is_told_a_book_near_the_clue_is_on_the_shelf(use_model, library):
+def test_the_finder_is_not_told_about_the_shelf(use_model, library):
     dead_wake = CatalogRecord("Dead Wake", "Erik Larson", 2015, 448, None, USABLE)
     library.save_nomination(None, dead_wake, "A ship sinks on its last crossing.")
     seen: list[str] = []
     use_model(_prompts(seen))
     turns = [{"speaker": "member", "text": "a ship sinks on its last crossing"}]
     assert client.post("/inquire", json={"path": "find", "turns": turns, "books": []}).status_code == 200
-    assert "Already on the shelf, closest to the member's words:\n- Dead Wake by Erik Larson" in seen[0]
-
-
-def test_a_follow_up_about_a_card_is_not_told_about_the_shelf(use_model, library):
-    dead_wake = CatalogRecord("Dead Wake", "Erik Larson", 2015, 448, None, USABLE)
-    library.save_nomination(None, dead_wake, "A ship sinks on its last crossing.")
-    seen: list[str] = []
-    use_model(_prompts(seen))
-    turns = [
-        {"speaker": "member", "text": "a ship sinks"},
-        {"speaker": "finder", "text": "Here is Lusitania."},
-        {"speaker": "member", "text": "its last crossing, how does it go?"},
-    ]
-    shown = [{"title": "Lusitania", "author": "Diana Preston", "year": 2002, "reason": "A ship sinks."}]
-    assert client.post("/inquire", json={"path": "find", "turns": turns, "books": shown}).status_code == 200
-    assert "Already on the shelf, closest to the member's words:\n(none)" in seen[0]
-
-
-def test_a_reply_that_names_a_shelf_book_without_a_card_is_kept(use_model, library):
-    sparrow = CatalogRecord("The Sparrow", "Mary Doria Russell", 1996, 408, None, None)
-    library.save_nomination(None, sparrow, "A priest goes to an alien world for first contact.")
-    faber = CatalogRecord("The Book of Strange New Things", "Michel Faber", 2014, 500, None, USABLE)
-    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({("faber", "faber"): faber})
-    reply = "Try The Book of Strange New Things. The Sparrow is already on the shelf."
-    use_model(answers({
-        "reply": reply,
-        "books": [
-            {"title": "The Book of Strange New Things", "author": "Michel Faber", "year": 2014, "reason": "r"},
-            {"title": "The Sparrow", "author": "Mary Doria Russell", "year": 1996, "reason": "On the shelf."},
-        ],
-    }))
-    turns = [{"speaker": "member", "text": "a priest goes to an alien world for first contact"}]
-    body = client.post("/inquire", json={"path": "suggest", "turns": turns, "books": []}).json()
-    assert [book["title"] for book in body["books"]] == ["The Book of Strange New Things"]
-    assert body["reply"] == reply
-
-
-def test_a_reply_about_a_shelf_book_alone_is_kept(use_model, library):
-    sparrow = CatalogRecord("The Sparrow", "Mary Doria Russell", 1996, 408, None, None)
-    library.save_nomination(None, sparrow, "A priest goes to an alien world for first contact.")
-    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
-    reply = "That sounds like The Sparrow, and it is already on the shelf."
-    use_model(answers({
-        "reply": reply,
-        "books": [{"title": "The Sparrow", "author": "Mary Doria Russell", "year": 1996, "reason": "r"}],
-    }))
-    turns = [{"speaker": "member", "text": "a priest goes to an alien world for first contact"}]
-    body = client.post("/inquire", json={"path": "find", "turns": turns, "books": []}).json()
-    assert body["books"] == []
-    assert body["reply"] == reply
-
-
-def test_a_failed_shelf_check_still_answers(use_model, library, monkeypatch):
-    def broken(query: str) -> list[object]:
-        raise ValueError("embeddings are down")
-
-    monkeypatch.setattr(library, "search_nominations", broken)
-    seen: list[str] = []
-    use_model(_prompts(seen))
-    turns = [{"speaker": "member", "text": "a ship sinks"}]
-    response = client.post("/inquire", json={"path": "find", "turns": turns, "books": []})
-    assert response.status_code == 200
-    assert "Already on the shelf, closest to the member's words:\n(none)" in seen[0]
+    assert "shelf" not in seen[0].casefold()
 
 
 def test_saving_dead_wake_adds_it_to_the_nomination_list(use_model):

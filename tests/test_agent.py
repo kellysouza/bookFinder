@@ -27,7 +27,6 @@ from app.agent import (
     run_harness,
     search_open_library,
     search_web,
-    shelf_lines,
     today_line,
     with_read_page,
 )
@@ -95,31 +94,8 @@ def test_the_chosen_guide_sets_the_voice_in_the_prompt_not_the_instructions():
         FinderRequest(path="find", turns=[member("hi")], guide="pirate")
 
 
-def test_shelf_lines_list_the_shelf_books_or_none():
-    assert shelf_lines([]) == "Already on the shelf, closest to the member's words:\n(none)"
-    assert "- Dead Wake by Erik Larson" in shelf_lines(["Dead Wake by Erik Larson"])
-
-
-async def test_the_model_is_told_which_shelf_books_are_near_the_clue():
-    deps, _store = _deps(_Catalog([]))
-    deps.on_shelf = ["Dead Wake by Erik Larson"]
-    seen: list[str] = []
-
-    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        seen.extend(str(part.content) for message in messages for part in message.parts if part.part_kind == "user-prompt")
-        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reply": "Tell me more.", "books": []})])
-
-    await run_harness(request_with(member("a ship sinks")), FunctionModel(respond), deps)
-    assert "Already on the shelf, closest to the member's words:\n- Dead Wake by Erik Larson" in seen[0]
-
-
-def test_the_instructions_say_what_to_do_with_a_book_on_the_shelf():
-    text = HARNESS_INSTRUCTIONS.casefold()
-    assert "tell the member it is already on the shelf" in text
-    assert "offer books that are not on the shelf" in text
-    assert "mention the shelf only for a book that is on it" in text
-    assert "never say a book is off the shelf" in text
-    assert "do not tell them to nominate or add it" in text
+def test_the_instructions_do_not_mention_the_shelf():
+    assert "shelf" not in HARNESS_INSTRUCTIONS.casefold()
 
 
 def test_gateway_model_sends_claude_through_the_claude_route(monkeypatch):

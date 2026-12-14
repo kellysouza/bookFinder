@@ -25,7 +25,6 @@ The full proposal is in docs/proposal.md.
   - `app/rules/web.py`: one page a web search returned.
  - `app/rules/progress.py`: the status lines shown while a search runs.
   - `app/rules/series.py`: when the finder may say where a book falls in a series.
-  - `app/rules/shelf.py`: which turns are told the shelf books near the member's words.
   - `app/rules/voice.py`: how much of a reply is read aloud.
   - `app/rules/readback.py`: how the guide's read-back phrase may look.
 - `app/openlibrary.py`: the Open Library HTTP client.

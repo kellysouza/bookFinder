@@ -10,14 +10,13 @@ The public app is https://bookfinder-69962332758.us-central1.run.app/. The three
 flowchart LR
   browser[Browser] <--> api["FastAPI on Cloud Run<br/>keys in Secret Manager"]
   api -- "Add to shelf" --> neon[("Neon Postgres<br/>shelf database, pgvector")]
-  neon -- "check shelf first" --> instructions
   api --> agent
   subgraph agent["Agent = loop(model + harness)"]
     direction TB
     model(["Model: Claude Haiku via the course gateway<br/>writes the search words, picks the tools"])
     subgraph harness["Harness (app code)"]
       direction TB
-      instructions["Instructions<br/>how to find a book, matching shelf books, guide's voice"]
+      instructions["Instructions<br/>how to find a book, guide's voice"]
       searchWeb["Tool: search_web"]
       searchOL["Tool: search_open_library"]
       checks["Checks and limits<br/>at most 5 searches a turn; a reply naming an unconfirmed book goes back to be rewritten"]
