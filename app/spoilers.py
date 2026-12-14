@@ -24,13 +24,16 @@ class SpoilerQuestion(BaseModel):
 
 SPOILER_INSTRUCTIONS = (
     "A book club member is talking with a book finder. You get the conversation so far and the member's latest line. "
-    "Set asks_for_spoiler to true when the latest line asks about deaths or survival in a book, "
-    "whether about a named character or anyone at all (does anyone die, who dies, does he make it, how do they end up), "
-    "how a book ends, who the killer or culprit is, or what the twist is. "
-    "A name from the conversation counts, and so do he, she, or they when they point to one. "
+    "Set asks_for_spoiler to true when the latest line asks how anything in the story turns out, "
+    "that is, anything a reader only learns by reading: whether a character dies, survives, or makes it, "
+    "who wins a battle, a war, or a contest, whether a quest or plan succeeds (do they get the ring to Mordor), "
+    "who ends up with whom, how the book ends, who the killer or culprit is, or what the twist is. "
+    "This holds for a named character or anyone at all (does anyone die), "
+    "and a name from the conversation counts, as do he, she, or they when they point to one. "
     "Set it to false for everything else, including a request to find or suggest a book "
-    "(even about death, murder, or a mystery, or with such words in its title), "
-    "and questions about a book's author, length, genre, reviews, reading level, or series order."
+    "(even about death, war, murder, or a mystery, or with such words in its title), "
+    "and questions about a book's author, length, genre, reviews, reading level, series order, "
+    "the setup a reader knows from the first pages, or whether it suits a reader in general terms."
 )
 
 spoiler_agent: Agent[None, SpoilerQuestion] = Agent(
