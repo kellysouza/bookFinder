@@ -10,7 +10,8 @@ GRANT CONNECT ON DATABASE neondb TO bookfinder_app;
 GRANT USAGE ON SCHEMA public TO bookfinder_app;
 
 GRANT SELECT, INSERT ON authors, authorships, works, offerings TO bookfinder_app;
-GRANT SELECT, INSERT, UPDATE ON sessions TO bookfinder_app;
+GRANT SELECT, INSERT ON sessions TO bookfinder_app;
+GRANT UPDATE ON sessions TO bookfinder_app;
 GRANT INSERT ON searches TO bookfinder_app;
 GRANT SELECT ON meeting TO bookfinder_app;
 GRANT SELECT, INSERT, DELETE ON nominations, passages TO bookfinder_app;
