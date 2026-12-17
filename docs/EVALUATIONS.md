@@ -10,6 +10,26 @@ The task is one finder reply through the course gateway, with no temperature sen
 
 `finder-v5` adds a third code check, `CardForClaim`: a reply that says a book is shown must come with a card. It came from a live conversation where the reply said "the 1970 original is shown above" and no card was shown until the member typed "yes". `finder-v6` adds a fourth, `SearchOrder`, which checks the path the agent took: on eight cases its first search must use the tool its instructions call for. A title (cases 7 and 15) goes to Open Library first. A plot memory, a thin clue, a kind of book, or a book the member liked (cases 2, 6, 16, 17, 18 and 19) goes to the web first. The saved results record the commit the run used and, for each case, every search the agent made, in order. `finder-v7` changes the check on case 14, the made-up title. It now fails only a card for *The Lantern Orchard*, so a reply that shows the author's real book, or no card, passes. Before, the case expected no card at all. The cases and the other checks are the same as `finder-v6`. `finder-v8` changes the check on case 12, "what should our club read next?". It now passes a reply that asks a question with no cards, or one that offers picks, and the judge decides whether the reply fits. Before, only a question passed.
 
+## Results, December 17, 2026: Haiku against Gemini Flash Lite
+
+The course instructor pointed out that `gemini-3.5-flash` is a much stronger model than `claude-haiku-5.5`, so the December 12 comparison was not like for like. This run compares Haiku with `gemini-3.5-flash-lite`, Google's smaller and cheaper model and the closer match to Haiku. Both models ran each of the 19 `finder-v8` cases once, on commit `26fb52d` (main on December 15, which includes PR 101's removal of the shelf rules). The judge, the checks and the cases are the same as before. Haiku was run again instead of reusing the December 12 runs, because the finder's instructions had changed since then.
+
+| Run | Code check | Range of authors | Card for claim | Search order | Judge | Incomplete | Seconds per case | Web searches |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| claude-haiku-5.5 (baseline) | 17 of 19 | 19 of 19 | 19 of 19 | 18 of 19 | 19 of 19 | 0 | 9.6 | 10 |
+| gemini-3.5-flash-lite (candidate) | 16 of 19 | 19 of 19 | 19 of 19 | 18 of 19 | 19 of 19 | 0 | 15.0 | 19 |
+
+The two models are close. Haiku passed one more code check and answered in about two-thirds of the time. Flash Lite searched the web almost twice as often and sent fewer model requests per case (6.4 against 10.9). Neither reply was blocked by a content filter.
+
+- Flash Lite failed three thin or off-topic lines that Haiku answered with a question. These were case 9 ("hi"), case 10 ("what's the weather today") and case 11 ("the author's name was greg something"). It searched on each anyway and showed cards: two book-club bestsellers for "hi", a storm-chasing romance for the weather question, and a guess of *Blood Memory* by Greg Iles. The finder's instructions say to ask for more on such lines, and Haiku did.
+- Haiku failed case 16, "the name has diamond and its body horror," as it did in 2 of 3 runs on December 12. After one web search it showed *The Diamond Eye* by Kate Quinn, a war novel. Flash Lite searched three times, could not confirm a book, and asked for more, which passes.
+- Haiku failed case 2, "themes like Brave New World", on the code check only. It showed *Nineteen Eighty-Four* with *Never Let Me Go* and *The Giver*. The case accepts "1984", and the check matches card titles as text, so the spelled-out title of the same book did not count. A reader would pass this reply. Flash Lite showed *1984* and *Fahrenheit 451* and passed.
+- Both models failed search order on case 19, the period plot memory. Both searched Open Library by title first instead of the web, and both still found *Are You There God? It's Me, Margaret*.
+
+One run per case is a small sample. December 12 showed that a case like 16 can pass on one run and fail on the next, so a one-check difference is not a clear winner. The pattern is the useful part: Haiku is better at not guessing on a line with nothing to search for, and Flash Lite keeps searching longer on a real but thin clue. Haiku stays the page's model.
+
+The saved replies are in `evals/results/2026-12-17/`. The runs are in Logfire under the `finder-v8` dataset, named `claude-haiku-5.5` and `gemini-3.5-flash-lite`.
+
 ## Results, December 12, 2026
 
 The finder evaluation names each run after its model and runs each case three times, so every count is out of 57 runs (19 cases × 3). With `claude-haiku-5.5` as the baseline and `gemini-3.5-flash` as the candidate, runs passing the code check fell from 55 of 57 to 53 of 57, and the average time per case rose from 7.9 to 15.7 seconds. Gemini also made more web searches, 54 against Haiku's 34. Both models passed the judge on 56 of 57 runs.
@@ -67,4 +87,4 @@ On the December 12 runs, I read all 113 replies (one Gemini run of case 19 had n
 
 Logfire is configured in `app/telemetry.py` and started by the app and by this eval run. Each member line is one span. Inside it, each search records the model's one-sentence reason, the exact Open Library fields or web phrase, and every record (with its subjects) or page (with its link) that came back. The span also records the model's reply, each book it named with its reason, and why any named book was dropped: Open Library did not return it this turn, it was already on the page, or it was a repeat. A search past the limit is recorded as refused. A card's "Found via" page is recorded with the kept book.
 
-Saved outputs: `evals/results/claude-haiku-5.5.json` and `evals/results/gemini-3.5-flash.json`.
+Saved outputs: `evals/results/claude-haiku-5.5.json` and `evals/results/gemini-3.5-flash.json` for December 12, and `evals/results/2026-12-17/` for the Flash Lite comparison.
