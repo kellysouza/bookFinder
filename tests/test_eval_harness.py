@@ -93,6 +93,13 @@ def test_the_searches_are_kept_in_order_and_saved_with_the_commit():
     }]
 
 
+def test_the_brave_new_world_case_passes_either_spelling_of_1984():
+    expected = {name: books for name, _, _, books in CASES}["2-controlled-society"]
+    assert expected_books_match(expected, "Try these.\nBooks: 1984 by George Orwell")
+    assert expected_books_match(expected, "Try these.\nBooks: Nineteen Eighty-Four by George Orwell")
+    assert not expected_books_match(expected, "Try these.\nBooks: We by Yevgeny Zamyatin")
+
+
 def test_the_broad_case_passes_picks_or_a_question():
     expected = {name: books for name, _, _, books in CASES}["12-broad"]
     assert expected_books_match(expected, "Here are three picks.\nBooks: Hamnet by Maggie O'Farrell")

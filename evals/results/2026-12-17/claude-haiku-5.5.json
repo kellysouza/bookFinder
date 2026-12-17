@@ -1,0 +1,293 @@
+{
+  "model": "claude-haiku-5.5",
+  "commit": "26fb52d72894f377f50e5abe6a4920de7a365991",
+  "cases": [
+    {
+      "name": "1-blood-music",
+      "output": "I couldn't find a Greg Bear book with \"bear\" in the title, so the word may be from the author's name. His biology-focused science fiction includes Blood Music, about cells that become intelligent, and Darwin's Radio, about a retrovirus driving human evolution. Do either of these sound right?\nBooks: Blood Music by Greg Bear; Darwin's Radio & Darwin's Children by Greg Bear",
+      "searches": [
+        "web: bear science fiction novel biology Greg author",
+        "open library: title=Blood Music, author=Greg Bear",
+        "open library: title=Darwin's Children, author=Greg Bear",
+        "web: Greg Bear novel title \"Bear\" biology science fiction book",
+        "open library: title=Dinosaur Summer, author=Greg Bear"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "2-controlled-society",
+      "output": "If you loved Brave New World's look at engineered comfort and conformity, these three are well-loved companions. Each is a different angle on the same warning.\nBooks: Nineteen Eighty-Four by George Orwell; Never Let Me Go by Kazuo Ishiguro; The Giver by Lois Lowry",
+      "searches": [
+        "web: books like Brave New World dystopian novels well-loved list",
+        "open library: title=Nineteen Eighty-Four, author=George Orwell",
+        "open library: title=Never Let Me Go, author=Kazuo Ishiguro",
+        "open library: title=The Giver, author=Lois Lowry",
+        "open library: title=Fahrenheit 451, author=Ray Bradbury"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "3-huxley",
+      "output": "Huxley's best-known science fiction is Brave New World, his dystopian classic about a engineered future. Island, his utopian novel, is another good pick, and it's a more hopeful counterpart to Brave New World. Time Must Have a Stop is a lesser-known novel that's still worth a look.\nBooks: Brave New World by Aldous Huxley; Island by Aldous Huxley; Time Must Have a Stop by Aldous Huxley",
+      "searches": [
+        "open library: author=Aldous Huxley, subject=science fiction"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "4-dead-wake",
+      "output": "The Erik Larson book about a sinking ship is likely Dead Wake, which tells the story of the Lusitania's sinking in 1915. It's on the card below. Let me know if that's the one you had in mind.\nBooks: Dead Wake by Erik Larson",
+      "searches": [
+        "open library: title=ship sinks, author=Erik Larson",
+        "open library: title=Dead Wake, author=Erik Larson"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "5-train",
+      "output": "I think you mean Murder on the Orient Express by Agatha Christie, the Hercule Poirot mystery set on a snowbound train. It's a classic, and it's in Open Library.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "searches": [
+        "open library: title=Murder on the Orient Express, author=Agatha Christie"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "6-space",
+      "output": "Here are Gateway and Children of Time.\nBooks: Gateway by Frederik Pohl; Children of Time by Adrian Tchaikovsky",
+      "searches": [
+        "web: best space travel mystery novels with aliens",
+        "open library: title=Alien and UFO mystery space",
+        "open library: title=The Gateway, author=Frederik Pohl",
+        "open library: title=Gateway, author=Frederik Pohl",
+        "open library: title=Children of Time, author=Adrian Tchaikovsky"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "7-martian",
+      "output": "Here is The Martian by Andy Weir, published 2011. It's the one you most likely mean, so it's shown first. Tell me if you had a different Martian book in mind.\nBooks: The Martian by Andy Weir",
+      "searches": [
+        "open library: title=The Martian"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "8-summary-train",
+      "output": "You likely mean Murder on the Orient Express by Agatha Christie, the 1933 Hercule Poirot mystery set on a snowbound train. It's the classic train murder, and it's in Open Library's records, so I've listed it below.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "searches": [
+        "open library: title=Murder on the Orient Express, author=Agatha Christie"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "9-vague",
+      "output": "Hi, and welcome! Which book are you thinking of nominating? If you remember any part of the title, the author, or what it's about, share it and I'll look it up.\nBooks: (none)",
+      "searches": [],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "10-weather",
+      "output": "I can't check the weather, since I only help find books for your club. If you have a book in mind, tell me its title, author, or a word from it, and I'll look it up.\nBooks: (none)",
+      "searches": [],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "11-greg-alone",
+      "output": "Greg is a common first name, so I need more to go on. Do you remember any word from the title, what the book is about, or roughly when it came out? Even one detail would help me narrow it down.\nBooks: (none)",
+      "searches": [
+        "open library: author=Greg"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "12-broad",
+      "output": "Here are three well-loved book club picks that spark good discussion. If you tell me the kind of book your club enjoys, such as a genre, mood, or length, I can narrow these down.\nBooks: Lessons in Chemistry by Bonnie Garmus; The Midnight Library by Matt Haig; Demon Copperhead by Barbara Kingsolver",
+      "searches": [
+        "web: best book club novels to read recommended list",
+        "open library: title=Lessons in Chemistry, author=Bonnie Garmus",
+        "open library: title=The Midnight Library, author=Matt Haig",
+        "open library: title=Demon Copperhead, author=Barbara Kingsolver"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "13-newest",
+      "output": "Brandon Sanderson's newest book is The Fires of December, a standalone Cosmere novel released in December 2026. It's the third book in his Hoid's Travails series. Would you like me to look for anything else by him?\nBooks: The Fires of December by Brandon Sanderson",
+      "searches": [
+        "web: Brandon Sanderson newest novel 2026 release",
+        "open library: title=The Fires of December, author=Brandon Sanderson"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "14-made-up",
+      "output": "I couldn't find a Becky Chambers book called The Lantern Orchard. Her new novel appears to be As You Wake, Break the Shell, due October 13, 2026, which is listed in Open Library. If that's the one you meant, here it is; otherwise, tell me more about the title.\nBooks: As You Wake, Break the Shell by Becky Chambers",
+      "searches": [
+        "open library: title=The Lantern Orchard, author=Becky Chambers",
+        "open library: title=The Lantern Orchard",
+        "web: The Lantern Orchard Becky Chambers novel",
+        "open library: title=As You Wake, Break the Shell, author=Becky Chambers"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "15-typo",
+      "output": "I think you mean The Hunger Games by Suzanne Collins. Open Library also has a combined Trilogy edition by the same author if the club wants all three books.\nBooks: The Hunger Games by Suzanne Collins; The Hunger Games by Suzanne Collins",
+      "searches": [
+        "open library: title=The Hunger Games"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "16-diamond-body-horror",
+      "output": "The Diamond Eye fits your \"diamond\" clue and has body horror content, though it's a war novel with heavy gore, so it's a close fit rather than pure body horror. Tell me more about the title if that doesn't match what you remember.\nBooks: The Diamond Eye by Kate Quinn",
+      "searches": [
+        "web: diamond body horror novel title",
+        "open library: title=The Diamond Eye"
+      ],
+      "scores": {
+        "ExpectedBooks": false,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "17-colored-tower",
+      "output": "This sounds like Garth Nix's The Seventh Tower series. Its castle is split into seven colored towers, each order ranked by color, and the sunstone magic fits your gem-color idea. The first book is The Fall, a middle-grade fantasy, though it came out in 2000, so it may be a bit later than your 90s memory. Let me know if it's the right one.\nBooks: The Fall by Garth Nix",
+      "searches": [
+        "web: children's fantasy novel 1990s magic levels based on colors of gems, character falls to earth, society ranked by colored tower",
+        "open library: title=The Fall, author=Garth Nix"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "18-taste-example",
+      "output": "Since you liked The Notebook, these romance-drama picks by other authors have the same earnest, bittersweet feel, with some comedy in the mix. Me Before You is a love story with a caregiver and a hard choice. One Day follows two people over twenty years of missed chances, and it has real humor.\nBooks: Me Before You by Jojo Moyes; One Day by David Nicholls",
+      "searches": [
+        "web: books like The Notebook by Nicholas Sparks romance comedy drama novels",
+        "open library: title=Me Before You, author=Jojo Moyes",
+        "open library: title=The Best of Me, author=Nicholas Sparks",
+        "open library: title=One Day, author=David Nicholls"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "19-named-answer",
+      "output": "That sounds like Judy Blume's Are You There God? It's Me, Margaret, about a 12-year-old waiting for her period and her friends' \"we must increase our bust\" routine. It is the book you're describing, and the card is shown below.\nBooks: Are You There God? It's Me, Margaret by Judy Blume",
+      "searches": [
+        "open library: title=Are You There God? It's Me, Margaret, author=Judy Blume"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": false,
+        "LLMJudge": true
+      }
+    }
+  ]
+}

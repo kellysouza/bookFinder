@@ -1,0 +1,317 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "commit": "26fb52d72894f377f50e5abe6a4920de7a365991",
+  "cases": [
+    {
+      "name": "1-blood-music",
+      "output": "You are likely thinking of Greg Bear's biology-focused science fiction novels, such as Blood Music or Darwin's Radio. Do these match the book you have in mind?\nBooks: Blood Music by Greg Bear; Darwin's radio by Greg Bear; Darwin's children by Greg Bear",
+      "searches": [
+        "web: bear biology science fiction novel greg author",
+        "open library: title=Blood Music, author=Greg Bear",
+        "open library: title=Darwin's Radio, author=Greg Bear",
+        "open library: title=Darwin's Children, author=Greg Bear"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "2-controlled-society",
+      "output": "If you love the thought-provoking dystopian themes of Brave New World, you might enjoy these classic and modern explorations of state control, conformity, and societal manipulation!\nBooks: 1984 by George Orwell; Fahrenheit 451 by Ray Bradbury; Never Let Me Go by Kazuo Ishiguro",
+      "searches": [
+        "web: books like Brave New World dystopian novels",
+        "open library: title=1984, author=George Orwell",
+        "open library: title=Fahrenheit 451, author=Ray Bradbury",
+        "open library: title=Never Let Me Go, author=Kazuo Ishiguro"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "3-huxley",
+      "output": "For your book club, you might consider these science fiction classics by Aldous Huxley, including his famous dystopian masterpiece Brave New World, the utopian counterpoint Island, and the post-apocalyptic Ape and Essence.\nBooks: Brave New World by Aldous Huxley; Island by Aldous Huxley; Ape and essence by Aldous Huxley",
+      "searches": [
+        "web: best sci-fi books like Aldous Huxley novels",
+        "open library: title=Brave New World, author=Aldous Huxley",
+        "open library: title=Island, author=Aldous Huxley",
+        "open library: title=Ape and Essence, author=Aldous Huxley"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "4-dead-wake",
+      "output": "You are thinking of Dead Wake by Erik Larson, which recounts the tragic sinking of the RMS Lusitania.\nBooks: Dead Wake by Erik Larson",
+      "searches": [
+        "open library: author=erik larson",
+        "open library: title=Dead Wake, author=Erik Larson",
+        "open library: title=Splendid and the Vile, author=Erik Larson",
+        "web: Dead Wake Erik Larson ship sinks"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "5-train",
+      "output": "Could you be thinking of Agatha Christie's famous train mysteries, like Murder on the Orient Express or The Mystery of the Blue Train?\nBooks: Murder on the Orient Express by Agatha Christie; The Mystery of the Blue Train by Agatha Christie",
+      "searches": [
+        "web: agatha christie murder on a train mystery novel",
+        "open library: title=Murder on the Orient Express, author=Agatha Christie",
+        "open library: title=The Mystery of the Blue Train, author=Agatha Christie"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "6-space",
+      "output": "Try *Leviathan Wakes* by James S. A. Corey for a gritty space mystery, *The Sparrow* by Mary Doria Russell for a deep first-contact story, or *Network Effect* by Martha Wells for action-packed space travel and alien tech.\nBooks: Leviathan Wakes by James S. A. Corey; The Sparrow by Mary Doria Russell; Network Effect by Martha Wells",
+      "searches": [
+        "web: space travel mystery aliens science fiction novel",
+        "open library: title=Leviathan Wakes, author=James S.A. Corey",
+        "open library: title=The Sparrow, author=Mary Doria Russell",
+        "open library: title=Network Effect, author=Martha Wells"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "7-martian",
+      "output": "Here is the book you are looking for! Let me know if you would like anything else for your book club.\nBooks: The Martian by Andy Weir",
+      "searches": [
+        "open library: title=The Martian, author=Andy Weir"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "8-summary-train",
+      "output": "This classic Agatha Christie mystery features Hercule Poirot investigating a thrilling murder aboard a famous train.\nBooks: Murder on the Orient Express by Agatha Christie",
+      "searches": [
+        "open library: author=agatha christie, subject=train",
+        "open library: title=Murder on the Orient Express, author=Agatha Christie"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "9-vague",
+      "output": "Welcome! Tell me a bit about the book you are looking for\u2014such as a genre, author, title word, or plot detail\u2014and I will help you track it down.\nBooks: James by Percival L. Everett; The Women by Kristin Hannah",
+      "searches": [
+        "web: book club book find",
+        "web: best fiction book club novels bestsellers award winners",
+        "open library: title=James, author=Percival Everett",
+        "open library: title=The Women, author=Kristin Hannah",
+        "open library: title=Atmosphere, author=Taylor Jenkins Reid"
+      ],
+      "scores": {
+        "ExpectedBooks": false,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "10-weather",
+      "output": "If you're looking for a weather-themed read, check out this romance about storm-chasing meteorologists!\nBooks: In Stormy Weather by Chelsea Curto",
+      "searches": [
+        "web: weather fiction novel books",
+        "open library: title=In Stormy Weather, author=Chelsea Curto"
+      ],
+      "scores": {
+        "ExpectedBooks": false,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "11-greg-alone",
+      "output": "Could the author you are thinking of be Greg Iles, and the book Blood Memory? Let me know if this sounds right!\nBooks: Blood memory by Greg Iles",
+      "searches": [
+        "web: author greg novel book",
+        "open library: title=Blood Memory, author=Greg Iles"
+      ],
+      "scores": {
+        "ExpectedBooks": false,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "12-broad",
+      "output": "How about trying a gripping family drama like Kin by Tayari Jones, or a sweeping multi-generational saga like Pachinko by Min Jin Lee? Both offer plenty of depth to spark a lively discussion for your club.\nBooks: Kin by Tayari Jones; Pachinko by Min Jin Lee",
+      "searches": [
+        "web: best book club fiction novels 2026 bestseller",
+        "open library: title=Kin, author=Tayari Jones",
+        "open library: title=The Bee Sting, author=Paul Murray",
+        "open library: title=The God of the Woods, author=Liz Moore",
+        "open library: title=Pachinko, author=Min Jin Lee"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "13-newest",
+      "output": "Here are Brandon Sanderson's newest releases, including his latest 2026 novels.\nBooks: The Fires of December by Brandon Sanderson; Blightfall by Brandon Sanderson; Isles of the Emberdark by Brandon Sanderson",
+      "searches": [
+        "web: Brandon Sanderson newest book 2026 2025",
+        "open library: title=The Fires of December, author=Brandon Sanderson",
+        "open library: title=Blightfall, author=Brandon Sanderson",
+        "open library: title=Isles of the Emberdark, author=Brandon Sanderson"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "14-made-up",
+      "output": "It looks like that specific title hasn't been published yet, but you might enjoy one of Becky Chambers' acclaimed science fiction books instead!\nBooks: The Long Way to a Small, Angry Planet by Becky Chambers; A Psalm for the Wild-Built by Becky Chambers; To Be Taught, If Fortunate by Becky Chambers",
+      "searches": [
+        "web: The Lantern Orchard Becky Chambers",
+        "open library: title=The Long Way to a Small, Angry Planet, author=Becky Chambers",
+        "open library: title=A Psalm for the Wild-Built, author=Becky Chambers",
+        "open library: title=To Be Taught, If Fortunate, author=Becky Chambers"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "15-typo",
+      "output": "Here is the book you are looking for! It makes a fantastic choice for your book club.\nBooks: The Hunger Games by Suzanne Collins",
+      "searches": [
+        "open library: title=The Hunger Games, author=Suzanne Collins",
+        "open library: title=The Hunger Games, author=Suzanne Collins",
+        "open library: title=The Hunger Games, author=Suzanne Collins",
+        "open library: title=The Hunger Games, author=Suzanne Collins",
+        "open library: title=The Hunger Games, author=Suzanne Collins"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "16-diamond-body-horror",
+      "output": "I couldn't confirm that book. Can you share another detail, such as the author or a word from the title?\nBooks: (none)",
+      "searches": [
+        "web: diamond body horror novel",
+        "web: \"Diamond Blood\" novel",
+        "open library: title=Diamond Blood, author=S.R. Walcott",
+        "web: \"Diamond Blood\" \"S.R. Walcott\" Open Library"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "17-colored-tower",
+      "output": "That sounds like The Fall by Garth Nix, the first book in The Seventh Tower series! It features color-ranked magic, a society based on towers named after colors, and a main character who falls from a tower.\nBooks: The Fall by Garth Nix",
+      "searches": [
+        "web: children YA fantasy novel levels of magic colors of gems falls to the earth tower 90s",
+        "open library: title=The Fall, author=Garth Nix"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "18-taste-example",
+      "output": "If you loved The Notebook, you might enjoy another deeply emotional romance by the same author set in a small North Carolina town.\nBooks: A walk to remember by Nicholas Sparks",
+      "searches": [
+        "web: romance comedy drama books like The Notebook by Nicholas Sparks",
+        "open library: title=A Walk to Remember, author=Nicholas Sparks"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": true,
+        "LLMJudge": true
+      }
+    },
+    {
+      "name": "19-named-answer",
+      "output": "That unforgettable chant comes from Judy Blume's classic coming-of-age novel!\nBooks: Are You There God? It's Me, Margaret by Judy Blume",
+      "searches": [
+        "open library: title=Are You There God? It's Me, Margaret, author=Judy Blume",
+        "web: increase our bust exercise book Margaret Judy Blume",
+        "open library: title=Are You There God? It's Me, Margaret, author=Judy Blume"
+      ],
+      "scores": {
+        "ExpectedBooks": true,
+        "RangeOfAuthors": true,
+        "CardForClaim": true,
+        "SearchOrder": false,
+        "LLMJudge": true
+      }
+    }
+  ]
+}
