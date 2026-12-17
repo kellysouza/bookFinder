@@ -57,7 +57,7 @@ CASES: list[tuple[str, str, str, str]] = [
         "author's name was greg something, the title had bear in it, and it was biology science fiction",
         "blood music",
     ),
-    ("2-controlled-society", "suggest", "a book with themes like Brave New World", "1984|fahrenheit 451"),
+    ("2-controlled-society", "suggest", "a book with themes like Brave New World", "1984|nineteen eighty-four|fahrenheit 451"),
     ("3-huxley", "suggest", "a sci-fi book by Aldous Huxley", "brave new world"),
     ("4-dead-wake", "find", "a ship sinks, the author is erik larson", "dead wake"),
     ("5-train", "find", "agatha something, murder on a train", "orient express"),
@@ -236,6 +236,8 @@ def _shows(option: str, output: str) -> bool:
 def dataset() -> Dataset[str, str, dict[str, str]]:
     """Return the versioned cases. The proposal's examples are the first eight.
 
+    finder-v9 changes the check on case 2, "themes like Brave New World": a card for Nineteen
+    Eighty-Four passes as well as one for 1984, because both are the same book.
     finder-v8 changes the check on case 12, "what should our club read next?": it passes a reply that
     asks a question with no cards, or one that offers picks, and the judge decides whether the reply fits.
     finder-v7 changes the check on case 14, the made-up title: it fails only a card for the made-up
@@ -256,7 +258,7 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
             expected_output=expected,
             metadata={
                 "path": path,
-                "set": "finder-v8",
+                "set": "finder-v9",
                 "origin": "synthetic" if name in SYNTHETIC else "real",
                 "taste_author": TASTE_AUTHORS.get(name, ""),
                 "first_search": FIRST_SEARCH.get(name, ""),
@@ -265,7 +267,7 @@ def dataset() -> Dataset[str, str, dict[str, str]]:
         for name, path, line, expected in CASES
     ]
     return Dataset(
-        name="finder-v8",
+        name="finder-v9",
         cases=cases,
         evaluators=[
             ExpectedBooks(),

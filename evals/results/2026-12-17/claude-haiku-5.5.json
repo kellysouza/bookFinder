@@ -31,7 +31,7 @@
         "open library: title=Fahrenheit 451, author=Ray Bradbury"
       ],
       "scores": {
-        "ExpectedBooks": false,
+        "ExpectedBooks": true,
         "RangeOfAuthors": true,
         "CardForClaim": true,
         "SearchOrder": true,
