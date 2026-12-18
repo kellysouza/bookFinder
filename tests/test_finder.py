@@ -10,7 +10,7 @@ from app.agent import FinderRequest
 def test_a_search_stops_when_the_page_stops_listening(monkeypatch: pytest.MonkeyPatch) -> None:
     cancelled = asyncio.Event()
 
-    async def slow_prepare(*args: Any) -> None:
+    async def slow_prepare(*args: Any, **kwargs: Any) -> None:
         report = args[-1]
         await report("Searching for a ship that sinks")
         try:

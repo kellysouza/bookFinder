@@ -25,6 +25,7 @@ from app.main import (
     get_new_summarizer,
     get_readback_writer,
     get_search,
+    get_spoiler_check,
     get_store,
     get_summarizer,
 )
@@ -36,7 +37,9 @@ from app.rules.catalog import (
     CatalogRecord,
 )
 from app.rules.nomination import CLOSED_MEETING
+from app.rules.spoilers import NO_SPOILERS
 from app.rules.voice import MAX_SPOKEN_CHARS
+from app.spoilers import no_spoiler_check
 from app.websearch import SearchHit, SearchUnavailable
 
 client = TestClient(app)
@@ -145,9 +148,11 @@ class Pages:
 @pytest.fixture(autouse=True)
 def no_real_model() -> Iterator[None]:
     app.dependency_overrides[get_search] = lambda: EmptySearch()
+    app.dependency_overrides[get_spoiler_check] = lambda: no_spoiler_check
     with override_allow_model_requests(False):
         yield
     app.dependency_overrides.pop(get_search, None)
+    app.dependency_overrides.pop(get_spoiler_check, None)
 
 
 @pytest.fixture
@@ -1346,3 +1351,71 @@ def test_a_card_read_starts_with_the_title_line_alone():
     assert "for (const chunk of [titleLine, ...chunks(rest)]) {" in page
     assert 'prefetch(titleLine, document.documentElement.dataset.guide || "wizard");' in page
     assert "const CHUNK_CHARS = 200;" in page
+
+
+class RecordingSpoilerCheck:
+    """A spoiler check that records what it was given and gives a fixed answer."""
+
+    def __init__(self, answer: bool) -> None:
+        self.answer = answer
+        self.calls: list[tuple[str, str]] = []
+
+    async def __call__(self, conversation: str, latest: str, model: Model) -> bool:
+        self.calls.append((conversation, latest))
+        return self.answer
+
+
+def _never(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    raise AssertionError("a spoiler question must not reach the finder")
+
+
+HAIL_MARY_FOLLOW_UP = {
+    "path": "find",
+    "guide": "librarian",
+    "turns": [
+        {"speaker": "member", "text": 'one catchphrase is "Amaze, amaze, amaze!"'},
+        {"speaker": "finder", "text": "That's Project Hail Mary, dear!"},
+        {"speaker": "member", "text": "Does Rocky Die?"},
+    ],
+    "books": [{"title": "Project Hail Mary", "author": "Andy Weir", "year": 2021, "reason": "Rocky's line."}],
+}
+
+
+def test_a_spoiler_question_gets_the_guide_line_without_the_finder_or_a_look_it_up_line(use_model):
+    check = RecordingSpoilerCheck(True)
+    search = EmptySearch()
+    app.dependency_overrides[get_spoiler_check] = lambda: check
+    app.dependency_overrides[get_search] = lambda: search
+    use_model(FunctionModel(_never))
+    events = _progress_events(HAIL_MARY_FOLLOW_UP)
+    assert [event for event in events if "status" in event] == []
+    assert events[-1]["result"]["reply"] == NO_SPOILERS["librarian"]
+    assert events[-1]["result"]["books"] == []
+    assert search.queries == []
+    conversation, latest = check.calls[0]
+    assert latest == "Does Rocky Die?"
+    assert "card: Project Hail Mary by Andy Weir" in conversation
+
+
+def test_a_follow_up_that_is_not_a_spoiler_goes_to_the_finder(use_model):
+    check = RecordingSpoilerCheck(False)
+    app.dependency_overrides[get_spoiler_check] = lambda: check
+    app.dependency_overrides[get_catalog] = lambda: ConfirmingCatalog({})
+    use_model(answers({"reply": "It's about 480 pages.", "books": []}))
+    response = client.post("/inquire", json={**HAIL_MARY_FOLLOW_UP, "turns": [
+        *HAIL_MARY_FOLLOW_UP["turns"][:2], {"speaker": "member", "text": "how long is it?"},
+    ]})
+    assert response.status_code == 200
+    assert response.json()["reply"] == "It's about 480 pages."
+    assert len(check.calls) == 1
+
+
+def test_the_first_message_is_never_checked_for_spoilers(use_model):
+    check = RecordingSpoilerCheck(True)
+    app.dependency_overrides[get_spoiler_check] = lambda: check
+    use_model(answers({"reply": "Nothing yet.", "books": []}))
+    response = client.post("/inquire", json={
+        "path": "suggest", "turns": [{"speaker": "member", "text": "a whodunit like To Kill a Mockingbird"}],
+    })
+    assert response.status_code == 200
+    assert check.calls == []
