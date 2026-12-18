@@ -61,7 +61,7 @@ The write-up is `docs/EVALUATIONS.md`.
 
 ## Deploy
 
-A push to `main` runs a Cloud Build trigger in `us-central1`, which builds this `Dockerfile` and deploys it to the `bookfinder` Cloud Run service. The service has a maximum of 2 instances and reads `DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, and `TAVILY_API_KEY` from Secret Manager. Those settings live on the service, so each new revision keeps them. GitHub Actions runs the checks only.
+A push to `main` runs a Cloud Build trigger in `us-central1`, which builds this `Dockerfile` and deploys it to the `bookfinder` Cloud Run service. The service has a maximum of 3 instances and reads `DATABASE_URL`, `LLM_API_TOKEN`, `LLM_API_GATEWAY`, and `TAVILY_API_KEY` from Secret Manager. Those settings live on the service, so each new revision keeps them. GitHub Actions runs the checks only.
 
 A commit message that contains `[ci skip]` or `[skip ci]` skips the GitHub Actions checks and the Cloud Build trigger. The app routes still deploy when the message does not contain either phrase.
 
